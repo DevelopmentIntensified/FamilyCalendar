@@ -4,5 +4,5 @@
 	ignored the redirect (or opened the page offline) sees: the promise that the
 	app is opening and a plain way in. Ported from the legacy `+page.svelte`.
 -->
-<p>Opening FamilyPlanz…</p>
-<a href="/calendar">Open FamilyPlanz</a>
+<p>Opening Family Planz…</p>
+<a href="/calendar">Open Family Planz</a>

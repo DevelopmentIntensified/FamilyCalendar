@@ -114,7 +114,7 @@ describe('ShellGroupFrame', () => {
 			}
 		});
 		const footer = screen.getByTestId('shell-footer');
-		expect(footer).toHaveTextContent('© 2026 FamilyPlanz');
+		expect(footer).toHaveTextContent('© 2026 Family Planz');
 		expect(screen.getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about');
 		expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
 		expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/contact');

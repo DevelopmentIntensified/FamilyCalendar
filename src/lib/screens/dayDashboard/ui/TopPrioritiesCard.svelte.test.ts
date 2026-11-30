@@ -70,6 +70,8 @@ describe('TopPrioritiesCard', () => {
 		});
 		expect(screen.getByText('All clear — nothing needs you right now.')).toBeTruthy();
 		expect(screen.getByText('All clear')).toBeTruthy();
+		// One tasks link, not the empty state's plus the footer's.
+		expect(screen.getAllByRole('link', { name: /View all tasks/ })).toHaveLength(1);
 		expect(screen.getAllByRole('link')[0]).toHaveAttribute('href', '/calendar/tasks');
 	});
 

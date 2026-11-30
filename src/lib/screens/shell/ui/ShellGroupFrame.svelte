@@ -132,7 +132,7 @@
 		data-testid="shell-footer"
 	>
 		<div class="flex items-center justify-center gap-4">
-			<span>&copy; {scope.year} FamilyPlanz</span>
+			<span>&copy; {scope.year} Family Planz</span>
 			<span class="text-slate-300">|</span>
 			<a href="/about" class="hover:text-primary-600">About</a>
 			<a href="/privacy" class="hover:text-primary-600">Privacy</a>
