@@ -284,7 +284,7 @@ describe('sendFamilyInvite', () => {
 		expect(ctx.mail.outbox[0].html).toContain(`token=${row.code}`);
 	});
 
-	rollbackTest('answers delivered:false when the provider refuses, leaving the minted row', async (db) => {
+	rollbackTest('answers delivered:false when the provider refuses, and deletes the minted row (no orphan code)', async (db) => {
 		const { ann } = await seedFamilyRoster(db);
 		const recorded = calls();
 		const base = memberCtx(db, recorded);
@@ -305,7 +305,7 @@ describe('sendFamilyInvite', () => {
 		});
 
 		expect(answer).toEqual({ delivered: false });
-		expect(await db.select().from(familyInviteCodes)).toHaveLength(1);
+		expect(await db.select().from(familyInviteCodes)).toHaveLength(0);
 	});
 
 	rollbackTest("refuses a plain member with the email door's own copy", async (db) => {

@@ -5,8 +5,8 @@
 	after mount): ADR 0010.
 
 	Navigation is the prop `pathname`: any completed navigation closes BOTH menus
-	(issue 253: a bell goto or a tab tap used to leave them open), and Escape or an
-	outside click closes the profile dropdown. The legacy component learned that
+	(issue 253: a bell goto or a tab tap used to leave them open), Escape closes
+	both, and an outside click closes the profile dropdown. The legacy component learned that
 	from `afterNavigate`; a prop keeps this file free of `$app/*` so it renders in
 	tests (port-ui §Components).
 
@@ -84,11 +84,11 @@
 	}
 
 	function handleKeydown(event: KeyboardEvent): void {
-		if (event.key === 'Escape') closeProfileMenu();
+		if (event.key === 'Escape') closeMenus();
 	}
 </script>
 
-<svelte:window onclick={handleOutsideClick} onkeydown={handleKeydown}></svelte:window>
+<svelte:window onclick={handleOutsideClick} onkeydown={handleKeydown} />
 
 <nav
 	class="fixed top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-sm print:hidden"
@@ -107,6 +107,7 @@
 				<a
 					href={item.href}
 					data-sveltekit-preload-data="hover"
+					aria-current={activeHref === item.href ? 'page' : undefined}
 					class="text-sm font-medium transition-colors {activeHref === item.href
 						? 'text-primary-600'
 						: 'text-slate-600 hover:text-slate-900'}"

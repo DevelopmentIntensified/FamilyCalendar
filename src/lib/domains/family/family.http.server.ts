@@ -96,7 +96,11 @@ import {
 	removeFamilyMember,
 	sendFamilyInvite
 } from './family.members.service.server';
-import { findInvitableMembers, listFamilyRoster, searchMembers } from './family.search.service.server';
+import {
+	findInvitableMembers,
+	listFamilyRoster,
+	searchMembers
+} from './family.search.service.server';
 import type { FamilyCtx, FamilyDetailCtx } from './index.server';
 
 /** A required wire timestamp; a stored `Date` is always valid, anything else is a fault. */
@@ -381,7 +385,7 @@ export const addChildEndpoint = endpoint({
 /**
  * `POST /api/families/{id}/members/email`: mints one single-use 1-day code and
  * emails the signed link. A provider refusal is the legacy 500 body
- * `{success:false, error}`; the invite row stays minted, as it did there.
+ * `{success:false, error}`; the minted code is deleted (no orphan invite).
  */
 export const sendInviteEmailEndpoint = endpoint({
 	auth: 'user',

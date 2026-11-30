@@ -43,7 +43,10 @@ function instantOf(value: string | Date | null | undefined): Date | null {
  * The row's due chip: "Sep 5", with the year when it is not the current one
  * (`taskDisplay.formatDue`). An unparseable date prints nothing.
  */
-export function formatTaskDue(due: string | Date | null | undefined, now: Date = systemClock.now()): string {
+export function formatTaskDue(
+	due: string | Date | null | undefined,
+	now: Date = systemClock.now()
+): string {
 	const date = instantOf(due);
 	if (!date) return '';
 	const options: Intl.DateTimeFormatOptions =
@@ -72,15 +75,23 @@ export function taskShortDate(
  * (`TaskRow.svelte:158-168`). Null for a one-off Task.
  */
 export function taskRecurrenceLabel(task: TaskPageRow): string | null {
-	const frequency = task.recurrenceFrequency;
+	const cadence = taskCadenceLabel(task.recurrenceFrequency, task.recurrenceInterval);
+	if (!cadence) return null;
+	const done = task.completionCount ? ` · done ${task.completionCount}×` : '';
+	return `${cadence}${done}`;
+}
+
+/**
+ * `↻ every week` / `↻ every 2 weeks` / `↻ every day`: the cadence alone, shared
+ * by the saved row and the quick-add preview. Null for a one-off.
+ */
+export function taskCadenceLabel(
+	frequency: string | null | undefined,
+	interval: number | null | undefined
+): string | null {
 	if (!frequency) return null;
 	const noun = taskFreqNoun(frequency) ?? frequency;
-	const every =
-		task.recurrenceInterval && task.recurrenceInterval > 1
-			? `every ${task.recurrenceInterval} ${noun}s`
-			: `every ${noun}`;
-	const done = task.completionCount ? ` · done ${task.completionCount}×` : '';
-	return `↻ ${every}${done}`;
+	return interval && interval > 1 ? `↻ every ${interval} ${noun}s` : `↻ every ${noun}`;
 }
 
 /** Priority words; an unknown value prints itself, as legacy did. */
@@ -103,9 +114,7 @@ export function taskPriorityDot(priority: string): string {
  * releases the assignee (Q-053), so `declined` is a value the row never holds.
  */
 export function taskAssignmentTone(status: string | null | undefined): string {
-	return status === 'accepted'
-		? 'bg-emerald-100 text-emerald-700'
-		: 'bg-amber-100 text-amber-700';
+	return status === 'accepted' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700';
 }
 
 /**
@@ -123,7 +132,10 @@ export function taskRecurringCompleteText(
 }
 
 /** Skip toast: explicitly NOT counted; a one-off skip says so plainly. */
-export function taskRecurringSkipText(updated: TaskFeedbackRow, now: Date = systemClock.now()): string {
+export function taskRecurringSkipText(
+	updated: TaskFeedbackRow,
+	now: Date = systemClock.now()
+): string {
 	if (!updated.recurrenceFrequency) return 'Skipped this occurrence.';
 	const next = taskShortDate(updated.dueDate, now);
 	return `Skipped this occurrence — not counted toward your streak.${next ? ` Next: ${next}.` : ''}`;
@@ -199,4 +211,9 @@ export function taskMetaSlots(
 	if (task.familyId) slots.push({ kind: 'family', text: 'Family' });
 	if (!task.assignedTo) slots.push({ kind: 'who', text: 'unassigned', grow: true });
 	return slots;
+}
+
+/** `1 task` / `3 tasks` — the filter header's count. */
+export function taskCountLabel(count: number): string {
+	return `${count} ${count === 1 ? 'task' : 'tasks'}`;
 }

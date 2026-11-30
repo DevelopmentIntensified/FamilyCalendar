@@ -25,7 +25,9 @@ function summary(): ShellUserSummary {
 	};
 }
 
-function renderNavbar(overrides: { pathname?: string; search?: string; user?: ShellUserSummary | null } = {}) {
+function renderNavbar(
+	overrides: { pathname?: string; search?: string; user?: ShellUserSummary | null } = {}
+) {
 	return render(ShellNavbar, {
 		props: {
 			pathname: overrides.pathname ?? '/calendar',
@@ -105,6 +107,20 @@ describe('ShellNavbar', () => {
 		expect(profileButton()).toHaveAttribute('aria-expanded', 'true');
 		await fireEvent.click(document.body);
 		expect(profileButton()).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	it('closes the mobile menu on Escape too', async () => {
+		renderNavbar();
+		await fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+		expect(await screen.findByTestId('shell-mobile-menu')).toBeInTheDocument();
+		await fireEvent.keyDown(window, { key: 'Escape' });
+		expect(screen.getByRole('button', { name: 'Open menu' })).toBeInTheDocument();
+	});
+
+	it('marks the active desktop link with aria-current="page" (stats counts as Tasks)', () => {
+		renderNavbar({ pathname: '/calendar/stats' });
+		expect(screen.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page');
+		expect(screen.getByRole('link', { name: 'Calendar' })).not.toHaveAttribute('aria-current');
 	});
 
 	it('passes the current path and search to the bug form', async () => {

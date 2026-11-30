@@ -19,6 +19,7 @@
 		type TaskOwnerView,
 		type TaskSortKey
 	} from '../tasks.list.rules';
+	import { taskCountLabel } from '../tasks.display.rules';
 	import TaskDoneRow from './TaskDoneRow.svelte';
 	import TaskRow from './TaskRow.svelte';
 
@@ -67,7 +68,7 @@
 		>
 			{state.queryActive
 				? `${state.matched.length} of ${state.openTasks.length + state.completedTasks.length} match “${state.searchQuery.trim()}”`
-				: `${state.matched.length} tasks`}
+				: taskCountLabel(state.matched.length)}
 		</span>
 	</div>
 
@@ -179,8 +180,7 @@
 	<!-- The jump bar: time is a filter state, carrying the bucket counts. -->
 	<div class="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Filter tasks by time">
 		{#each TASK_TIME_FILTERS as filter (filter.value)}
-			{@const n =
-				filter.value === 'all' ? state.matched.length : state.counts[filter.value]}
+			{@const n = filter.value === 'all' ? state.matched.length : state.counts[filter.value]}
 			<button
 				type="button"
 				onclick={() => state.setTimeFilter(filter.value)}
@@ -234,7 +234,12 @@
 
 	{#if state.matched.length === 0}
 		<div class="flex flex-col items-center justify-center py-16 text-center">
-			<svg class="mb-4 h-14 w-14 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+			<svg
+				class="mb-4 h-14 w-14 text-slate-300"
+				fill="none"
+				viewBox="0 0 24 24"
+				stroke="currentColor"
+			>
 				<path
 					stroke-linecap="round"
 					stroke-linejoin="round"
@@ -246,9 +251,7 @@
 				{state.anyFilterActive ? 'No matching tasks' : empty.title}
 			</p>
 			<p class="text-sm text-slate-500">
-				{state.anyFilterActive
-					? 'Try another chip, or clear the search and filters'
-					: empty.hint}
+				{state.anyFilterActive ? 'Try another chip, or clear the search and filters' : empty.hint}
 			</p>
 		</div>
 	{/if}
@@ -306,7 +309,8 @@
 			<button
 				type="button"
 				onclick={() => state.setTimeFilter('all')}
-				class="font-semibold text-primary-600 hover:underline">Show all {state.matched.length}</button
+				class="font-semibold text-primary-600 hover:underline"
+				>Show all {state.matched.length}</button
 			>
 		</p>
 	{/if}
@@ -321,7 +325,9 @@
 	{#if state.filteredDone.length > 0}
 		<div class="mt-6 flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
 			{#if state.completedThisWeek > 0}
-				<span class="mr-auto text-xs text-emerald-600">· {state.completedThisWeek} completed this week</span>
+				<span class="mr-auto text-xs text-emerald-600"
+					>· {state.completedThisWeek} completed this week</span
+				>
 			{/if}
 			<ConfirmAction
 				label="Clear completed"

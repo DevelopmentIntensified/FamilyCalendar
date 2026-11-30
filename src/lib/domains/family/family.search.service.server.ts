@@ -16,7 +16,7 @@ import type { Ctx } from '$lib/kernel/ctx/ctx.server';
 import { invalid } from '$lib/kernel/errors/appError';
 import type { InvitableUser, MemberSearchHit, RosterMemberView } from './family.contract';
 import { findMembershipFamilyId } from './family.families.repo.server';
-import { memberRefusal } from './family.members.rules';
+import { memberRefusal, rosterWithoutPlaceholderEmails } from './family.members.rules';
 import { findMemberRole, listRoster } from './family.members.repo.server';
 import { familyRefusalError } from './family.roles.rules';
 import { findInvitableUsers, findVerifiedUsersByPrefix } from './family.search.repo.server';
@@ -53,12 +53,18 @@ export async function listFamilyRoster(
 	if (familyId) {
 		const refusal = memberRefusal('roster', await findMemberRole(ctx.db, actor.id, familyId));
 		if (refusal) throw familyRefusalError(refusal);
-		return { familyId, members: await listRoster(ctx.db, familyId) };
+		return {
+			familyId,
+			members: rosterWithoutPlaceholderEmails(await listRoster(ctx.db, familyId))
+		};
 	}
 
 	const fallback = await findMembershipFamilyId(ctx.db, actor.id);
 	if (!fallback) return { familyId: null, members: [] };
-	return { familyId: fallback, members: await listRoster(ctx.db, fallback) };
+	return {
+		familyId: fallback,
+		members: rosterWithoutPlaceholderEmails(await listRoster(ctx.db, fallback))
+	};
 }
 
 /**

@@ -1,5 +1,5 @@
 <!--
-	The rail's Plan band: the tier pill (or "No plan"), the AI-events bar
+	The rail's Plan band: the tier pill (or "Free", as Account says), the AI-events bar
 	`{used}/{limit}`, Families, Members, Archive days and Export. A limit the
 	plan does not set prints `0` (Q-089, the recorded default).
 	Legacy reference: `family/[familyId]/+page.svelte:880-930`.
@@ -21,14 +21,16 @@
 	class="min-w-0 rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/70 to-white p-4 shadow-sm"
 	aria-label="Plan usage"
 >
-	<h2 class="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+	<h2
+		class="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500"
+	>
 		Plan
 		<span
 			class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide {plan.tierName
 				? 'bg-emerald-100 text-emerald-800'
 				: 'bg-slate-100 text-slate-500'}"
 		>
-			{plan.tierName || 'No plan'}
+			{plan.tierName || 'Free'}
 		</span>
 	</h2>
 	<div class="flex items-center gap-2">

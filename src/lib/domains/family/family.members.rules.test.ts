@@ -18,6 +18,7 @@ import {
 	managerRefusal,
 	memberRefusal,
 	memberTypeRefusal,
+	rosterWithoutPlaceholderEmails,
 	removalRefusal,
 	roleChangeRefusal,
 	type ManagerDoor,
@@ -381,5 +382,20 @@ describe('addedToFamilyAlert: the one Alert a direct add writes', () => {
 			actorName: 'Bob',
 			message: 'Bob added you to the family.'
 		});
+	});
+});
+
+describe('rosterWithoutPlaceholderEmails', () => {
+	it("masks an Anonymous Account's placeholder email and keeps real ones", () => {
+		const roster = [
+			{ userId: 'u-guest', email: 'abc123@anonymous.placeholder.invalid', firstName: 'Guest' },
+			{ userId: 'u-ann', email: 'ann@example.com', firstName: 'Ann' },
+			{ userId: 'u-kid', email: null, firstName: 'Kid' }
+		];
+		expect(rosterWithoutPlaceholderEmails(roster)).toEqual([
+			{ userId: 'u-guest', email: null, firstName: 'Guest' },
+			{ userId: 'u-ann', email: 'ann@example.com', firstName: 'Ann' },
+			{ userId: 'u-kid', email: null, firstName: 'Kid' }
+		]);
 	});
 });

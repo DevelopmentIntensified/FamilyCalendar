@@ -1,6 +1,6 @@
 /**
  * The detail page's side rail, visible to every member: Shared data, the live
- * invitation, the plan (or "No plan"), and "Children are users".
+ * invitation, the plan (or "Free"), and the children note.
  *
  * Doc: ../../README.md#invariants
  */
@@ -49,11 +49,12 @@ describe('SideRail', () => {
 		expect(screen.getByRole('link', { name: 'Get a join link' })).toBeTruthy();
 	});
 
-	it('says "No plan" rather than naming a tier the user does not have', () => {
+	it('says "Free" (as Account does) rather than naming a tier the user does not have', () => {
 		rail({
 			planUsage: { ...buildFamilyHubModel().planUsage, tierName: null }
 		});
-		expect(screen.getByText('No plan')).toBeTruthy();
+		expect(screen.getByText('Free')).toBeTruthy();
+		expect(screen.queryByText('No plan')).toBeNull();
 		expect(screen.queryByText('Full House')).toBeNull();
 	});
 
@@ -66,5 +67,13 @@ describe('SideRail', () => {
 		expect(screen.getByText('30 days')).toBeTruthy();
 		expect(screen.getByText('enabled')).toBeTruthy();
 		expect(screen.getByText('Children are users')).toBeTruthy();
+	});
+
+	it('explains child accounts without developer talk', () => {
+		rail();
+		const page = document.body.textContent ?? '';
+		expect(page).toContain('Each child gets their own account');
+		expect(page).not.toContain('real row');
+		expect(page).not.toContain('group by');
 	});
 });

@@ -1,7 +1,7 @@
 <!--
 	Dashboard modules: the registry split into "Above your cards" and "Cards",
-	each row showing its scope, its meaning, the "parked" badge when no card is
-	mounted, and its show-based checkbox (`module_<id>`). The footer explains
+	each row showing its scope, its meaning, the "Coming soon" badge when no card
+	is mounted, and its show-based checkbox (`module_<id>`). The footer explains
 	that only off-switches are saved.
 -->
 <script lang="ts">
@@ -63,13 +63,14 @@
 						<span class="min-w-0">
 							<span class="block text-sm font-medium text-slate-800">{module.label}</span>
 							<span class="mt-0.5 block text-xs text-slate-500">
-								{module.scope}{mounted ? '' : ' · not mounted anywhere'} — {module.meaning}
+								{module.scope} — {module.meaning}
 							</span>
 						</span>
 						<span class="flex shrink-0 items-center gap-2">
 							{#if !mounted}
-								<span class="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-semibold text-orange-700"
-									>parked</span
+								<span
+									class="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-semibold text-orange-700"
+									>Coming soon</span
 								>
 							{/if}
 							<input
@@ -94,9 +95,8 @@
 		</button>
 
 		<p class="text-xs leading-relaxed text-slate-500">
-			A saved switch exists only when a module is <b>off</b>, so nothing saved means everything on.
-			The Meals row writes a value that no loader ever reads — the card is not mounted anywhere in
-			the app.
+			Everything is on until you switch it off. Cards marked “Coming soon” will follow your choice
+			once they arrive.
 		</p>
 	</form>
 </div>

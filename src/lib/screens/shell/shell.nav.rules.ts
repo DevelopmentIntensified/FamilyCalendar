@@ -32,6 +32,8 @@ export type ShellNavItem = {
 	 * and only because something else represents it on desktop.
 	 */
 	readonly bellInstead?: boolean;
+	/** Other pages that belong to this destination (Task stats is part of Tasks). */
+	readonly alsoActiveOn?: readonly string[];
 };
 
 /**
@@ -54,12 +56,12 @@ export const shellNavItems: readonly ShellNavItem[] = [
 	{
 		href: '/calendar/tasks',
 		label: 'Tasks',
+		alsoActiveOn: ['/calendar/stats'],
 		icon: '<circle cx="12" cy="12" r="9" /><path d="M9 12l2 2 4-4" />'
 	},
 	{
 		href: '/calendar/groceries',
 		label: 'Groceries',
-		shortLabel: 'Shop',
 		icon: '<path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" /><line x1="3" y1="6" x2="21" y2="6" /><path d="M16 10a4 4 0 01-8 0" />'
 	},
 	{
@@ -85,13 +87,14 @@ export const shellNavItems: readonly ShellNavItem[] = [
  * only counts at a segment boundary.
  */
 export function shellActiveHref(pathname: string): string | null {
-	const matches = shellNavItems.filter((item) => {
-		const base = item.href.split('?')[0];
-		return pathname === base || pathname.startsWith(`${base}/`);
-	});
-	if (matches.length === 0) return null;
-	const longest = matches.reduce((winner, item) =>
-		item.href.split('?')[0].length > winner.href.split('?')[0].length ? item : winner
-	);
-	return longest.href;
+	let winner: { href: string; length: number } | null = null;
+	for (const item of shellNavItems) {
+		for (const base of [item.href.split('?')[0], ...(item.alsoActiveOn ?? [])]) {
+			const hit = pathname === base || pathname.startsWith(`${base}/`);
+			if (hit && (!winner || base.length > winner.length)) {
+				winner = { href: item.href, length: base.length };
+			}
+		}
+	}
+	return winner?.href ?? null;
 }

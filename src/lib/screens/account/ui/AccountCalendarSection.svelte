@@ -27,7 +27,7 @@
 
 	let { model, enhance }: Props = $props();
 
-	const timeZones = accountTimeZones();
+	const timeZones = $derived(accountTimeZones(Intl, model.settings.timeZone));
 	const viewOptions = ACCOUNT_CALENDAR_VIEWS;
 
 	let calendarLoading = $state(false);
@@ -144,7 +144,8 @@
 						class="h-5 w-5 rounded border-slate-300"
 						checked={model.settings.syncEventsToFamilyCalendar}
 					/>
-					<span class="text-sm font-medium text-slate-700">Share new events to family calendar</span>
+					<span class="text-sm font-medium text-slate-700">Share new events to family calendar</span
+					>
 				</label>
 			</div>
 		</div>

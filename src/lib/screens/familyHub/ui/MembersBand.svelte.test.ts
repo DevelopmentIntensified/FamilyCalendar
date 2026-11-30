@@ -8,11 +8,8 @@
 import { cleanup, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { memoryToasts } from '$lib/kernel/client/toasts.svelte';
-import {
-	FamilyHubState,
-	familyHubPlainForm
-} from '../familyHub.detail.state.svelte';
-import { buildFamilyHubModel } from '../familyHub.ui.fixtures';
+import { FamilyHubState, familyHubPlainForm } from '../familyHub.detail.state.svelte';
+import { buildFamilyHubMember, buildFamilyHubModel } from '../familyHub.ui.fixtures';
 import MembersBand from './MembersBand.svelte';
 
 afterEach(cleanup);
@@ -49,6 +46,22 @@ describe('MembersBand', () => {
 	it('offers a Member Type select to admins, one per member', () => {
 		band();
 		expect(screen.getAllByRole('combobox', { name: /Member type for/ })).toHaveLength(2);
+	});
+
+	it("never prints a guest's internal placeholder email", () => {
+		band({
+			members: [
+				buildFamilyHubMember({ userId: 'u_ann', role: 'creator', email: 'ann@example.test' }),
+				buildFamilyHubMember({
+					userId: 'u_guest',
+					firstName: 'Guest',
+					lastName: '',
+					email: 'u_guest@anonymous.placeholder.invalid'
+				})
+			]
+		});
+		expect(screen.getByText('ann@example.test')).toBeTruthy();
+		expect(screen.queryByText(/placeholder\.invalid/)).toBeNull();
 	});
 
 	it('gives a plain member the Member Type as a pill, not a select', () => {

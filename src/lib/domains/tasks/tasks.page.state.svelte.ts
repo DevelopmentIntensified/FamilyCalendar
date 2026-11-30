@@ -20,15 +20,14 @@ import type { ToastAction, Toasts } from '$lib/kernel/client/toasts.svelte';
 import { systemClock } from '$lib/kernel/time/clock';
 import { systemScheduler, type Scheduler } from '$lib/kernel/time/scheduler';
 import type { TasksApi } from './tasks.api';
-import type { TaskCategoryItem, TaskPageRow, TaskRosterMember, TaskSections } from './tasks.contract';
-import {
-	buildTaskEditPayload,
-	type TaskEditDraft
-} from './tasks.editor.rules';
-import {
-	taskRecurringCompleteText,
-	taskRecurringSkipText
-} from './tasks.display.rules';
+import type {
+	TaskCategoryItem,
+	TaskPageRow,
+	TaskRosterMember,
+	TaskSections
+} from './tasks.contract';
+import { buildTaskEditPayload, type TaskEditDraft } from './tasks.editor.rules';
+import { taskRecurringCompleteText, taskRecurringSkipText } from './tasks.display.rules';
 import {
 	matchesTaskChip,
 	matchesTaskSearch,
@@ -150,9 +149,7 @@ export class TasksPageState {
 		this.serverRows = [...options.sections.myTasks].map(normalizeDueShapes);
 		this.pendingAssignments = [...options.sections.pendingAssignments];
 		this.requestedByMe = [...options.sections.requestedByMe];
-		this.warnings = [
-			...new Set([...options.sections.warnings, ...(options.loadWarnings ?? [])])
-		];
+		this.warnings = [...new Set([...options.sections.warnings, ...(options.loadWarnings ?? [])])];
 		this.categories = [...options.categories];
 		this.sortBy = this.sortPref.read();
 		this.tagFilter = this.tagPref.read();
@@ -171,16 +168,11 @@ export class TasksPageState {
 	/** Every row, the focus override applied — the row renders what it is told. */
 	allRows = $derived.by((): TaskPageRow[] => {
 		const serverIds = new Set(this.serverRows.map((row) => row.id));
-		const merged = [
-			...this.addedRows.filter((row) => !serverIds.has(row.id)),
-			...this.serverRows
-		];
+		const merged = [...this.addedRows.filter((row) => !serverIds.has(row.id)), ...this.serverRows];
 		const override = this.focusOverride;
 		if (!override) return merged;
 		return merged.map((row) =>
-			row.id === override.id
-				? { ...row, focusStartedAt: override.startedAt }
-				: row
+			row.id === override.id ? { ...row, focusStartedAt: override.startedAt } : row
 		);
 	});
 
@@ -206,13 +198,14 @@ export class TasksPageState {
 		this.matched
 			.filter(
 				(row) =>
-					this.timeFilter === 'all' ||
-					taskUrgencyBucket(row, this.clock()) === this.timeFilter
+					this.timeFilter === 'all' || taskUrgencyBucket(row, this.clock()) === this.timeFilter
 			)
 			.sort((a, b) => sortTaskRows(a, b, this.sortBy, this.clock()))
 	);
 	split = $derived(splitTasksByRecurrence(this.rows));
-	completedThisWeek = $derived.by(() => countTasksCompletedThisWeek(this.completedTasks, this.clock()));
+	completedThisWeek = $derived.by(() =>
+		countTasksCompletedThisWeek(this.completedTasks, this.clock())
+	);
 
 	tagFilterActive = $derived(this.tagFilter.trim().length > 0);
 	queryActive = $derived(this.searchQuery.trim().length > 0);
@@ -220,7 +213,11 @@ export class TasksPageState {
 	viewActive = $derived(this.view !== 'open');
 	timeActive = $derived(this.timeFilter !== 'all');
 	anyFilterActive = $derived(
-		this.tagFilterActive || this.queryActive || this.chipActive || this.viewActive || this.timeActive
+		this.tagFilterActive ||
+			this.queryActive ||
+			this.chipActive ||
+			this.viewActive ||
+			this.timeActive
 	);
 
 	// --- Filters --------------------------------------------------------------
@@ -320,7 +317,7 @@ export class TasksPageState {
 		return this.allRows.find((row) => row.id === taskId);
 	}
 
-	/** Toggle one Task: optimistic flip, re-read, then the feedback toast. */
+	/** Toggle one Task: optimistic flip, the feedback toast on confirm, then the re-read. */
 	async toggle(taskId: string): Promise<void> {
 		if (this.busyId) return;
 		const task = this.taskById(taskId);
@@ -342,10 +339,24 @@ export class TasksPageState {
 			this.clearOverride(taskId);
 			return;
 		}
-		const updated = result.data.task;
+		// Feedback the moment the server confirms — the re-read below can be slow.
+		this.confirmToggle(task, taskId, completing, result.data.task, previousDueDate);
 		await this.refresh();
 		this.clearOverride(taskId);
-		if (!completing) return;
+	}
+
+	/** The toggle's toast (and celebration): done, recurring done + Undo, or not done. */
+	private confirmToggle(
+		task: TaskPageRow,
+		taskId: string,
+		completing: boolean,
+		updated: Parameters<typeof taskRecurringCompleteText>[0],
+		previousDueDate: string | null
+	): void {
+		if (!completing) {
+			this.toasts.success(`"${task.title}" marked not done.`);
+			return;
+		}
 		this.celebrate(taskId);
 		if (updated.recurrenceFrequency) {
 			const action: ToastAction = {
@@ -418,7 +429,9 @@ export class TasksPageState {
 					: result.error;
 			return;
 		}
-		this.toasts.success(stop ? 'Asked TaskFocus to stop focus.' : 'Asked TaskFocus to start focus.');
+		this.toasts.success(
+			stop ? 'Asked TaskFocus to stop focus.' : 'Asked TaskFocus to start focus.'
+		);
 		this.focusOverride = {
 			id: task.id,
 			startedAt: stop ? null : this.clock().toISOString()

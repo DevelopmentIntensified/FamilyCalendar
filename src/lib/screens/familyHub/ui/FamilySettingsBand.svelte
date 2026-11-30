@@ -13,10 +13,7 @@
 <script lang="ts">
 	import { FAMILY_PALETTE } from '$lib/domains/family/index';
 	import { DashboardModuleRow } from '$lib/domains/dashboardModules/ui';
-	import type {
-		FamilyHubFormEnhancer,
-		FamilyHubState
-	} from '../familyHub.detail.state.svelte';
+	import type { FamilyHubFormEnhancer, FamilyHubState } from '../familyHub.detail.state.svelte';
 
 	interface Props {
 		state: FamilyHubState;
@@ -31,7 +28,10 @@
 	class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
 	aria-labelledby="settings-heading"
 >
-	<h2 id="settings-heading" class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+	<h2
+		id="settings-heading"
+		class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500"
+	>
 		Family Settings
 	</h2>
 	<form method="POST" action="?/updateFamily" use:enhance={state.saveFamilySubmit}>
@@ -87,10 +87,12 @@
 	</form>
 
 	<div class="mt-4 border-t border-slate-200 pt-4">
-		<h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Day Dashboard Modules</h3>
+		<h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+			Day Dashboard Modules
+		</h3>
 		<p class="mt-1 text-xs text-slate-500">
-			Family-wide master switches. A switched-off card is hidden for everyone — each member can still
-			hide or show a card for themself alone in Account settings.
+			Family-wide master switches. A switched-off card is hidden for everyone — each member can
+			still hide or show a card for themselves in Account settings.
 		</p>
 		<ul class="mt-3 space-y-1.5">
 			{#each state.familyModules as module (module.id)}

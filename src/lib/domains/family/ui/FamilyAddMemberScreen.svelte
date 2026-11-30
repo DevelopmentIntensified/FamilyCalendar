@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
 	import { copyOrShare } from '$lib/kernel/client/shareText';
+	import { sharedToasts } from '$lib/kernel/client/toasts.svelte';
 	import { createFamilyApi } from '../family.api';
 	import type { FamilyAddMemberPage } from '../family.contract';
 	import {
@@ -28,7 +29,7 @@
 	let { data }: Props = $props();
 
 	const api = createFamilyApi();
-	const page = new FamilyAddMemberState();
+	const page = new FamilyAddMemberState(sharedToasts);
 	const search = new FamilyMemberSearchState(api, data.familyId, (message) => page.fail(message));
 	const invite = new FamilyInviteFormState(api, data.familyId, (text, title) =>
 		copyOrShare(text, { share: true, title })
@@ -58,7 +59,9 @@
 
 		{#if page.success}
 			<div class="rounded-xl border border-green-200 bg-white p-8 text-center shadow-sm">
-				<div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
+				<div
+					class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100"
+				>
 					<svg class="h-8 w-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 						<path
 							stroke-linecap="round"

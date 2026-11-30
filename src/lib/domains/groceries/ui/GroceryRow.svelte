@@ -81,30 +81,31 @@
 							<!-- The second channel: this filled dot and the heavier ring name
 							     the shop the row is filed under, so colouring every store
 							     costs nothing. -->
-							<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current" aria-hidden="true"
-							></span>
+							<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current" aria-hidden="true"></span>
 						{/if}{store}</span
 					>
 				{/each}
 			</p>
 		</div>
 		<div class="ml-auto flex shrink-0 items-center gap-1">
-			<!-- The row carries all THREE actions as quiet icon buttons — edit,
-			     move, delete — rather than hiding move behind an edit-mode the user
-			     has to find first. -->
+			<!-- The row carries its actions as quiet icon buttons — edit, move
+			     (only when there is another list to move to), delete — rather than
+			     hiding move behind an edit-mode the user has to find first. -->
 			<button
 				class="flex h-7 w-7 items-center justify-center rounded-lg text-sm text-slate-400 hover:bg-slate-100 hover:text-slate-700"
 				aria-label="Edit stores for {item.name}"
 				title="Edit stores"
 				onclick={() => state.startEditing(item)}>✎</button
 			>
-			<button
-				class="flex h-7 w-7 items-center justify-center rounded-lg text-sm text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-				aria-label="Move {item.name} to {destination}"
-				title="Move to {destination}"
-				disabled={busy}
-				onclick={() => state.move(item)}>⇄</button
-			>
+			{#if state.canMove(item)}
+				<button
+					class="flex h-7 w-7 items-center justify-center rounded-lg text-sm text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+					aria-label="Move {item.name} to {destination}"
+					title="Move to {destination}"
+					disabled={busy}
+					onclick={() => state.move(item)}>⇄</button
+				>
+			{/if}
 			<button
 				class="flex h-7 w-7 items-center justify-center rounded-lg text-sm text-slate-400 hover:bg-red-50 hover:text-red-600"
 				aria-label="Delete {item.name}"
@@ -120,7 +121,7 @@
 			class="mt-2 flex w-full min-w-0 flex-wrap items-center gap-2 border-t border-slate-100 pt-2 text-xs"
 		>
 			<input
-				class="min-w-0 flex-1 basis-32 rounded border border-slate-300 bg-white text-slate-700 focus:border-primary-500 focus:outline-none px-2 py-1"
+				class="min-w-0 flex-1 basis-32 rounded border border-slate-300 bg-white px-2 py-1 text-slate-700 focus:border-primary-500 focus:outline-none"
 				placeholder="stores, comma-separated"
 				value={state.editStores}
 				oninput={(event) => state.setEditStores(event.currentTarget.value)}

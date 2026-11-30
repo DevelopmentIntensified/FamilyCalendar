@@ -66,6 +66,7 @@ import {
 	listRoster,
 	listRosterForFamilies
 } from './family.members.repo.server';
+import { rosterWithoutPlaceholderEmails } from './family.members.rules';
 import { requireRole } from './family.roles.rules';
 import { listVerifiedUserIds } from './family.search.repo.server';
 import type { FamilyCtx, FamilyDetailCtx } from './index.server';
@@ -219,7 +220,7 @@ export async function getFamily(
 	const family = await findFamilyById(ctx.db, familyId);
 	if (!family) throw notFound(FAMILY_NOT_FOUND_MESSAGE);
 
-	const members = await listRoster(ctx.db, familyId);
+	const members = rosterWithoutPlaceholderEmails(await listRoster(ctx.db, familyId));
 	const activity = await listRecentFamilyActivity(ctx.db, familyId);
 	const moduleSwitches = await ctx.moduleSwitches.listFamilyModuleSwitches(ctx, familyId);
 	const { settings } = await getCalendarSettings(ctx, actor);
@@ -279,7 +280,10 @@ export async function createFamily(
 	body: CreateFamilyBody
 ): Promise<FamilyView> {
 	const limits = await getPlanLimits(ctx, actor);
-	const planRefusal = familyCreationRefusal(limits, (await listMemberships(ctx.db, actor.id)).length);
+	const planRefusal = familyCreationRefusal(
+		limits,
+		(await listMemberships(ctx.db, actor.id)).length
+	);
 	if (planRefusal) throw forbidden(planRefusal, { upgradeRequired: true });
 
 	const draft = familyDraft(body.name, body.color);
@@ -292,10 +296,7 @@ export async function createFamily(
 	if (picked.length > 0) {
 		const verifiedIds = await listVerifiedUserIds(ctx.db, picked);
 		if (hasUnaddablePick(picked, verifiedIds)) throw invalid(UNADDABLE_PICK_MESSAGE);
-		const rosterRefusal = dayOneRosterRefusal(
-			limits.memberLimit,
-			picked.length
-		);
+		const rosterRefusal = dayOneRosterRefusal(limits.memberLimit, picked.length);
 		if (rosterRefusal) throw forbidden(rosterRefusal.message);
 	}
 

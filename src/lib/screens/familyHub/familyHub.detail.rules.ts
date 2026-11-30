@@ -57,8 +57,13 @@ export function seedFamilySettings(
 	if (key === previousKey) return { key, fields: current };
 	return {
 		key,
-		fields: { name: family.name || '', color: family.color || fallbackColor }
+		fields: { name: family.name || '', color: colourInputValue(family.color, fallbackColor) }
 	};
+}
+
+/** `<input type="color">` accepts only `#rrggbb`; anything else would warn and show black. */
+function colourInputValue(color: string | null | undefined, fallbackColor: string): string {
+	return color && /^#[0-9a-f]{6}$/i.test(color) ? color : fallbackColor;
 }
 
 /** A live invite as the rail shows it: `maxUses` null is the unlimited code. */

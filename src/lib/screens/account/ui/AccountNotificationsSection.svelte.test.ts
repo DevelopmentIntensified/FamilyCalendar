@@ -19,7 +19,12 @@ const OPTIONS: AccountNotificationOptionModel[] = [
 	{ id: 'taskAssigned', label: 'Task assigned to me', hint: 'In-app and push', default: true },
 	{ id: 'taskCompleted', label: 'Task completed', hint: 'In-app and push', default: true },
 	{ id: 'familyJoined', label: 'Someone joined the family', hint: 'In-app only', default: false },
-	{ id: 'aiSuggestions', label: 'AI event suggestions', hint: 'Uses your AI allowance', default: true }
+	{
+		id: 'aiSuggestions',
+		label: 'AI event suggestions',
+		hint: 'Uses your AI allowance',
+		default: true
+	}
 ];
 
 const PREFERENCES = {
@@ -73,14 +78,14 @@ describe('AccountNotificationsSection', () => {
 		);
 	});
 
-	it('keeps the JSON-column note and the way to the alerts', () => {
+	it('keeps a plain-words note (no schema talk) and the way to the alerts', () => {
 		render(AccountNotificationsSection, {
 			props: { preferences: PREFERENCES, options: OPTIONS, enhance }
 		});
 
-		expect(screen.getByTestId('notification-note')).toHaveTextContent(
-			'activeSubscriptions.notificationMethods'
-		);
+		const note = screen.getByTestId('notification-note');
+		expect(note).toHaveTextContent('Changes save as soon as you flip a switch.');
+		expect(note.textContent).not.toMatch(/activeSubscriptions|JSON|migration/);
 		expect(screen.getByRole('link', { name: 'See the alerts' })).toHaveAttribute(
 			'href',
 			'/calendar/notifications'

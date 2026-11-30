@@ -33,9 +33,17 @@ describe('familySettingsKey', () => {
 	// Legacy `+page.svelte:83`: `${family?.id}|${family?.name}|${family?.color}`.
 	it.each<KeyCase>([
 		['joins the three fields with a pipe', FAMILY, 'fam-old|Old Home|#4d9c85'],
-		['spells a missing colour as null, so it can still change', { ...FAMILY, color: null }, 'fam-old|Old Home|null'],
+		[
+			'spells a missing colour as null, so it can still change',
+			{ ...FAMILY, color: null },
+			'fam-old|Old Home|null'
+		],
 		['makes a rename a different key', { ...FAMILY, name: 'New Home' }, 'fam-old|New Home|#4d9c85'],
-		['makes a recolour a different key', { ...FAMILY, color: '#b45309' }, 'fam-old|Old Home|#b45309']
+		[
+			'makes a recolour a different key',
+			{ ...FAMILY, color: '#b45309' },
+			'fam-old|Old Home|#b45309'
+		]
 	])('%s', (_title, family, expected) => {
 		expect(familySettingsKey(family)).toBe(expected);
 	});
@@ -85,6 +93,20 @@ describe('seedFamilySettings', () => {
 			'a colourless family gets the palette default, not a blank input',
 			null,
 			{ ...FAMILY, color: null },
+			{ name: '', color: FALLBACK_COLOR },
+			{ name: 'Old Home', color: FALLBACK_COLOR }
+		],
+		[
+			'a stored colour the colour input cannot show (not #rrggbb) gets the palette default',
+			null,
+			{ ...FAMILY, color: 'blue' },
+			{ name: '', color: FALLBACK_COLOR },
+			{ name: 'Old Home', color: FALLBACK_COLOR }
+		],
+		[
+			'a short #rgb colour is not #rrggbb either',
+			null,
+			{ ...FAMILY, color: '#abc' },
 			{ name: '', color: FALLBACK_COLOR },
 			{ name: 'Old Home', color: FALLBACK_COLOR }
 		],

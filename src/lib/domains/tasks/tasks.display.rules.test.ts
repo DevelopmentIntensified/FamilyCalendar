@@ -6,6 +6,8 @@ import {
 	taskMetaSlots,
 	taskPriorityDot,
 	taskPriorityLabel,
+	taskCadenceLabel,
+	taskCountLabel,
 	taskRecurrenceLabel,
 	taskRecurringCompleteText,
 	taskRecurringSkipText,
@@ -56,6 +58,24 @@ describe('taskFreqNoun', () => {
 		[null, undefined]
 	])('%s → %s', (frequency, noun) => {
 		expect(taskFreqNoun(frequency)).toBe(noun);
+	});
+});
+
+describe('taskCadenceLabel (quick-add preview and saved row share it)', () => {
+	it.each([
+		['weekly', 1, '↻ every week'],
+		['weekly', null, '↻ every week'],
+		['weekly', 2, '↻ every 2 weeks'],
+		['daily', 1, '↻ every day'],
+		['daily', 3, '↻ every 3 days'],
+		['monthly', 1, '↻ every month'],
+		['yearly', 2, '↻ every 2 years']
+	] as const)('%s × %s → %s', (frequency, interval, label) => {
+		expect(taskCadenceLabel(frequency, interval)).toBe(label);
+	});
+
+	it('is null for a one-off', () => {
+		expect(taskCadenceLabel(null, null)).toBeNull();
 	});
 });
 
@@ -139,9 +159,11 @@ describe('meta slots', () => {
 		);
 		expect(taskMetaSlots(withNote, null, NOW).some((slot) => slot.kind === 'who')).toBe(true);
 		expect(
-			taskMetaSlots(buildTaskRow({ assignedTo: 'u2', assignmentStatus: 'accepted' }), null, NOW).some(
-				(slot) => slot.kind === 'who'
-			)
+			taskMetaSlots(
+				buildTaskRow({ assignedTo: 'u2', assignmentStatus: 'accepted' }),
+				null,
+				NOW
+			).some((slot) => slot.kind === 'who')
 		).toBe(false);
 	});
 });
@@ -168,5 +190,15 @@ describe('recurring toasts', () => {
 		expect(taskRecurringSkipText({ id: 't1', recurrenceFrequency: null }, NOW)).toBe(
 			'Skipped this occurrence.'
 		);
+	});
+});
+
+describe('taskCountLabel', () => {
+	it.each([
+		[0, '0 tasks'],
+		[1, '1 task'],
+		[2, '2 tasks']
+	])('%i → %s', (count, label) => {
+		expect(taskCountLabel(count)).toBe(label);
 	});
 });

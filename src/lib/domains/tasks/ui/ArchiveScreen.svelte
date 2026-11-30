@@ -43,9 +43,7 @@
 
 <div class="min-h-screen bg-slate-50 px-4 py-8 pt-20">
 	<div class="mx-auto max-w-6xl">
-		<Breadcrumbs
-			crumbs={[{ label: 'Calendar', href: '/calendar' }, { label: 'Archive' }]}
-		/>
+		<Breadcrumbs crumbs={[{ label: 'Calendar', href: '/calendar' }, { label: 'Archive' }]} />
 
 		<!-- 094 rerun: the approved page is two columns at desktop width — the
 		     gate and the list on the left, the three argument cards down a 19rem
@@ -75,7 +73,7 @@
 						</div>
 						<span
 							data-testid="retention-family-pill"
-							class="shrink-0 rounded-full bg-mint-100 px-2.5 py-1 text-xs font-semibold text-mint-800"
+							class="bg-mint-100 text-mint-800 shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold"
 						>
 							{data.familyCount ?? 0}
 							{data.familyCount === 1 ? 'family' : 'families'}
@@ -115,9 +113,7 @@
 					{/if}
 
 					<p class="mt-3.5 text-xs leading-relaxed text-slate-500">
-						The gate is real, but it is stated as a <em>plan limit</em> rather than a date. A
-						family looking for a memory from three years ago is told to upgrade, not that it
-						is gone.
+						How far back you can look depends on your plan. Upgrade any time to see older events.
 					</p>
 				</section>
 
@@ -203,53 +199,25 @@
 				{/if}
 			</div>
 
-			<!-- ── the three cards the approved page puts beside the list ──── -->
+			<!-- ── the side card beside the list ──── -->
 			<aside data-testid="archive-side" class="min-w-0 space-y-4">
 				<section
 					class="rounded-xl border border-transparent bg-gradient-to-br from-sky-50 to-white p-5 shadow-sm"
 				>
-					<h2 class="text-sm font-semibold text-slate-900">What is this for?</h2>
+					<h2 class="text-sm font-semibold text-slate-900">About the archive</h2>
 					<p class="mt-2 text-xs leading-relaxed text-slate-500">
-						A flat chronological list of events whose time has passed. No search, no filter,
-						no by-calendar, no paging — and nothing in the app links here except the navbar.
+						Events whose time has passed, newest first — a look back at what your family has been up
+						to.
 					</p>
 					<p class="mt-2 text-xs leading-relaxed text-slate-500">
-						If a family wants “when was Mia's first football match”, this page cannot answer
-						it. If they want “remind me of what we did last summer”, it could — but it never
-						says that.
-					</p>
-					<p class="mt-2 text-xs leading-relaxed text-slate-500">
-						A by-year view with the kids' milestones pinned would earn the page. A short list
-						of past events will not get opened twice.
-					</p>
-				</section>
-
-				<section
-					class="rounded-xl border border-red-200 bg-gradient-to-br from-red-50 to-white p-5 shadow-sm"
-				>
-					<h2 class="text-sm font-semibold text-slate-900">Recurring events stop here</h2>
-					<p class="mt-2 text-xs leading-relaxed text-slate-500">
-						A moved or cancelled occurrence is read by the calendar grid and <b>not</b> by
-						the archive. So an occurrence you moved still appears here at its original time,
-						and a cancelled one appears at all.
-					</p>
-					<p class="mt-2 text-xs leading-relaxed text-slate-500">
-						The archive is a record of intent, not of what happened.
-					</p>
-				</section>
-
-				<section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-					<h2 class="text-sm font-semibold text-slate-900">Nothing links here</h2>
-					<p class="mt-2 text-xs leading-relaxed text-slate-500">
-						Not the calendar, not the family page, not the event detail. The archive is one
-						navbar item with a short list behind it.
+						Repeating events show at their usual time here, even if one date was moved or cancelled.
 					</p>
 					<div class="mt-3">
 						<a
 							href="/calendar"
 							class="inline-flex rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
 						>
-							Calendar
+							Back to calendar
 						</a>
 					</div>
 				</section>

@@ -65,17 +65,17 @@
 			Children are users
 		</h2>
 		<p class="text-xs leading-relaxed text-slate-500">
-			A child is a real row in your account with a unique email address, which is what lets an event
-			carry their attendance and the kids' schedule have something to group by.
+			Each child gets their own account, so you can add them to events and see their schedule at a
+			glance.
 		</p>
 		<p class="mt-1.5 text-xs leading-relaxed text-slate-500">
-			So a family with two children needs two addresses nobody else has.
+			Every child needs their own email address.
 		</p>
 		<a
 			href="/family/{familyId}/members/add"
 			class="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary-600 hover:text-primary-700"
 		>
-			See the form
+			Add a child
 		</a>
 	</section>
 </aside>

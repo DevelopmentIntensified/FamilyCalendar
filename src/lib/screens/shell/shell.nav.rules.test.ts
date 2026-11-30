@@ -54,13 +54,14 @@ describe('gives every tab an icon and a label that fits a 320 px bar', () => {
 		for (const item of shellNavItems) {
 			expect(item.icon, `${item.label} has no icon`).toBeTruthy();
 			// 320 px / 6 tabs ≈ 53 px per tab; an 11 px label fits ~9 characters.
-			expect((item.shortLabel ?? item.label).length, `${item.label} is too long`).toBeLessThanOrEqual(
-				9
-			);
+			expect(
+				(item.shortLabel ?? item.label).length,
+				`${item.label} is too long`
+			).toBeLessThanOrEqual(9);
 		}
-		// The short label never replaces the accessible name, which is the full label.
+		// Groceries (9 chars) fits, so the tab says Groceries like everywhere else.
 		const groceries = shellNavItems.find((item) => item.href === '/calendar/groceries');
-		expect(groceries?.shortLabel).toBe('Shop');
+		expect(groceries?.shortLabel).toBeUndefined();
 		expect(groceries?.label).toBe('Groceries');
 	});
 });
@@ -73,7 +74,11 @@ describe('longest prefix wins and partial segments do not match', () => {
 			expected: '/calendar?dashboardView=1'
 		},
 		{ what: 'a trailing slash', pathname: '/calendar/', expected: '/calendar?dashboardView=1' },
-		{ what: 'the Dashboard page', pathname: '/calendar/dashboard', expected: '/calendar/dashboard' },
+		{
+			what: 'the Dashboard page',
+			pathname: '/calendar/dashboard',
+			expected: '/calendar/dashboard'
+		},
 		{
 			what: 'a Dashboard subroute',
 			pathname: '/calendar/dashboard/board',
@@ -81,6 +86,11 @@ describe('longest prefix wins and partial segments do not match', () => {
 		},
 		{ what: 'the Tasks page', pathname: '/calendar/tasks', expected: '/calendar/tasks' },
 		{ what: 'a Task detail page', pathname: '/calendar/tasks/abc', expected: '/calendar/tasks' },
+		{
+			what: 'Task stats (part of Tasks)',
+			pathname: '/calendar/stats',
+			expected: '/calendar/tasks'
+		},
 		{
 			what: 'a grocery list',
 			pathname: '/calendar/groceries/abc',

@@ -115,10 +115,7 @@
 	{/if}
 
 	<p data-testid="notification-note" class="mt-3.5 text-xs leading-relaxed text-slate-500">
-		These map to <code class="rounded bg-slate-100 px-1 py-0.5 text-slate-600"
-			>activeSubscriptions.notificationMethods</code
-		>, a JSON column — not to a row per event type, so there is no migration path if a sixth
-		type is added later.
+		Changes save as soon as you flip a switch. Your past alerts are always on the alerts page.
 	</p>
 
 	<a

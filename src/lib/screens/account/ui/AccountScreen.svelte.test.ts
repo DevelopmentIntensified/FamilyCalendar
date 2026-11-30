@@ -5,8 +5,8 @@
  *
  * Doc: ./README.md#invariants
  */
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/svelte';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import type { AccountPagePaint } from '../account.contract';
 import AccountScreen from './AccountScreen.svelte';
 
@@ -56,9 +56,7 @@ describe('AccountScreen', () => {
 			'href',
 			'/calendar'
 		);
-		expect(
-			await screen.findByRole('heading', { name: 'Profile Information' })
-		).toBeInTheDocument();
+		expect(await screen.findByRole('heading', { name: 'Profile Information' })).toBeInTheDocument();
 	});
 
 	it('renders the families section for its hash', async () => {
@@ -100,9 +98,7 @@ describe('AccountScreen', () => {
 		render(AccountScreen, {
 			props: { data: DATA, form: { success: false }, enhance, hash: '#profile' }
 		});
-		expect(
-			screen.getByText('Something went wrong. Please try again.')
-		).toBeInTheDocument();
+		expect(screen.getByText('Something went wrong. Please try again.')).toBeInTheDocument();
 	});
 
 	it('adds the claim link to a guest-refusal banner', () => {
@@ -120,9 +116,10 @@ describe('AccountScreen', () => {
 			}
 		});
 
-		expect(
-			screen.getByRole('link', { name: /Open the save-your-calendar flow/ })
-		).toHaveAttribute('href', '/claim');
+		expect(screen.getByRole('link', { name: /Open the save-your-calendar flow/ })).toHaveAttribute(
+			'href',
+			'/claim'
+		);
 	});
 
 	it('shows the green banner for a success message', () => {
@@ -135,5 +132,33 @@ describe('AccountScreen', () => {
 			}
 		});
 		expect(screen.getByText('Profile updated successfully')).toBeInTheDocument();
+	});
+
+	it('gives the page a <main> landmark', () => {
+		render(AccountScreen, { props: { data: DATA, form: null, enhance, hash: '#profile' } });
+		expect(screen.getByRole('main')).toBeInTheDocument();
+	});
+
+	it('clears the saved banner when the reader switches section', async () => {
+		// The other section's fetch never answers: only the banner matters here.
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(() => new Promise(() => {}))
+		);
+		try {
+			render(AccountScreen, {
+				props: {
+					data: DATA,
+					form: { success: true, message: 'Profile updated successfully' },
+					enhance,
+					hash: '#profile'
+				}
+			});
+			expect(screen.getByText('Profile updated successfully')).toBeInTheDocument();
+			await fireEvent.click(screen.getAllByRole('link', { name: /Your families/ })[0]!);
+			expect(screen.queryByText('Profile updated successfully')).not.toBeInTheDocument();
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 });

@@ -22,6 +22,7 @@ import {
 	profilePatch,
 	SIGN_UP_TIME_ZONE,
 	shouldCreateAnonymousAccount,
+	signUpSettingsValues,
 	toPublicUser,
 	touchDue
 } from './identity.person.rules';
@@ -173,7 +174,13 @@ describe('touchDue', () => {
 describe('shouldCreateAnonymousAccount', () => {
 	it.each<[string, string, string | null, boolean, boolean]>([
 		['a document navigation on a protected route', 'GET', 'text/html', true, true],
-		['a document navigation with a composite Accept', 'GET', 'text/html,application/xhtml+xml', true, true],
+		[
+			'a document navigation with a composite Accept',
+			'GET',
+			'text/html,application/xhtml+xml',
+			true,
+			true
+		],
 		['a document navigation on an unprotected route', 'GET', 'text/html', false, false],
 		['a prefetch (no Accept)', 'GET', null, true, false],
 		['a JSON fetch', 'GET', 'application/json', true, false],
@@ -217,7 +224,12 @@ describe('toPublicUser', () => {
 
 	it('never carries a credential or private column', () => {
 		const keys = Object.keys(toPublicUser(row) ?? {});
-		for (const secret of ['passwordHash', 'receiptIngestToken', 'phonenumber', 'phonenumberVerified']) {
+		for (const secret of [
+			'passwordHash',
+			'receiptIngestToken',
+			'phonenumber',
+			'phonenumberVerified'
+		]) {
 			expect(keys).not.toContain(secret);
 		}
 	});
@@ -230,5 +242,23 @@ describe('toPublicUser', () => {
 	it('keeps a signed-out page signed out', () => {
 		expect(toPublicUser(null)).toBeNull();
 		expect(toPublicUser(undefined)).toBeNull();
+	});
+});
+
+describe('signUpSettingsValues', () => {
+	it('writes ads consent OFF explicitly — never trusts the column default (live DB defaults true)', () => {
+		expect(signUpSettingsValues('u-1', { timeZone: SIGN_UP_TIME_ZONE })).toStrictEqual({
+			userId: 'u-1',
+			showAdsAsEvents: false,
+			timeZone: 'UTC'
+		});
+	});
+
+	it('keeps extra columns but never lets them turn ads on', () => {
+		expect(signUpSettingsValues('u-2', { color: '#abcdef' })).toStrictEqual({
+			userId: 'u-2',
+			showAdsAsEvents: false,
+			color: '#abcdef'
+		});
 	});
 });

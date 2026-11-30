@@ -26,6 +26,7 @@ import {
 	guestSafeEmail,
 	isAnonymousAccount,
 	SIGN_UP_TIME_ZONE,
+	signUpSettingsValues,
 	touchDue
 } from './identity.person.rules';
 import { zoneFromStored } from './identity.zone.rules';
@@ -103,10 +104,7 @@ export type PersonName = {
  * rows it has already scoped, and the read answers nothing else. Unknown ids
  * are simply absent and the order is not claimed.
  */
-export async function listPersonNames(
-	ctx: Ctx,
-	ids: readonly string[]
-): Promise<PersonName[]> {
+export async function listPersonNames(ctx: Ctx, ids: readonly string[]): Promise<PersonName[]> {
 	return await listPersonNamesByIds(ctx.db, ids);
 }
 
@@ -129,12 +127,7 @@ export async function updatePersonProfile(
 	const firstName = input.firstName.trim();
 	const lastName = input.lastName.trim();
 	if (!firstName || !lastName) throw invalid(PROFILE_NAMES_REQUIRED_MESSAGE);
-	const row = await updatePersonNames(
-		ctx.db,
-		actor.id,
-		{ firstName, lastName },
-		ctx.clock.now()
-	);
+	const row = await updatePersonNames(ctx.db, actor.id, { firstName, lastName }, ctx.clock.now());
 	if (!row) throw notFound('Person not found');
 	return personView(row);
 }
@@ -185,10 +178,7 @@ export type CreateEmailPersonInput = {
  * transaction. The personal calendar is the caller's composition — calendar
  * owns `calendars`.
  */
-export async function createEmailPerson(
-	ctx: Ctx,
-	input: CreateEmailPersonInput
-): Promise<UserRow> {
+export async function createEmailPerson(ctx: Ctx, input: CreateEmailPersonInput): Promise<UserRow> {
 	return await withTx(ctx, async (txCtx) => {
 		const now = txCtx.clock.now();
 		const person = await insertPerson(
@@ -211,7 +201,7 @@ export async function createEmailPerson(
 		// falso's legacy `randHex()`: `#` plus up to six lowercase hex digits.
 		await insertSettings(
 			txCtx.db,
-			{ userId: person.id, color: `#${encodeHexLowerCase(txCtx.ids.random(3))}` },
+			signUpSettingsValues(person.id, { color: `#${encodeHexLowerCase(txCtx.ids.random(3))}` }),
 			now
 		);
 		return person;
@@ -235,10 +225,7 @@ export type SignInPersonLookup = {
  * row is gone answers `{bound:true, person:null}` — it never falls back to the
  * address, because the legacy doors did not.
  */
-export async function findPersonForSignIn(
-	ctx: Ctx,
-	email: string
-): Promise<SignInPersonLookup> {
+export async function findPersonForSignIn(ctx: Ctx, email: string): Promise<SignInPersonLookup> {
 	const binding = await findAccountBinding(ctx.db, email);
 	if (binding) return { bound: true, person: await findPersonById(ctx.db, binding.userId) };
 	return { bound: false, person: await findPersonByEmail(ctx.db, email) };
@@ -251,7 +238,11 @@ export async function findPersonForSignIn(
  */
 export async function ensurePersonSettings(ctx: Ctx, userId: string): Promise<void> {
 	if (await findSettingsByPerson(ctx.db, userId)) return;
-	await insertSettings(ctx.db, { userId, timeZone: SIGN_UP_TIME_ZONE }, ctx.clock.now());
+	await insertSettings(
+		ctx.db,
+		signUpSettingsValues(userId, { timeZone: SIGN_UP_TIME_ZONE }),
+		ctx.clock.now()
+	);
 }
 
 /**
@@ -267,7 +258,7 @@ export async function createAnonymousAccount(ctx: Ctx): Promise<UserRow> {
 		const person = await insertPerson(txCtx.db, values, txCtx.clock.now());
 		await insertSettings(
 			txCtx.db,
-			{ userId: person.id, timeZone: SIGN_UP_TIME_ZONE },
+			signUpSettingsValues(person.id, { timeZone: SIGN_UP_TIME_ZONE }),
 			txCtx.clock.now()
 		);
 		return person;

@@ -42,8 +42,7 @@
 	<div class="mx-auto max-w-5xl">
 		<h1 class="mb-1 text-2xl font-bold text-slate-900">Task stats</h1>
 		<p class="mb-6 text-sm text-slate-500">
-			Everything here is a read of the completion history - the one record that survives the
-			recurring-task cursor overwriting itself.
+			Your streaks and totals, counted from every task you've checked off.
 		</p>
 
 		<!-- 093 rerun: the hero takes columns 2-3 and the recent list takes
@@ -88,8 +87,8 @@
 					</div>
 				</div>
 				<p class="mt-4 text-xs leading-relaxed text-slate-500">
-					Weeks of "at least one task completed". A week is the smallest unit that survives a
-					normal family week, and it is the unit a missed Sunday does not erase.
+					Weeks of "at least one task completed". A week is the smallest unit that survives a normal
+					family week, and it is the unit a missed Sunday does not erase.
 				</p>
 			</section>
 
@@ -119,10 +118,6 @@
 						</li>
 					{/each}
 				</ul>
-				<p class="mt-2.5 text-xs leading-relaxed text-slate-500">
-					The repeating tag is not a flag on the task — it is a recurrence on the same row,
-					shown next to a timestamp that lives in a different table.
-				</p>
 			</section>
 		</div>
 
@@ -181,9 +176,7 @@
 										data-testid={testid}
 									></i>
 								</span>
-								<span
-									class="w-8 shrink-0 text-right text-xs font-bold tabular-nums text-slate-500"
-								>
+								<span class="w-8 shrink-0 text-right text-xs font-bold tabular-nums text-slate-500">
 									{row.total}
 								</span>
 							</div>
@@ -192,7 +185,12 @@
 				</section>
 			{/snippet}
 			{@render bars('Tasks land on', landOn, 'No assignments out yet.', 'bar-fill')}
-			{@render bars('Tasks come from', comeFrom, 'Nobody has assigned you anything yet.', 'bar-fill')}
+			{@render bars(
+				'Tasks come from',
+				comeFrom,
+				'Nobody has assigned you anything yet.',
+				'bar-fill'
+			)}
 		</div>
 	</div>
 </div>

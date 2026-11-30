@@ -16,11 +16,8 @@
 	import { createAccountApi } from '../account.api';
 	import type { AccountPagePaint } from '../account.contract';
 	import { accountBanner, type AccountActionForm } from '../account.form.rules';
-	import { resolveAccountSection } from '../account.sections.rules';
-	import {
-		AccountScreenState,
-		type AccountFormEnhancer
-	} from '../account.state.svelte';
+	import { resolveAccountSection, type AccountSectionId } from '../account.sections.rules';
+	import { AccountScreenState, type AccountFormEnhancer } from '../account.state.svelte';
 	import AccountSidebar from './AccountSidebar.svelte';
 
 	interface Props {
@@ -35,19 +32,31 @@
 
 	const toasts = createToasts();
 	const now = $derived(new Date(data.now));
-	const state = new AccountScreenState(createAccountApi(), toasts, data.section, now);
-	const banner = $derived(accountBanner(form));
+	const screenState = new AccountScreenState(createAccountApi(), toasts, data.section, now);
+	// The action's banner belongs to the section that posted it: switching
+	// section dismisses it; a new answer from the action shows again.
+	let bannerDismissed = $state(false);
+	$effect.pre(() => {
+		void form;
+		bannerDismissed = false;
+	});
+	const banner = $derived(bannerDismissed ? null : accountBanner(form));
+
+	function selectSection(section: AccountSectionId): void {
+		if (section !== screenState.active) bannerDismissed = true;
+		void screenState.select(section);
+	}
 
 	// The hash is the page's one piece of client routing: read it once, then
 	// follow fragment changes without a reload.
 	onMount(() => {
-		const apply = () => void state.select(resolveAccountSection(location.hash));
-		void state.select(resolveAccountSection(hash ?? location.hash));
+		const apply = () => selectSection(resolveAccountSection(location.hash));
+		void screenState.select(resolveAccountSection(hash ?? location.hash));
 		window.addEventListener('hashchange', apply);
 		return () => window.removeEventListener('hashchange', apply);
 	});
 
-	const model = $derived(state.model());
+	const model = $derived(screenState.model());
 
 	// The ten sections load as one chunk, on demand: the first paint ships the
 	// chrome, the rail, the banner and (server-rendered) the default section
@@ -59,7 +68,8 @@
 	<title>Account Settings - Family Planz</title>
 </svelte:head>
 
-<div class="min-h-screen bg-slate-50 px-4 py-8 pt-20">
+<!-- /account sits outside the calendar frame, so it carries its own landmark. -->
+<main class="min-h-screen bg-slate-50 px-4 py-8 pt-20">
 	<div class="mx-auto max-w-6xl">
 		<nav class="mb-4 text-sm">
 			<ol class="flex flex-wrap items-center space-x-2 text-slate-500">
@@ -107,9 +117,9 @@
 			class="mt-6 grid grid-cols-1 items-start gap-4 min-[1000px]:grid-cols-[15rem_minmax(0,1fr)]"
 		>
 			<AccountSidebar
-				activeSection={state.active}
+				activeSection={screenState.active}
 				user={data.user}
-				onSelect={(section) => void state.select(section)}
+				onSelect={selectSection}
 			/>
 
 			<div class="min-w-0">
@@ -132,18 +142,18 @@
 				     kernel skeleton's slate-200 is not in the marketing colour set
 				     and /account is audited for zero deviations (`#129`). -->
 				<div class="rounded-[1.25rem] border border-slate-200 bg-white p-6">
-					{#if state.loading === state.active}
+					{#if screenState.loading === screenState.active}
 						<Skeleton
 							lines={5}
 							label="Loading section"
 							class="[&_[data-skeleton-line]]:bg-[#f8f6f3]"
 						/>
-					{:else if state.error}
+					{:else if screenState.error}
 						<div class="space-y-3">
-							<p class="text-sm text-red-700">{state.error}</p>
+							<p class="text-sm text-red-700">{screenState.error}</p>
 							<button
 								type="button"
-								onclick={() => state.load(state.active)}
+								onclick={() => screenState.load(screenState.active)}
 								class="rounded-full bg-primary-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary-700"
 							>
 								Try again
@@ -162,8 +172,8 @@
 								{form}
 								{now}
 								{enhance}
-								exporting={state.exporting}
-								onExport={() => state.exportData()}
+								exporting={screenState.exporting}
+								onExport={() => screenState.exportData()}
 							/>
 						{/await}
 					{:else}
@@ -178,4 +188,4 @@
 		</div>
 	</div>
 	<Toaster items={toasts.items} ondismiss={toasts.dismiss} />
-</div>
+</main>

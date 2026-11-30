@@ -35,10 +35,19 @@ function api(overrides: Partial<FamilyApi> = {}): FamilyApi {
 		searchInvitableMembers: () => Promise.resolve({ ok: true, data: { users: [MAYA, SAM] } }),
 		addDirect: () => Promise.resolve({ ok: true, data: { success: true } }),
 		addChild: () =>
-			Promise.resolve({ ok: true, data: { success: true, user: { id: 'u-1', firstName: 'Mia', lastName: 'R', email: 'm@x.com' } } }),
+			Promise.resolve({
+				ok: true,
+				data: {
+					success: true,
+					user: { id: 'u-1', firstName: 'Mia', lastName: 'R', email: 'm@x.com' }
+				}
+			}),
 		sendInviteEmail: () => Promise.resolve({ ok: true, data: { success: true } }),
 		mintInviteLink: () =>
-			Promise.resolve({ ok: true, data: { success: true, link: 'https://fam.example/family/join/ABC' } }),
+			Promise.resolve({
+				ok: true,
+				data: { success: true, link: 'https://fam.example/family/join/ABC' }
+			}),
 		mintInvite: () => Promise.reject(new Error('unused')),
 		revokeInvite: () => Promise.reject(new Error('unused')),
 		joinFamily: () => Promise.reject(new Error('unused')),
@@ -62,6 +71,14 @@ describe('FamilyAddMemberState', () => {
 		expect(page.success).toBe(true);
 		expect(page.successCopy.heading).toBe('Invite sent');
 		expect(page.successCopy.body).toContain('new@example.com');
+	});
+
+	it('toasts every refusal as well as showing the banner', () => {
+		const errors: string[] = [];
+		const page = new FamilyAddMemberState({ error: (text) => errors.push(text) });
+		page.fail("We couldn't send the invite email.");
+		expect(page.error).toBe("We couldn't send the invite email.");
+		expect(errors).toEqual(["We couldn't send the invite email."]);
 	});
 
 	it('confirms a member who really joined', () => {
@@ -103,10 +120,14 @@ describe('FamilyMemberSearchState', () => {
 		expect(added).toEqual(['u-maya']);
 	});
 
-	it('answers the door\'s refusal copy', async () => {
+	it("answers the door's refusal copy", async () => {
 		const state = new FamilyMemberSearchState(
 			api({
-				addDirect: async () => ({ ok: false, status: 400, error: 'User is already a member of this family' })
+				addDirect: async () => ({
+					ok: false,
+					status: 400,
+					error: 'User is already a member of this family'
+				})
 			}),
 			'fam-1',
 			() => {}
@@ -122,7 +143,11 @@ describe('FamilyMemberSearchState', () => {
 		const errors: string[] = [];
 		const state = new FamilyMemberSearchState(
 			api({
-				searchInvitableMembers: async () => ({ ok: false, status: 0, error: 'Network problem. Try again.' })
+				searchInvitableMembers: async () => ({
+					ok: false,
+					status: 0,
+					error: 'Network problem. Try again.'
+				})
 			}),
 			'fam-1',
 			(message) => errors.push(message)
@@ -188,7 +213,13 @@ describe('FamilyChildFormState', () => {
 			api({
 				addChild: async (_familyId, form) => {
 					sent.push(form.consentAcknowledged);
-					return { ok: true, data: { success: true, user: { id: 'u-1', firstName: 'Mia', lastName: 'R', email: 'm@x.com' } } };
+					return {
+						ok: true,
+						data: {
+							success: true,
+							user: { id: 'u-1', firstName: 'Mia', lastName: 'R', email: 'm@x.com' }
+						}
+					};
 				}
 			}),
 			'fam-1'
@@ -207,14 +238,16 @@ describe('FamilyChildFormState', () => {
 				addChild: async () => ({
 					ok: false,
 					status: 400,
-					error: 'Please confirm you are this child’s parent or guardian and consent to creating their account.'
+					error:
+						'Please confirm you are this child’s parent or guardian and consent to creating their account.'
 				})
 			}),
 			'fam-1'
 		);
 		expect(await state.create()).toEqual({
 			ok: false,
-			error: 'Please confirm you are this child’s parent or guardian and consent to creating their account.'
+			error:
+				'Please confirm you are this child’s parent or guardian and consent to creating their account.'
 		});
 	});
 });

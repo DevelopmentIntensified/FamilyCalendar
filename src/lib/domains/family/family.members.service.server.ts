@@ -24,6 +24,7 @@ import type { FamilyAddMemberPage } from './family.contract';
 import { findFamilyById } from './family.families.repo.server';
 import { familyMemberLimitRefusal } from './family.families.service.server';
 import { EMAIL_INVITE_PLAN, LINK_INVITE_PLAN, familyInviteEmailHtml } from './family.invites.rules';
+import { deleteInviteCode } from './family.invites.repo.server';
 import { mintFamilyInviteCode } from './family.invites.service.server';
 import {
 	CHILD_EMAIL_TAKEN_MESSAGE,
@@ -58,7 +59,8 @@ import {
 import type { FamilyChildAccountView, FamilyCtx, FamilyInviteLinkInput } from './index.server';
 
 /** The 500 body an emailed invite answers when the provider refused it. */
-export const FAMILY_INVITE_SEND_FAILED_MESSAGE = 'There was an error. Please try again.';
+export const FAMILY_INVITE_SEND_FAILED_MESSAGE =
+	"We couldn't send the invite email, so no invite was created. Check the address and try again, or share an invite link instead.";
 
 /** A direct add: the family named by the URL and the person to put in it. */
 export type DirectAddInput = {
@@ -254,11 +256,11 @@ export async function sendFamilyInvite(
 	if (target) throw invalid(target.message, { success: false });
 
 	const code = await mintFamilyInviteCode(ctx, input.familyId, EMAIL_INVITE_PLAN, actor.id);
-	const link = await mintedInviteLink(ctx, input, code.code);
-	const inviter = await getPerson(ctx, actor);
-	const inviterName = `${inviter.firstName} ${inviter.lastName}`;
 
 	try {
+		const link = await mintedInviteLink(ctx, input, code.code);
+		const inviter = await getPerson(ctx, actor);
+		const inviterName = `${inviter.firstName} ${inviter.lastName}`;
 		await ctx.mail.send({
 			to: input.email,
 			from: ctx.config.mailFrom,
@@ -270,6 +272,15 @@ export async function sendFamilyInvite(
 		ctx.log.error('family_invite_email_failed', {
 			message: error instanceof Error ? error.message : String(error)
 		});
+		// No email went out, so the single-use code must not outlive the call:
+		// an orphan active code nobody received is a dangling credential.
+		try {
+			await deleteInviteCode(ctx.db, code.code);
+		} catch (cleanupError) {
+			ctx.log.error('family_invite_code_cleanup_failed', {
+				message: cleanupError instanceof Error ? cleanupError.message : String(cleanupError)
+			});
+		}
 		return { delivered: false };
 	}
 }
@@ -340,12 +351,7 @@ export async function changeMember(
 		});
 		if (refusal) throw familyRefusalError(refusal);
 		// SAFETY: `memberTypeRefusal` refuses anything outside MEMBER_TYPES, so the vocabulary already held.
-		await updateMemberType(
-			ctx.db,
-			input.familyId,
-			input.userId,
-			input.memberType as MemberType
-		);
+		await updateMemberType(ctx.db, input.familyId, input.userId, input.memberType as MemberType);
 	}
 }
 

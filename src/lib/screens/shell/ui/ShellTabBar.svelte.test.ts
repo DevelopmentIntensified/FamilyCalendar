@@ -28,9 +28,16 @@ describe('ShellTabBar', () => {
 		expect(alerts).toHaveTextContent('3');
 	});
 
-	it('shows the six destinations and the Groceries short label', () => {
+	it('shows the six destinations, Groceries named as everywhere else', () => {
 		render(ShellTabBar, { props: { pathname: '/calendar', unreadCount: 0 } });
-		expect(tabLabels()).toEqual(['Calendar', 'Dashboard', 'Tasks', 'Shop', 'Alerts', 'Family']);
+		expect(tabLabels()).toEqual([
+			'Calendar',
+			'Dashboard',
+			'Tasks',
+			'Groceries',
+			'Alerts',
+			'Family'
+		]);
 	});
 
 	it('marks the longest matching destination, not the first prefix', () => {

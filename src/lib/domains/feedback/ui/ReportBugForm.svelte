@@ -14,10 +14,7 @@
 <script lang="ts">
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import type { BugArea } from '../feedback.contract';
-	import {
-		ReportBugState,
-		type FeedbackFormEnhancer
-	} from '../feedback.report.state.svelte.js';
+	import { ReportBugState, type FeedbackFormEnhancer } from '../feedback.report.state.svelte.js';
 
 	interface Props {
 		areas: BugArea[];
@@ -134,10 +131,13 @@
 						<select
 							id="area"
 							name="area"
+							required
 							class="w-full rounded-lg border border-slate-300 px-4 py-2.5 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
 						>
 							{#each areas as area (area)}
-								<option value={area} selected={area === echoedArea}>{areaLabels[area] ?? area}</option>
+								<option value={area} selected={area === echoedArea}
+									>{areaLabels[area] ?? area}</option
+								>
 							{/each}
 						</select>
 					</div>
@@ -153,6 +153,7 @@
 							placeholder="What were you doing, what happened, and what did you expect to happen?"
 							value={echoedDescription}
 							maxlength="5000"
+							required
 							class="w-full resize-y rounded-lg border border-slate-300 px-4 py-2.5 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
 						></textarea>
 					</div>

@@ -63,9 +63,9 @@ describe('Archive page — the retention gate is shown as a gate', () => {
 		expect(screen.getByTestId('retention-gate').textContent).toContain('On the Family plan');
 		expect(screen.getByText(/You can look back 365 days/)).toBeTruthy();
 		expect(screen.getByText(/stay in the archive for 730 days/)).toBeTruthy();
-		expect(
-			screen.getByTestId('retention-family-pill').textContent?.replace(/\s+/g, ' ')
-		).toContain('1 family');
+		expect(screen.getByTestId('retention-family-pill').textContent?.replace(/\s+/g, ' ')).toContain(
+			'1 family'
+		);
 	});
 
 	it('draws the three-step scale under the gate', () => {
@@ -168,15 +168,24 @@ describe('Archive page — the event rows', () => {
 describe('Archive page — the side column', () => {
 	afterEach(cleanup);
 
-	it('carries the three cards the prototype puts beside the list', () => {
+	it('explains the archive in plain words, with no developer notes', () => {
 		render(ArchiveScreen, { data: archiveData() });
 		const side = screen.getByTestId('archive-side');
-		expect(side.textContent).toContain('What is this for?');
-		expect(side.textContent).toContain('Recurring events stop here');
-		expect(side.textContent).toContain('Nothing links here');
+		expect(side.textContent).toContain('About the archive');
+		const page = document.body.textContent ?? '';
+		for (const devNote of [
+			'What is this for?',
+			'Recurring events stop here',
+			'record of intent',
+			'Nothing links here',
+			'The gate is real',
+			'navbar'
+		]) {
+			expect(page).not.toContain(devNote);
+		}
 	});
 
-	it('offers the way back to the calendar the third card names', () => {
+	it('offers the way back to the calendar', () => {
 		render(ArchiveScreen, { data: archiveData() });
 		expect(screen.getByTestId('archive-side').querySelector('a[href="/calendar"]')).toBeTruthy();
 	});

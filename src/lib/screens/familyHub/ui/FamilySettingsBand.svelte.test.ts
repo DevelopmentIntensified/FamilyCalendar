@@ -64,5 +64,14 @@ describe('FamilySettingsBand', () => {
 		expect(screen.getByText("Kids' Schedule")).toBeTruthy();
 		expect(screen.getByText('Groceries')).toBeTruthy();
 		expect(screen.getByText('Meals')).toBeTruthy();
+		expect(document.body.textContent).toContain('for themselves in Account settings');
+		expect(document.body.textContent).not.toContain('themself');
+	});
+
+	it('gives the colour input a valid #rrggbb value from the first render', () => {
+		band();
+		expect(screen.getByLabelText<HTMLInputElement>('Family colour').value).toMatch(
+			/^#[0-9a-f]{6}$/i
+		);
 	});
 });

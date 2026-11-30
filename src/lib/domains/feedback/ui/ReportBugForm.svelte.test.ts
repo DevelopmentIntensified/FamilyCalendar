@@ -51,6 +51,12 @@ describe('ReportBugForm', () => {
 		expect(screen.getByLabelText('Describe the bug')).toBeInTheDocument();
 	});
 
+	it('marks both fields required so an empty submit is blocked in the browser', () => {
+		renderForm(null);
+		expect(screen.getByLabelText("What's the bug about?")).toBeRequired();
+		expect(screen.getByLabelText('Describe the bug')).toBeRequired();
+	});
+
 	it('shows the success confirmation after the action returns ok (bug: no feedback shown)', () => {
 		renderForm({ ok: true });
 		expect(screen.getByText('Thanks — report submitted')).toBeInTheDocument();
@@ -70,9 +76,7 @@ describe('ReportBugForm', () => {
 
 		expect(screen.getByRole('alert')).toHaveTextContent('Please describe the bug.');
 		expect(document.querySelector<HTMLSelectElement>('#area')?.value).toBe('account');
-		expect(document.querySelector<HTMLTextAreaElement>('#description')?.value).toBe(
-			'  it broke  '
-		);
+		expect(document.querySelector<HTMLTextAreaElement>('#description')?.value).toBe('  it broke  ');
 	});
 
 	it('posts the originating page back as a hidden `from` field (issue 257)', () => {
@@ -85,10 +89,7 @@ describe('ReportBugForm', () => {
 	// had no way back without submitting.
 	it('offers a Back link to the originating page before submit', () => {
 		renderForm(null);
-		expect(screen.getByRole('link', { name: /back/i })).toHaveAttribute(
-			'href',
-			'/calendar/tasks'
-		);
+		expect(screen.getByRole('link', { name: /back/i })).toHaveAttribute('href', '/calendar/tasks');
 	});
 
 	it('Back falls back to /calendar when the origin is unknown', () => {

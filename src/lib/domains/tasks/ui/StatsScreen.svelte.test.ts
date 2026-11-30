@@ -186,3 +186,15 @@ describe('Task stats page — structure the prototype fixes', () => {
 		expect(screen.getByText(/first win awaits/i)).toBeTruthy();
 	});
 });
+
+describe('Task stats page — user-facing copy', () => {
+	afterEach(cleanup);
+
+	it('carries no developer notes', () => {
+		render(StatsScreen, { data: makeData() });
+		const page = document.body.textContent ?? '';
+		for (const devNote of ['cursor', 'overwriting itself', 'not a flag', 'different table']) {
+			expect(page).not.toContain(devNote);
+		}
+	});
+});

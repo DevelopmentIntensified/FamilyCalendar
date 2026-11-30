@@ -12,7 +12,7 @@
 	import MentionInput from '$lib/kernel/ui/MentionInput.svelte';
 	import Pill from '$lib/kernel/ui/Pill.svelte';
 	import type { TaskQuickAddState } from '../tasks.quickadd.state.svelte';
-	import { formatTaskDue } from '../tasks.display.rules';
+	import { formatTaskDue, taskCadenceLabel } from '../tasks.display.rules';
 
 	interface Props {
 		state: TaskQuickAddState;
@@ -98,18 +98,27 @@
 			</p>
 			{#if quickAdd.quick.hasInfo}
 				<div class="flex flex-wrap items-center gap-1">
-					{#if quickAdd.quick.dueDate}<Pill tone="neutral" size="compact">due {formatTaskDue(quickAdd.quick.dueDate)}</Pill>{/if}
+					{#if quickAdd.quick.dueDate}<Pill tone="neutral" size="compact"
+							>due {formatTaskDue(quickAdd.quick.dueDate)}</Pill
+						>{/if}
 					{#if quickAdd.quick.priority !== 'normal'}
 						<Pill tone="warning" size="compact">{quickAdd.quick.priority}</Pill>
 					{/if}
 					{#if quickAdd.quick.assignedTo}
-						<Pill tone="accent" size="compact">for {quickAdd.memberName(quickAdd.quick.assignedTo)}</Pill>
+						<Pill tone="accent" size="compact"
+							>for {quickAdd.memberName(quickAdd.quick.assignedTo)}</Pill
+						>
 					{/if}
 					{#each quickAdd.quick.tags as tag (tag)}
 						<Pill tone="accent" size="compact">#{tag}</Pill>
 					{/each}
 					{#if quickAdd.quick.recurrenceFrequency}
-						<Pill tone="neutral" size="compact">↻ every {quickAdd.quick.recurrenceFrequency}</Pill>
+						<Pill tone="neutral" size="compact"
+							>{taskCadenceLabel(
+								quickAdd.quick.recurrenceFrequency,
+								quickAdd.quick.recurrenceInterval
+							)}</Pill
+						>
 					{/if}
 					{#if quickAdd.quick.visibilityExplicit}
 						<Pill tone="neutral" size="compact">{quickAdd.quick.visibility}</Pill>
@@ -219,7 +228,10 @@
 				{/if}
 				<button
 					type="submit"
-					disabled={quickAdd.adding || quickAdd.bulkAdding || !quickAdd.title.trim() || (quickAdd.isBulk && !!quickAdd.bulkBlocked)}
+					disabled={quickAdd.adding ||
+						quickAdd.bulkAdding ||
+						!quickAdd.title.trim() ||
+						(quickAdd.isBulk && !!quickAdd.bulkBlocked)}
 					class="min-h-[36px] rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
 				>
 					{quickAdd.bulkAdding

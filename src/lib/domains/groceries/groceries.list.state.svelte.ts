@@ -126,9 +126,7 @@ export class GroceriesListState {
 	allItems = $derived<GroceryListItem[]>([...this.family, ...this.mine]);
 	/** The filter narrows what is SHOWN; the count chips still count everything. */
 	scopedItems = $derived(
-		this.allItems.filter(
-			(item) => this.filter === 'all' || groceryScopeOf(item) === this.filter
-		)
+		this.allItems.filter((item) => this.filter === 'all' || groceryScopeOf(item) === this.filter)
 	);
 	/** Search is a filter over what is already loaded — no request. */
 	visibleItems = $derived(
@@ -355,9 +353,17 @@ export class GroceriesListState {
 		}
 	}
 
+	/**
+	 * Whether a row has another list to go to: a family row can always come to
+	 * Mine; a Mine row needs a family (else the PATCH is a doomed 400).
+	 */
+	canMove(entry: GroceryListItem): boolean {
+		return groceryScopeOf(entry) === 'family' || this.familyKnown;
+	}
+
 	/** Move a row to ITS other scope — never to the filter's. */
 	async move(entry: GroceryListItem): Promise<void> {
-		if (this.busyId) return;
+		if (this.busyId || !this.canMove(entry)) return;
 		this.busyId = entry.id;
 		const from = groceryScopeOf(entry);
 		const target: GroceryListScope = from === 'mine' ? 'family' : 'mine';
@@ -370,9 +376,7 @@ export class GroceriesListState {
 			this.remove(entry.id);
 			this.insert(target, groceryItemMoved(entry, target, this.viewer));
 			this.editingId = null;
-			this.toasts.success(
-				`Moved "${entry.name}" to ${target === 'mine' ? 'Mine' : 'Family'}.`
-			);
+			this.toasts.success(`Moved "${entry.name}" to ${target === 'mine' ? 'Mine' : 'Family'}.`);
 		} finally {
 			this.busyId = null;
 		}

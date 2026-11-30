@@ -9,11 +9,9 @@
 <script lang="ts">
 	import { idColor } from '$lib/kernel/ui/colorHash';
 	import { memberDisplayName } from '$lib/domains/family/index';
+	import { guestSafeEmail } from '$lib/domains/identity/index';
 	import type { FamilyHubMember } from '../familyHub.contract';
-	import type {
-		FamilyHubFormEnhancer,
-		FamilyHubState
-	} from '../familyHub.detail.state.svelte';
+	import type { FamilyHubFormEnhancer, FamilyHubState } from '../familyHub.detail.state.svelte';
 
 	interface Props {
 		state: FamilyHubState;
@@ -26,7 +24,9 @@
 
 	const name = $derived(memberDisplayName(member));
 	const role = $derived(member.role || 'member');
-	const initial = $derived(member.firstName?.[0] || member.email?.[0] || '?');
+	// A guest's placeholder address is internal; never print (or initial) it.
+	const email = $derived(guestSafeEmail(member));
+	const initial = $derived(member.firstName?.[0] || email?.[0] || '?');
 </script>
 
 <li
@@ -43,7 +43,9 @@
 		</div>
 		<div class="min-w-0">
 			<p class="truncate text-sm font-medium text-slate-900">{name}</p>
-			<p class="truncate text-xs text-slate-500">{member.email}</p>
+			{#if email}
+				<p class="truncate text-xs text-slate-500">{email}</p>
+			{/if}
 		</div>
 	</div>
 
@@ -140,11 +142,7 @@
 			{#if state.removeAskId === member.userId}
 				<div class="flex items-center gap-1.5">
 					<span class="text-sm text-red-600">Remove?</span>
-					<form
-						method="POST"
-						action="?/removeMember"
-						use:enhance={state.removeSubmit(member)}
-					>
+					<form method="POST" action="?/removeMember" use:enhance={state.removeSubmit(member)}>
 						<input type="hidden" name="userId" value={member.userId} />
 						<button
 							type="submit"

@@ -10,6 +10,7 @@
  * Doc: ./README.md#invariants
  */
 import { isEmailAddress } from '$lib/kernel/validation/primitives';
+import { guestSafeEmail } from '$lib/domains/identity/index';
 import {
 	canChangeRole,
 	canManageMembers,
@@ -133,7 +134,8 @@ export function memberTypeRefusal(change: MemberTypeChange): FamilyRefusal | nul
 	if (!isMemberType(change.memberType)) {
 		return { status: 400, message: 'Member type must be parent, child, or member' };
 	}
-	if (!canSetMemberType(change.actorRole)) return { status: 403, message: PERMISSION_REFUSED_MESSAGE };
+	if (!canSetMemberType(change.actorRole))
+		return { status: 403, message: PERMISSION_REFUSED_MESSAGE };
 	if (!change.targetRole) return { status: 400, message: 'Member not found' };
 	return null;
 }
@@ -156,7 +158,8 @@ export function removalRefusal(removal: MemberRemoval): FamilyRefusal | null {
 	if (removal.targetRole === 'creator') {
 		return { status: 403, message: 'Cannot remove the family creator' };
 	}
-	if (!canManageMembers(removal.actorRole)) return { status: 403, message: PERMISSION_REFUSED_MESSAGE };
+	if (!canManageMembers(removal.actorRole))
+		return { status: 403, message: PERMISSION_REFUSED_MESSAGE };
 	return null;
 }
 
@@ -169,7 +172,8 @@ export type DirectAddFacts = {
 /** The first refusal of a direct add once the actor is allowed: unknown user, then existing member. */
 export function directAddRefusal(facts: DirectAddFacts): FamilyRefusal | null {
 	if (!facts.userExists) return { status: 404, message: 'User not found' };
-	if (facts.alreadyMember) return { status: 400, message: 'User is already a member of this family' };
+	if (facts.alreadyMember)
+		return { status: 400, message: 'User is already a member of this family' };
 	return null;
 }
 
@@ -279,4 +283,15 @@ export function addedToFamilyAlert(
 		message: `${actorName} added you to the family.`,
 		link: `/family/${familyId}`
 	};
+}
+
+/**
+ * A roster as a reader may see it: an Anonymous Account's internal
+ * placeholder address (`…@anonymous.placeholder.invalid`) becomes `null`, so no
+ * screen ever prints it. Real addresses pass through.
+ */
+export function rosterWithoutPlaceholderEmails<T extends { readonly email: string | null }>(
+	members: readonly T[]
+): T[] {
+	return members.map((member) => ({ ...member, email: guestSafeEmail(member) }));
 }

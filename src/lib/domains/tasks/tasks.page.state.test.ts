@@ -99,9 +99,7 @@ function buildState(options: {
 		refresh,
 		sections: {
 			...buildTaskSections({
-				myTasks: (options.rows ?? [{ id: 't1' }]).map(
-					(row) => buildTaskRow(row)
-				),
+				myTasks: (options.rows ?? [{ id: 't1' }]).map((row) => buildTaskRow(row)),
 				pendingAssignments: options.memberRows ?? [],
 				requestedByMe: options.memberRows ?? []
 			})
@@ -150,6 +148,41 @@ describe('TasksPageState — completion', () => {
 		expect(toasts.items).toEqual([{ kind: 'success', text: '"Wash the car" marked done.' }]);
 	});
 
+	it('toasts as soon as the server confirms — not after the slow re-read', async () => {
+		const reread = Promise.withResolvers<void>();
+		const refresh = vi.fn(() => reread.promise);
+		const { state, toasts } = buildState({
+			rows: [{ id: 't1' }],
+			refresh,
+			api: fakeApi({
+				update: vi.fn(async () => ({
+					ok: true as const,
+					data: { success: true as const, task: wireTask({ title: 'Wash the car' }) }
+				}))
+			})
+		});
+		const done = state.toggle('t1');
+		await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+		expect(toasts.items).toEqual([{ kind: 'success', text: '"Wash the car" marked done.' }]);
+		reread.resolve();
+		await done;
+	});
+
+	it('confirms un-checking a task with its own toast', async () => {
+		const { state, toasts } = buildState({
+			rows: [{ id: 't1', completedAt: AT } as Row],
+			api: fakeApi({
+				update: vi.fn(async () => ({
+					ok: true as const,
+					data: { success: true as const, task: wireTask({ title: 'Wash the car' }) }
+				}))
+			})
+		});
+		expect(state.completedTasks).toHaveLength(1);
+		await state.toggle('t1');
+		expect(toasts.items).toEqual([{ kind: 'success', text: '"Wash the car" marked not done.' }]);
+	});
+
 	it('rolls the flip back and explains when the server refuses', async () => {
 		const api = fakeApi({
 			update: vi.fn(async () => ({ ok: false as const, status: 403, error: 'Not yours' }))
@@ -164,7 +197,11 @@ describe('TasksPageState — completion', () => {
 
 	it('keeps the optimistic row when the network never answered', async () => {
 		const api = fakeApi({
-			update: vi.fn(async () => ({ ok: false as const, status: 0, error: 'Network problem. Try again.' }))
+			update: vi.fn(async () => ({
+				ok: false as const,
+				status: 0,
+				error: 'Network problem. Try again.'
+			}))
 		});
 		const { state } = buildState({ api, rows: [{ id: 't1' }] });
 		await state.toggle('t1');
@@ -220,18 +257,27 @@ describe('TasksPageState — skip', () => {
 			createdAt: AT
 		};
 		const { state, toasts } = buildState({
-			api: fakeApi({ update: vi.fn(async () => ({ ok: true as const, data: { success: true as const, task: updated } })) }),
+			api: fakeApi({
+				update: vi.fn(async () => ({
+					ok: true as const,
+					data: { success: true as const, task: updated }
+				}))
+			}),
 			rows: [{ id: 't1', recurrenceFrequency: 'weekly' }]
 		});
 		await state.skip('t1');
-		expect(toasts.items[0]?.text).toMatch(/^Skipped this occurrence — not counted toward your streak\./);
+		expect(toasts.items[0]?.text).toMatch(
+			/^Skipped this occurrence — not counted toward your streak\./
+		);
 	});
 });
 
 describe('TasksPageState — focus', () => {
 	it('says the server cannot focus yet on a 404', async () => {
 		const { state } = buildState({
-			api: fakeApi({ focusCommand: vi.fn(async () => ({ ok: false as const, status: 404, error: 'Not found' })) }),
+			api: fakeApi({
+				focusCommand: vi.fn(async () => ({ ok: false as const, status: 404, error: 'Not found' }))
+			}),
 			rows: [{ id: 't1' }]
 		});
 		const task = state.openTasks[0];
@@ -273,7 +319,12 @@ describe('TasksPageState — focus', () => {
 describe('TasksPageState — assignments', () => {
 	it('accepts with the legacy copy and re-reads', async () => {
 		const { state, toasts, refresh } = buildState({
-			api: fakeApi({ update: vi.fn(async () => ({ ok: true as const, data: { success: true as const, task: wireTask() } })) }),
+			api: fakeApi({
+				update: vi.fn(async () => ({
+					ok: true as const,
+					data: { success: true as const, task: wireTask() }
+				}))
+			}),
 			rows: [{ id: 't1' }]
 		});
 		await state.respond({ id: 't9', title: 'Mow' }, true);
@@ -285,7 +336,9 @@ describe('TasksPageState — assignments', () => {
 describe('TasksPageState — delete and clear', () => {
 	it('toasts the deleted title', async () => {
 		const { state, toasts } = buildState({
-			api: fakeApi({ remove: vi.fn(async () => ({ ok: true as const, data: { success: true as const } })) }),
+			api: fakeApi({
+				remove: vi.fn(async () => ({ ok: true as const, data: { success: true as const } }))
+			}),
 			rows: [{ id: 't1' }]
 		});
 		await state.remove('t1');
@@ -314,7 +367,11 @@ describe('TasksPageState — categories', () => {
 	it('renames optimistically and rolls back with a toast', async () => {
 		const { state, toasts } = buildState({
 			api: fakeApi({
-				renameCategory: vi.fn(async () => ({ ok: false as const, status: 409, error: 'A category with that name already exists' }))
+				renameCategory: vi.fn(async () => ({
+					ok: false as const,
+					status: 409,
+					error: 'A category with that name already exists'
+				}))
 			}),
 			categories: [buildTaskCategory('c1', 'School')]
 		});
@@ -328,7 +385,9 @@ describe('TasksPageState — categories', () => {
 
 	it('drops a deleted category at once and keeps it gone on a 404', async () => {
 		const { state } = buildState({
-			api: fakeApi({ removeCategory: vi.fn(async () => ({ ok: false as const, status: 404, error: 'not found' })) }),
+			api: fakeApi({
+				removeCategory: vi.fn(async () => ({ ok: false as const, status: 404, error: 'not found' }))
+			}),
 			categories: [buildTaskCategory('c1', 'School'), buildTaskCategory('c2', 'Home')]
 		});
 		await state.removeCategory('c1');
@@ -386,7 +445,13 @@ describe('TasksPageState — filters and preferences', () => {
 		const { state } = buildState({
 			rows: [
 				{ id: 'a', title: 'Wash the car', tags: ['outside'] },
-				{ id: 'b', title: 'Mow the lawn', tags: ['outside'], assignedTo: 'u1', assignmentStatus: 'accepted' },
+				{
+					id: 'b',
+					title: 'Mow the lawn',
+					tags: ['outside'],
+					assignedTo: 'u1',
+					assignmentStatus: 'accepted'
+				},
 				{ id: 'c', title: 'Empty the bin', tags: ['inside'] }
 			]
 		});

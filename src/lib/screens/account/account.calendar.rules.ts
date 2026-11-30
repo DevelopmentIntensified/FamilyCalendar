@@ -19,21 +19,30 @@ export type AccountCalendarSectionModel = Extract<AccountSectionModel, { section
 export type AccountTimeZoneOption = { readonly value: string; readonly label: string };
 
 /** The five views the approved page offers, in its order and wording. */
-export const ACCOUNT_CALENDAR_VIEWS: readonly { readonly value: string; readonly label: string }[] = [
-	{ value: 'dayView', label: 'Day View' },
-	{ value: 'weekView', label: 'Week View' },
-	{ value: 'monthView', label: 'Month View' },
-	{ value: 'listView', label: 'List View' },
-	{ value: 'dashboard', label: 'Dashboard (Day Dashboard)' }
-];
+export const ACCOUNT_CALENDAR_VIEWS: readonly { readonly value: string; readonly label: string }[] =
+	[
+		{ value: 'dayView', label: 'Day View' },
+		{ value: 'weekView', label: 'Week View' },
+		{ value: 'monthView', label: 'Month View' },
+		{ value: 'listView', label: 'List View' },
+		{ value: 'dashboard', label: 'Dashboard (Day Dashboard)' }
+	];
 
 /** The approved copy when the trail is empty. */
 export const ACCOUNT_NO_CONSENT_COPY =
 	'No ad consent recorded yet — the trail begins when the setting is first changed.';
 
-/** The zone list, sorted by the label the reader sees. */
-export function accountTimeZones(intl: typeof Intl = Intl): AccountTimeZoneOption[] {
-	const zones = hasSupportedValuesOf(intl) ? intl.supportedValuesOf('timeZone') : ['UTC'];
+/**
+ * The zone list, sorted by the label the reader sees. UTC (the default) and the
+ * saved zone are always offered: Chromium's `supportedValuesOf` omits `UTC`,
+ * and a select with no matching option renders blank.
+ */
+export function accountTimeZones(
+	intl: typeof Intl = Intl,
+	saved?: string | null
+): AccountTimeZoneOption[] {
+	const listed = hasSupportedValuesOf(intl) ? intl.supportedValuesOf('timeZone') : [];
+	const zones = [...new Set([...listed, 'UTC', ...(saved ? [saved] : [])])];
 	return zones
 		.map((zone) => ({ value: zone, label: zone.replace(/_/g, ' ') }))
 		.sort((left, right) => left.label.localeCompare(right.label));

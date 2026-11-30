@@ -15,7 +15,12 @@
  */
 import type { SubmitFunction } from '@sveltejs/kit';
 import type { Toasts } from '$lib/kernel/client/toasts.svelte';
-import { canEditRole, canRemove, rolePillClass } from '$lib/domains/family/index';
+import {
+	canEditRole,
+	canRemove,
+	DEFAULT_FAMILY_COLOR,
+	rolePillClass
+} from '$lib/domains/family/index';
 import {
 	dashboardModuleToggleValue,
 	describeDashboardModuleRow,
@@ -69,7 +74,8 @@ export class FamilyHubState {
 
 	/** The settings band's two fields, and the filename they were seeded from. */
 	editingName = $state('');
-	editingColor = $state('');
+	// Never '': the colour input warns on any non-#rrggbb value.
+	editingColor = $state(DEFAULT_FAMILY_COLOR);
 	private seededFamilyKey: string | null = null;
 
 	savingFamily = $state(false);

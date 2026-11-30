@@ -94,8 +94,8 @@
 	aria-label="What they get"
 	class="mt-4 rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-100/60 to-white px-4 py-3.5 text-[13px] leading-relaxed text-slate-800"
 >
-	<b>What they get.</b> A link to <code>/family/join/[code]</code>. They make an account with that
-	email and land straight in the family — no invite list to accept, nothing to keep track of.
+	<b>What they get.</b> An email with a link to join. Once they sign up with that email address, they're
+	in the family — nothing else to accept.
 </aside>
 
 {#if state.link}

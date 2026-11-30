@@ -403,6 +403,26 @@ describe('GroceriesListState — store editor, move, delete', () => {
 		expect(toasts.items[0]?.text).toBe('Moved "Milk" to Family.');
 	});
 
+	it('offers Move only when there is another list to move to', async () => {
+		const withFamily = makeState({}).state;
+		const milk = withFamily.mine[0];
+		const bread = withFamily.family[0];
+		if (!milk || !bread) throw new Error('expected both rows');
+		expect(withFamily.canMove(milk)).toBe(true);
+		expect(withFamily.canMove(bread)).toBe(true);
+
+		const { api, state: lone } = makeState({
+			data: pageData({ hasFamily: false, familyId: null, family: [] })
+		});
+		const loneMilk = lone.mine[0];
+		if (!loneMilk) throw new Error('expected a Mine row');
+		expect(lone.canMove(loneMilk)).toBe(false);
+		// Even if called, no doomed PATCH goes out.
+		await lone.move(loneMilk);
+		expect(api.calls).toEqual([]);
+		expect(lone.error).toBe('');
+	});
+
 	it('removes a row and keeps the copy’s promise about Store Memory', async () => {
 		const { api, toasts, state } = makeState({});
 		const milk = state.mine[0];
@@ -460,7 +480,9 @@ describe('GroceriesListState — store colours (096/115)', () => {
 	it('reverts the optimistic flip and names the failure when the write is refused', async () => {
 		const { state } = makeState({
 			data: pageData({ colours: [row('aldi', 'sky')] }),
-			api: { setColour: async () => ({ ok: false, status: 500, error: 'Failed to set the colour' }) }
+			api: {
+				setColour: async () => ({ ok: false, status: 500, error: 'Failed to set the colour' })
+			}
 		});
 		await state.setColour('Aldi', 'sage', 'family');
 		expect(state.colourOf('Aldi')?.label).toBe('Blue');

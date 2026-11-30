@@ -30,7 +30,9 @@ export const FAMILY_ADD_MIN_QUERY = 2;
 export const FAMILY_ADD_COPY_RESET_MS = 2000;
 
 /** One door's answer: done, or the sentence the page shows. */
-export type FamilyAddOutcome = { readonly ok: true } | { readonly ok: false; readonly error: string };
+export type FamilyAddOutcome =
+	| { readonly ok: true }
+	| { readonly ok: false; readonly error: string };
 
 /** The page shell: which tab is open, the one error banner and the success panel. */
 export class FamilyAddMemberState {
@@ -45,6 +47,9 @@ export class FamilyAddMemberState {
 	/** The success panel's heading and body, chosen once (see `familyAddSuccessCopy`). */
 	successCopy = $derived(familyAddSuccessCopy(this.invitedEmail));
 
+	/** Optional toaster: every refusal is also toasted, so it is never missed. */
+	constructor(private readonly toasts?: { error(text: string): void }) {}
+
 	selectMode(mode: FamilyAddTab): void {
 		this.mode = mode;
 		this.error = '';
@@ -52,6 +57,7 @@ export class FamilyAddMemberState {
 
 	fail(message: string): void {
 		this.error = message;
+		this.toasts?.error(message);
 	}
 
 	clearError(): void {

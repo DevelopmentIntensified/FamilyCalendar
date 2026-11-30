@@ -50,7 +50,10 @@ export function guestSafeEmail(user: EmailHolder | null | undefined): string | n
  * trimmed; `null` when nothing is left (the caller picks its fallback).
  */
 export function displayName(
-	person: { readonly firstName?: string | null; readonly lastName?: string | null } | null | undefined
+	person:
+		| { readonly firstName?: string | null; readonly lastName?: string | null }
+		| null
+		| undefined
 ): string | null {
 	return [person?.firstName, person?.lastName].filter(Boolean).join(' ').trim() || null;
 }
@@ -134,6 +137,18 @@ export function anonymousPersonValues(id: string): AnonymousPersonValues {
 	};
 }
 
+/**
+ * The sparse settings row a sign-up path inserts. Ads consent is written OFF
+ * explicitly (#088 opt-in): legacy migrations 001/003 left the live column's
+ * DEFAULT at `true`, so an omitted column would opt a new person IN.
+ */
+export function signUpSettingsValues(
+	userId: string,
+	extra: { readonly timeZone?: string; readonly color?: string }
+): { userId: string; showAdsAsEvents: false; timeZone?: string; color?: string } {
+	return { userId, showAdsAsEvents: false, ...extra };
+}
+
 /** The only users columns the generic profile write may touch. */
 export type ProfilePatch = { firstName?: string; lastName?: string };
 
@@ -184,4 +199,3 @@ export function touchDue(lastActiveAt: Date | null | undefined, now: Date): bool
 	const last = lastActiveAt ? lastActiveAt.getTime() : 0;
 	return now.getTime() - last > LAST_ACTIVE_TOUCH_MS;
 }
-

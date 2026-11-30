@@ -46,7 +46,31 @@ describe('accountTimeZones', () => {
 		expect(accountTimeZones(stub)).toEqual([
 			{ value: 'Alpha/Zone', label: 'Alpha/Zone' },
 			{ value: 'America/New_York', label: 'America/New York' },
+			{ value: 'UTC', label: 'UTC' },
 			{ value: 'Zulu/Zone', label: 'Zulu/Zone' }
+		]);
+	});
+
+	it('always offers UTC (Chromium omits it from supportedValuesOf, yet it is the default)', () => {
+		const chromium = { supportedValuesOf: () => ['Europe/London'] } as unknown as typeof Intl;
+		expect(accountTimeZones(chromium).map((zone) => zone.value)).toEqual(['Europe/London', 'UTC']);
+	});
+
+	it('does not duplicate UTC when the browser lists it', () => {
+		const firefox = { supportedValuesOf: () => ['UTC', 'Europe/London'] } as unknown as typeof Intl;
+		expect(accountTimeZones(firefox).map((zone) => zone.value)).toEqual(['Europe/London', 'UTC']);
+	});
+
+	it('adds the saved zone when the browser does not list it, so the select is never blank', () => {
+		const chromium = { supportedValuesOf: () => ['Europe/London'] } as unknown as typeof Intl;
+		expect(accountTimeZones(chromium, 'Etc/GMT+5').map((zone) => zone.value)).toEqual([
+			'Etc/GMT+5',
+			'Europe/London',
+			'UTC'
+		]);
+		expect(accountTimeZones(chromium, null).map((zone) => zone.value)).toEqual([
+			'Europe/London',
+			'UTC'
 		]);
 	});
 });
