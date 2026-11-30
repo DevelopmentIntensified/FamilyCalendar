@@ -34,7 +34,7 @@
 						class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 border-slate-400 text-xs leading-none text-slate-500 hover:border-primary-500"
 						onclick={() => state.uncheck(record.item, record.scope)}>✓</button
 					>
-					<span class="min-w-0 truncate text-sm text-slate-400 line-through"
+					<span class="min-w-0 truncate text-sm text-slate-500 line-through"
 						>{record.item.name}</span
 					>
 					<!-- Which list it went back to, in words. -->

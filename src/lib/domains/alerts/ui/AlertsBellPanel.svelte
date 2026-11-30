@@ -93,7 +93,7 @@
 								>
 									{alertLabel(row.rawType)}
 								</span>
-								<span class="truncate text-xs text-slate-400">
+								<span class="truncate text-xs text-slate-500">
 									{relativeFromNow(row.createdAt, state.now, state.zone)}
 								</span>
 							</span>

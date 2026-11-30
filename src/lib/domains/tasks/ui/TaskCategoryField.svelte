@@ -95,7 +95,7 @@
 			<button
 				type="button"
 				onclick={cancelAdd}
-				class="shrink-0 rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+				class="shrink-0 rounded-full p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
 				aria-label="Cancel new category"
 			>
 				✕
@@ -106,7 +106,7 @@
 				onclick={clear}
 				aria-label="Clear category"
 				title="Clear category"
-				class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+				class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-700"
 			>
 				✕
 			</button>

@@ -31,7 +31,7 @@
 		class="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-semibold text-slate-900"
 	>
 		<span>Categories · {manager.categories.length}</span>
-		<span class="text-xs font-normal text-slate-400">{open ? 'Hide' : 'Manage'}</span>
+		<span class="text-xs font-normal text-slate-500">{open ? 'Hide' : 'Manage'}</span>
 	</button>
 
 	{#if open}

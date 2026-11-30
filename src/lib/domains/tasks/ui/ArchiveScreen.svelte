@@ -44,6 +44,7 @@
 <div class="min-h-screen bg-slate-50 px-4 py-8 pt-20">
 	<div class="mx-auto max-w-6xl">
 		<Breadcrumbs crumbs={[{ label: 'Calendar', href: '/calendar' }, { label: 'Archive' }]} />
+		<h1 class="mt-2 text-2xl font-bold text-slate-900">Archive</h1>
 
 		<!-- 094 rerun: the approved page is two columns at desktop width — the
 		     gate and the list on the left, the three argument cards down a 19rem
@@ -61,7 +62,7 @@
 				>
 					<div class="flex flex-wrap items-start justify-between gap-3">
 						<div>
-							<p class="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+							<p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">
 								On the {data.planName ?? 'Free'} plan
 							</p>
 							<p class="mt-1 text-xl font-extrabold text-slate-900">
@@ -164,7 +165,7 @@
 										>
 											<span
 												data-testid="archive-event-part"
-												class="w-[5.5rem] shrink-0 text-xs font-bold tabular-nums text-slate-400"
+												class="w-[5.5rem] shrink-0 text-xs font-bold tabular-nums text-slate-500"
 											>
 												{taskArchiveDayLabel(event.start)}
 											</span>

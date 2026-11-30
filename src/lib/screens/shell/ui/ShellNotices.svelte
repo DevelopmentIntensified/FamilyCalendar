@@ -136,7 +136,7 @@
 		{:else}
 			You're using a guest calendar — your events can't sync to other devices.
 			<a href="/claim" class="font-semibold underline">Add an email to save them</a>
-			<span class="text-amber-600">(deleted after 90 days of inactivity)</span>
+			<span class="text-amber-800">(deleted after 90 days of inactivity)</span>
 		{/if}
 	</div>
 {/if}

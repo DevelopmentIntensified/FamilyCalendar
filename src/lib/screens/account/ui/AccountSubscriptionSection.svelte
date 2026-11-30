@@ -61,7 +61,7 @@
 	<div data-testid="plan-card" class="mb-6 rounded-2xl border border-slate-200 bg-white p-6">
 		<div class="flex flex-wrap items-start justify-between gap-4">
 			<div>
-				<p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Current Plan</p>
+				<p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Current Plan</p>
 				<p class="mt-1 text-xl font-bold text-slate-900">
 					{isPaidPlan && tier ? (tier.displayName ?? 'Family') : 'Free'}
 				</p>
@@ -174,7 +174,7 @@
 			<div class="mt-4 flex flex-wrap items-center gap-3">
 				<a
 					href="/pricing"
-					class="rounded-full bg-amber-500 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-amber-600"
+					class="rounded-full bg-amber-700 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-amber-800"
 				>
 					See Plans & Pricing
 				</a>

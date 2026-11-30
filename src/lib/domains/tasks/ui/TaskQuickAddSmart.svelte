@@ -34,7 +34,7 @@
 			>
 				{category.meta.icon}
 				{category.meta.label}
-				<span class="ml-1 text-xs font-normal text-slate-400">({category.templates.length})</span>
+				<span class="ml-1 text-xs font-normal text-slate-500">({category.templates.length})</span>
 			</summary>
 			<div class="mt-1 flex flex-wrap gap-1.5 pl-2">
 				{#each category.templates as template (template.id)}

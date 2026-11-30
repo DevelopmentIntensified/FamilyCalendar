@@ -49,7 +49,7 @@
 	>
 		<div class="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
 			{#each groups as group (group.band)}
-				<h3 class="pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+				<h3 class="pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
 					{group.band}
 				</h3>
 				{#each group.modules as module (module.id)}

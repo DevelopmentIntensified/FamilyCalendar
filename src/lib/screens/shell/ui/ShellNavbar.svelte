@@ -91,6 +91,7 @@
 <svelte:window onclick={handleOutsideClick} onkeydown={handleKeydown} />
 
 <nav
+	aria-label="Top navigation"
 	class="fixed top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-sm print:hidden"
 	style="padding-top: env(safe-area-inset-top)"
 	data-testid="shell-navbar"
@@ -169,6 +170,7 @@
 
 		<button
 			onclick={() => (mobileOpen = !mobileOpen)}
+			aria-expanded={mobileOpen}
 			class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 md:hidden"
 		>
 			<span class="sr-only">{mobileOpen ? 'Close menu' : 'Open menu'}</span>

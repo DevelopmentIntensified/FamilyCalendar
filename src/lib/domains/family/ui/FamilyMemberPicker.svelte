@@ -32,7 +32,7 @@
 <div>
 	<div class="flex items-baseline justify-between gap-2">
 		<span class="text-sm font-medium text-slate-500">Who is in it</span>
-		<span class="text-xs text-slate-400">{`${state.picked.length + 1} of ${limit} members`}</span>
+		<span class="text-xs text-slate-500">{`${state.picked.length + 1} of ${limit} members`}</span>
 	</div>
 	<p class="mt-1 text-xs leading-relaxed text-slate-500">
 		Pick the people who already have an account. Anyone new — a second parent, a grandparent, a
@@ -118,7 +118,7 @@
 							</div>
 							<div class="min-w-0">
 								<p class="truncate text-sm font-medium text-slate-900">{fullName(person)}</p>
-								<p class="truncate text-xs text-slate-400">{person.email}</p>
+								<p class="truncate text-xs text-slate-500">{person.email}</p>
 							</div>
 						</button>
 					</li>

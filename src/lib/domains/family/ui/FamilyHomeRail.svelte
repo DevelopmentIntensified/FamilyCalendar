@@ -66,7 +66,7 @@
 								<p class="truncate text-sm font-semibold text-slate-800">
 									{familyRailPersonName(person)}
 								</p>
-								<p class="truncate text-xs text-slate-400">{person.memberType ?? 'member'}</p>
+								<p class="truncate text-xs text-slate-500">{person.memberType ?? 'member'}</p>
 							</div>
 							<span class={rolePillClass(person.role ?? 'member')}>
 								{person.role ?? 'member'}
@@ -116,7 +116,7 @@
 						</svg>
 					</button>
 				</div>
-				<p class="mt-2 text-xs text-slate-400">
+				<p class="mt-2 text-xs text-slate-500">
 					{#if railCopiedCode === railInvite.code}
 						Copied — send it to whoever you are inviting.
 					{:else if railCopyFailedCode === railInvite.code}

@@ -27,7 +27,7 @@
 			class="flex min-h-11 items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
 		>
 			<svg
-				class="h-5 w-5 shrink-0 text-slate-400"
+				class="h-5 w-5 shrink-0 text-slate-500"
 				fill="none"
 				viewBox="0 0 24 24"
 				stroke="currentColor"
@@ -47,7 +47,7 @@
 			class="flex min-h-11 items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
 		>
 			<svg
-				class="h-5 w-5 shrink-0 text-slate-400"
+				class="h-5 w-5 shrink-0 text-slate-500"
 				fill="none"
 				viewBox="0 0 24 24"
 				stroke="currentColor"

@@ -86,7 +86,7 @@
 	>
 		<div
 			data-testid="account-rail-title"
-			class="mb-3 text-xs font-bold uppercase leading-[16.5px] tracking-[0.88px] text-slate-400"
+			class="mb-3 text-xs font-bold uppercase leading-[16.5px] tracking-[0.88px] text-slate-500"
 		>
 			Settings
 		</div>

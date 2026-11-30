@@ -6,7 +6,7 @@ Short rollup of active work. The full history up to 2026-11-11 is in [archive/ST
 
 - **v2 rewrite** on branch `rewrite/v2`. Progress: [rewrite/LEDGER.md](rewrite/LEDGER.md), or run `npm run census` for the live numbers. Design: [architecture/README.md](architecture/README.md).
 - Open tickets from before the rewrite are archived. The items the rewrite must honour (security, data integrity, owner decisions) are in [rewrite/carryover.md](rewrite/carryover.md).
-- [#332](issues/332-test-site-regression-sweep.md) test.familyplanz.com regression sweep: crash, titles, marketing fixes; QA findings in progress.
+- [#332](issues/332-test-site-regression-sweep.md) test.familyplanz.com regression sweep: crash, titles, series-edit data loss, QA + WCAG 2.2 AA fixes; owner decisions open.
 
 ## Performance (active tickets)
 

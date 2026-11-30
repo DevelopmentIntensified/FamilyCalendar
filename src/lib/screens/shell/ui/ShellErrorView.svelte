@@ -34,7 +34,7 @@
 	<title>{status} · Family Planz</title>
 </svelte:head>
 
-<div class="flex min-h-[70vh] items-center justify-center px-4 py-16">
+<main id="main" class="flex min-h-[70vh] items-center justify-center px-4 py-16">
 	<div class="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-xl">
 		{#if isNotFound}
 			<div
@@ -63,7 +63,7 @@
 				</svg>
 			</div>
 		{/if}
-		<p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Error {status}</p>
+		<p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Error {status}</p>
 		<h1 class="mt-1 text-2xl font-bold text-slate-900">{view.title}</h1>
 		<p class="mt-2 text-sm text-slate-600">{view.body}</p>
 		<div class="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
@@ -83,4 +83,4 @@
 			{/if}
 		</div>
 	</div>
-</div>
+</main>

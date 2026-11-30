@@ -69,7 +69,7 @@
 </svelte:head>
 
 <!-- /account sits outside the calendar frame, so it carries its own landmark. -->
-<main class="min-h-screen bg-slate-50 px-4 py-8 pt-20">
+<main id="main" class="min-h-screen bg-slate-50 px-4 py-8 pt-20">
 	<div class="mx-auto max-w-6xl">
 		<nav class="mb-4 text-sm">
 			<ol class="flex flex-wrap items-center space-x-2 text-slate-500">

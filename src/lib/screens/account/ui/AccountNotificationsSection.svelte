@@ -98,7 +98,7 @@
 
 					<span class="min-w-0 flex-1">
 						<span class="block text-sm font-semibold text-slate-800">{pref.label}</span>
-						<span id={hintId} class="mt-0.5 block text-[11px] text-slate-400">{pref.hint}</span>
+						<span id={hintId} class="mt-0.5 block text-[11px] text-slate-500">{pref.hint}</span>
 					</span>
 				</form>
 			{/each}

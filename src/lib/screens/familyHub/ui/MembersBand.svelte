@@ -32,7 +32,7 @@
 		<h2 id="members-heading" class="text-xs font-semibold uppercase tracking-wide text-slate-500">
 			Members
 		</h2>
-		<span class="text-xs font-normal normal-case tracking-normal text-slate-400">
+		<span class="text-xs font-normal normal-case tracking-normal text-slate-500">
 			{members.length} of {state.data.planUsage.memberLimit}
 		</span>
 		<div class="flex items-center gap-2">

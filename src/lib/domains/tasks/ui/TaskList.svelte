@@ -56,7 +56,7 @@
 	aria-labelledby="tasks-list-heading"
 >
 	<h2 id="tasks-list-heading" class="text-sm font-semibold text-slate-900">Your tasks</h2>
-	<p class="mt-0.5 text-xs text-slate-400">Filter, search, and sort your list</p>
+	<p class="mt-0.5 text-xs text-slate-500">Filter, search, and sort your list</p>
 
 	<!-- ONE filter line, under one live count. -->
 	<div class="mb-3 mt-3 flex items-baseline gap-2">
@@ -64,7 +64,7 @@
 		<span
 			data-testid="task-filter-count"
 			aria-live="polite"
-			class="truncate text-xs tabular-nums text-slate-400"
+			class="truncate text-xs tabular-nums text-slate-500"
 		>
 			{state.queryActive
 				? `${state.matched.length} of ${state.openTasks.length + state.completedTasks.length} match “${state.searchQuery.trim()}”`
@@ -109,7 +109,7 @@
 
 		<div class="relative min-w-[8rem] flex-1">
 			<svg
-				class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+				class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
 				fill="none"
 				viewBox="0 0 24 24"
 				stroke="currentColor"
@@ -128,7 +128,7 @@
 				oninput={(event) => state.setSearchQuery(event.currentTarget.value)}
 				placeholder="Search…"
 				aria-label="Search tasks"
-				class="h-11 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+				class="h-11 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-2 text-sm text-slate-700 placeholder:text-slate-500 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
 			/>
 		</div>
 
@@ -150,7 +150,7 @@
 	<!-- The tag filter keeps its own row: it is a third axis. -->
 	<div class="relative mb-4">
 		<span
-			class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400"
+			class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-500"
 			aria-hidden="true">#</span
 		>
 		<input
@@ -160,13 +160,13 @@
 			placeholder="Filter by #tag…"
 			aria-label="Filter tasks by tag"
 			title="Prefix match: typing “gro” matches #groceries"
-			class="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-8 text-sm text-slate-700 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+			class="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-8 text-sm text-slate-700 placeholder:text-slate-500 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
 		/>
 		{#if state.tagFilter}
 			<button
 				type="button"
 				onclick={() => state.setTagFilter('')}
-				class="absolute right-1 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+				class="absolute right-1 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-600"
 				aria-label="Clear tag filter"
 				title="Clear tag filter"
 			>
@@ -263,7 +263,7 @@
 			{#if group.list.length > 0}
 				<div data-testid="group-{group.label.toLowerCase()}">
 					<h3
-						class="mb-1.5 flex items-baseline gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400"
+						class="mb-1.5 flex items-baseline gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500"
 					>
 						{group.label}
 						<span data-testid="group-count" class="tabular-nums">({group.list.length})</span>

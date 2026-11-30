@@ -116,6 +116,7 @@
 	{/if}
 </div>
 <main
+	id="main"
 	class="flex-grow pb-28 pt-[calc(4rem+env(safe-area-inset-top))] print:!mt-0 print:min-h-0 print:!pb-0 print:!pt-0 {isCalendar
 		? 'md:pb-24'
 		: 'md:pb-8'}"

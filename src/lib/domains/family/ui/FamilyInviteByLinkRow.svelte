@@ -30,7 +30,7 @@
 <div class="rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-2">
 	<div class="flex min-w-0 items-center gap-3">
 		<svg
-			class="h-5 w-5 shrink-0 text-slate-400"
+			class="h-5 w-5 shrink-0 text-slate-500"
 			fill="none"
 			viewBox="0 0 24 24"
 			stroke="currentColor"
@@ -45,7 +45,7 @@
 		</svg>
 		<div class="min-w-0 flex-1">
 			<p class="truncate text-sm font-medium text-slate-700">{familyName}</p>
-			<p class="text-xs text-slate-400">Join link, good for 10 people</p>
+			<p class="text-xs text-slate-500">Join link, good for 10 people</p>
 		</div>
 		<button
 			type="button"

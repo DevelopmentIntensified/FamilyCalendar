@@ -30,26 +30,26 @@
 				class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
 			>
 				Family tasks
-				<span class="text-xs font-normal text-slate-400">One column per person</span>
+				<span class="text-xs font-normal text-slate-500">One column per person</span>
 			</a>
 			<a
 				href="/calendar/groceries"
 				class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
 			>
-				Grocery list <span class="text-xs font-normal text-slate-400">Shared</span>
+				Grocery list <span class="text-xs font-normal text-slate-500">Shared</span>
 			</a>
 			<a
 				href="/calendar"
 				class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
 			>
 				Family calendar
-				<span class="text-xs font-normal text-slate-400">Everyone's events</span>
+				<span class="text-xs font-normal text-slate-500">Everyone's events</span>
 			</a>
 			<a
 				href="/family/invitations"
 				class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
 			>
-				Invitations <span class="text-xs font-normal text-slate-400">Manage codes</span>
+				Invitations <span class="text-xs font-normal text-slate-500">Manage codes</span>
 			</a>
 		</div>
 	</section>

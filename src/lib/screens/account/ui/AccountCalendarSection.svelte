@@ -195,7 +195,7 @@
 			<div class="rounded-lg bg-white p-3">
 				<p class="text-xs font-medium text-slate-500">Consent history</p>
 				{#if model.consentHistory.length === 0}
-					<p class="text-xs text-slate-400">{ACCOUNT_NO_CONSENT_COPY}</p>
+					<p class="text-xs text-slate-500">{ACCOUNT_NO_CONSENT_COPY}</p>
 				{:else}
 					<ul class="mt-1 space-y-1">
 						{#each model.consentHistory as entry (entry.recordedAt)}
@@ -229,7 +229,7 @@
 				>
 			</span>
 			<svg
-				class="h-5 w-5 shrink-0 text-slate-400"
+				class="h-5 w-5 shrink-0 text-slate-500"
 				fill="none"
 				viewBox="0 0 24 24"
 				stroke="currentColor"

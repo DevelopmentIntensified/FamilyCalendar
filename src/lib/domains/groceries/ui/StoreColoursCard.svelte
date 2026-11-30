@@ -67,7 +67,7 @@
 						<!-- One picker per shop. While its group is open for editing,
 						     that group owns the control, so the shop never answers to
 						     two selects with the same name. -->
-						<span class="text-[0.625rem] font-semibold text-slate-400">editing →</span>
+						<span class="text-[0.625rem] font-semibold text-slate-500">editing →</span>
 					{:else}
 						{@const choice = state.pickerValue(store, state.railScope)}
 						<label class="sr-only" for="rail-colour-{groceryStoreKey(store)}"
@@ -90,14 +90,14 @@
 					{/if}
 					{#if twins.length > 0 && tint}
 						<!-- A collision is never silent. -->
-						<p class="w-full text-[0.6875rem] leading-snug text-slate-400">
+						<p class="w-full text-[0.6875rem] leading-snug text-slate-500">
 							shares {tint.label} with {twins.join(', ')}
 						</p>
 					{/if}
 				</li>
 			{/each}
 		</ul>
-		<p class="mt-2 text-[0.6875rem] leading-snug text-slate-400">
+		<p class="mt-2 text-[0.6875rem] leading-snug text-slate-500">
 			{state.colourStores.length}
 			{state.colourStores.length === 1 ? 'store' : 'stores'}, {STORE_COLOURS.length} swatches.
 			{#if state.sharedStores.length > 0}

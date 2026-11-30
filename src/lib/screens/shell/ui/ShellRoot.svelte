@@ -70,6 +70,12 @@
 
 {#if chrome === 'app' && user}
 	<div class="flex min-h-screen flex-col">
+		<!-- WCAG 2.4.1: skip the navbar. Every app page's <main> carries id="main". -->
+		<a
+			href="#main"
+			class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-slate-900 focus:shadow-lg focus:outline-2 focus:outline-primary-600"
+			>Skip to content</a
+		>
 		<ShellNavbar {pathname} {search} {user} {bell} onLogoutSubmit={purgeShellDataCache} />
 		{@render children()}
 		<ShellTabBar {pathname} unreadCount={badge.count} />

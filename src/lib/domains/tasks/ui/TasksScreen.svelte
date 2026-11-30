@@ -72,7 +72,7 @@
 		<section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-labelledby="tasks-heading">
 			<div class="min-w-0">
 				<h1 id="tasks-heading" class="text-xl font-bold text-slate-900">Tasks</h1>
-				<p class="mt-0.5 text-xs text-slate-400">
+				<p class="mt-0.5 text-xs text-slate-500">
 					{page.openTasks.length}
 					{page.openTasks.length === 1 ? 'task' : 'tasks'} open · {page.completedTasks.length} completed
 				</p>

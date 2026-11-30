@@ -35,7 +35,7 @@
 			{initial}
 		</span>
 		<h3 class="min-w-0 flex-1 truncate text-[15px] font-extrabold text-slate-900">{column.name}</h3>
-		<span class="shrink-0 text-xs font-bold text-slate-400">{column.tasks.length}</span>
+		<span class="shrink-0 text-xs font-bold text-slate-500">{column.tasks.length}</span>
 	</div>
 	<div class="space-y-1.5">
 		{#each column.tasks as task (task.id)}

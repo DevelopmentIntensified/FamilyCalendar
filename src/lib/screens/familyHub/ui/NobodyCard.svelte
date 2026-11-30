@@ -28,7 +28,7 @@
 		>
 			unassigned
 		</span>
-		<span class="text-sm font-normal text-slate-400">· {tasks.length}</span>
+		<span class="text-sm font-normal text-slate-500">· {tasks.length}</span>
 	</h3>
 	<div class="space-y-1.5">
 		{#each tasks as task (task.id)}

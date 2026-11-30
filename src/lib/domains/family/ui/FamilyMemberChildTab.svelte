@@ -79,7 +79,7 @@
 			placeholder="email for the child's account"
 			class="w-full rounded-lg border border-slate-300 px-4 py-2.5 transition-colors focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
 		/>
-		<p class="mt-1 text-xs text-slate-400">
+		<p class="mt-1 text-xs text-slate-500">
 			Each child needs their own email address for their account.
 		</p>
 	</div>

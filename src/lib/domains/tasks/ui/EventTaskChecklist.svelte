@@ -66,13 +66,13 @@
 
 <div class="border-t border-slate-100 px-5 py-3">
 	<div class="mb-1 flex items-center justify-between">
-		<h4 class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+		<h4 class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
 			Checklist{#if state.rows.length > 0}· {doneCount}/{state.rows.length}{/if}
 		</h4>
 		{#if !state.showInput}
 			<button
 				type="button"
-				class="rounded px-2.5 py-1.5 text-xs font-medium text-slate-400 transition-colors hover:bg-slate-100 hover:text-primary-600"
+				class="rounded px-2.5 py-1.5 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-primary-600"
 				onclick={() => (state.showInput = true)}
 			>
 				+ Add task
@@ -121,7 +121,7 @@
 					{/if}
 				</button>
 				<span class="min-w-0 flex-1 truncate text-sm {task.completedAt
-					? 'text-slate-400 line-through'
+					? 'text-slate-500 line-through'
 					: 'text-slate-700'}">
 					{task.title}
 				</span>
@@ -159,7 +159,7 @@
 				</button>
 				<button
 					type="button"
-					class="rounded-lg px-2 text-sm text-slate-400 hover:text-slate-600"
+					class="rounded-lg px-2 text-sm text-slate-500 hover:text-slate-600"
 					onclick={() => state.closeInput()}
 				>
 					Done

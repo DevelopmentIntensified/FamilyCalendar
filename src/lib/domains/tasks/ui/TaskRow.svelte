@@ -120,7 +120,7 @@
 		     truncates, the title truncates, no row grows for what it has to say. -->
 		<p
 			data-testid="task-meta"
-			class="mt-[0.1875rem] flex h-5 flex-nowrap items-center gap-1 overflow-hidden whitespace-nowrap text-[0.6875rem] leading-5 text-slate-400"
+			class="mt-[0.1875rem] flex h-5 flex-nowrap items-center gap-1 overflow-hidden whitespace-nowrap text-[0.6875rem] leading-5 text-slate-500"
 		>
 			{#each slots as slot, i (slot.kind + i)}
 				{#if i > 0}

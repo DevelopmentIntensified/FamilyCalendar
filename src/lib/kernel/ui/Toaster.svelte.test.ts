@@ -21,17 +21,21 @@ const items = [
 describe('Toaster', () => {
 	it('mounts the polite live region even with nothing to say', () => {
 		render(Toaster, { props: { items: [], ondismiss: vi.fn() } });
-		const region = screen.getByRole('region', { name: 'Notifications' });
+		const region = screen.getByTestId('toaster');
 		expect(region).toHaveAttribute('aria-live', 'polite');
 		expect(region.children).toHaveLength(0);
+		// Several screens mount a Toaster at once: not a landmark (axe landmark-unique).
+		expect(screen.queryByRole('region')).toBeNull();
 	});
 
 	it('lists every item in one polite live region', () => {
 		render(Toaster, { props: { items, ondismiss: vi.fn() } });
 
-		const region = screen.getByRole('region', { name: 'Notifications' });
+		const region = screen.getByTestId('toaster');
 		expect(region).toHaveAttribute('aria-live', 'polite');
 		expect(screen.getByText('Task saved.')).toBeInTheDocument();
+		// One live region: no nested role="status" to announce a toast twice.
+		expect(screen.queryAllByRole('status')).toHaveLength(0);
 		expect(screen.getByText('Could not save the task.')).toBeInTheDocument();
 	});
 

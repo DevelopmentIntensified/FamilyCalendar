@@ -112,7 +112,7 @@
 					<span class="sr-only">Members: </span>
 					{strip.shown.map((member) => member.firstName).join(', ')}
 					{#if strip.hidden > 0}
-						<span class="text-slate-400">+{strip.hidden} more</span>
+						<span class="text-slate-500">+{strip.hidden} more</span>
 					{/if}
 				</p>
 			{:else}

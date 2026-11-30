@@ -47,7 +47,7 @@ describe('AdminShell', () => {
 			'/calendar'
 		);
 		expect(screen.getByText('Page body')).toBeInTheDocument();
-		expect(screen.getByRole('region', { name: 'Notifications' })).toBeInTheDocument();
+		expect(screen.getByTestId('toaster')).toBeInTheDocument();
 	});
 
 	it('marks a tab active on its exact path and on a child path, but not on the index', () => {

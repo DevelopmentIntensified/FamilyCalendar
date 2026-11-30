@@ -57,13 +57,13 @@
 					type="button"
 					onclick={ondisable}
 					disabled={busy}
-					class="text-xs text-slate-400 hover:text-slate-600 disabled:opacity-50"
+					class="text-xs text-slate-500 hover:text-slate-600 disabled:opacity-50"
 				>
 					Turn off
 				</button>
 			</div>
 		{:else if state === 'denied'}
-			<p class="px-4 py-2 text-slate-400">Notifications blocked in browser settings.</p>
+			<p class="px-4 py-2 text-slate-500">Notifications blocked in browser settings.</p>
 		{/if}
 	</div>
 {/if}

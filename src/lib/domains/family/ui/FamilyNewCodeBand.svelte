@@ -59,7 +59,7 @@
 			oninput={(event) => onuses(Number(event.currentTarget.value))}
 			class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
 		/>
-		<p class="mt-1 text-xs text-slate-400">
+		<p class="mt-1 text-xs text-slate-500">
 			A use is spent when somebody joins, not when the link is opened.
 		</p>
 	</div>

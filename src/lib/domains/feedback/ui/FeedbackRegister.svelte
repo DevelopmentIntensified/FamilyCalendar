@@ -80,7 +80,7 @@
 {#if kind === 'bug'}
 	{#if bugOpen.length === 0}
 		<p
-			class="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-400"
+			class="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500"
 		>
 			No open bug reports. 🎉
 		</p>
@@ -91,7 +91,7 @@
 					<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
 						<div class="flex items-center gap-2">
 							<Pill tone="danger">{bugAreaLabel(report.area)}</Pill>
-							<span class="text-xs text-slate-400">{timeLabel(report.createdAt)}</span>
+							<span class="text-xs text-slate-500">{timeLabel(report.createdAt)}</span>
 						</div>
 						<button
 							type="button"
@@ -104,7 +104,7 @@
 						</button>
 					</div>
 					<p class="whitespace-pre-wrap text-sm text-slate-800">{report.description}</p>
-					<p class="mt-3 text-xs text-slate-400">
+					<p class="mt-3 text-xs text-slate-500">
 						Reported by {reporterName(report)}
 						{#if report.url}
 							· at <a
@@ -124,7 +124,7 @@
 		<section class="mb-8">
 			<h2 class="mb-3 text-lg font-semibold text-slate-700">
 				{unmatchedSourceLabel(source)}
-				<span class="ml-1 text-sm font-normal text-slate-400">({phrases.length})</span>
+				<span class="ml-1 text-sm font-normal text-slate-500">({phrases.length})</span>
 			</h2>
 			<div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
 				<table class="w-full text-left text-sm">
@@ -144,7 +144,7 @@
 								<td class="px-4 py-2 align-top">
 									{#each matchedEntries(phrase.matched) as [key, value] (key)}
 										<div class="font-mono text-xs leading-relaxed text-slate-500">
-											<span class="text-slate-400">{key}:</span>
+											<span class="text-slate-500">{key}:</span>
 											{value}
 										</div>
 									{:else}
@@ -175,7 +175,7 @@
 			</div>
 		</section>
 	{:else}
-		<p class="text-slate-400">Nothing unmatched. Parsers are holding up.</p>
+		<p class="text-slate-500">Nothing unmatched. Parsers are holding up.</p>
 	{/each}
 {/if}
 
@@ -184,7 +184,7 @@
 		<summary class="cursor-pointer text-sm font-medium text-slate-500">
 			Resolved ({resolved.length})
 		</summary>
-		<ul class="mt-2 space-y-1 text-sm text-slate-400">
+		<ul class="mt-2 space-y-1 text-sm text-slate-500">
 			{#if kind === 'bug'}
 				{#each bugResolved as report (report.id)}
 					<li>{bugAreaLabel(report.area)}: {report.description.slice(0, 120)}</li>

@@ -94,7 +94,7 @@
 			{/each}
 		</ul>
 	{:else if state.searchedFor && state.query === state.searchedFor}
-		<div class="py-4 text-center text-sm text-slate-400">
+		<div class="py-4 text-center text-sm text-slate-500">
 			No users found for '{state.searchedFor}'
 		</div>
 	{/if}

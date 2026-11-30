@@ -33,14 +33,13 @@
 
 <div
 	class="pointer-events-none fixed inset-x-0 bottom-20 z-[70] flex flex-col items-center gap-2 px-4 md:bottom-6 print:hidden"
-	role="region"
-	aria-label="Notifications"
+	data-testid="toaster"
 	aria-live="polite"
+	aria-relevant="additions"
 >
 	{#each items as item (item.id)}
 		<div
 			class="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-lg"
-			role="status"
 			data-kind={item.kind}
 		>
 			<span class="min-w-0 flex-1">{item.text}</span>

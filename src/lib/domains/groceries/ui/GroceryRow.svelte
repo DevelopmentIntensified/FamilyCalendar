@@ -64,7 +64,7 @@
 						<!-- Every store is its own coloured chip now, so without the
 						     word a row reads "Aldi, Kroger" and primary/alternate
 						     rides on a 2px ring alone. -->
-						<span class="shrink-0 text-[0.6875rem] text-slate-400">or</span>
+						<span class="shrink-0 text-[0.6875rem] text-slate-500">or</span>
 					{/if}
 					<span
 						title={tint
@@ -92,14 +92,14 @@
 			     (only when there is another list to move to), delete — rather than
 			     hiding move behind an edit-mode the user has to find first. -->
 			<button
-				class="flex h-7 w-7 items-center justify-center rounded-lg text-sm text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+				class="flex h-7 w-7 items-center justify-center rounded-lg text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-700"
 				aria-label="Edit stores for {item.name}"
 				title="Edit stores"
 				onclick={() => state.startEditing(item)}>✎</button
 			>
 			{#if state.canMove(item)}
 				<button
-					class="flex h-7 w-7 items-center justify-center rounded-lg text-sm text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+					class="flex h-7 w-7 items-center justify-center rounded-lg text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-700"
 					aria-label="Move {item.name} to {destination}"
 					title="Move to {destination}"
 					disabled={busy}
@@ -107,7 +107,7 @@
 				>
 			{/if}
 			<button
-				class="flex h-7 w-7 items-center justify-center rounded-lg text-sm text-slate-400 hover:bg-red-50 hover:text-red-600"
+				class="flex h-7 w-7 items-center justify-center rounded-lg text-sm text-slate-500 hover:bg-red-50 hover:text-red-600"
 				aria-label="Delete {item.name}"
 				title="Delete"
 				disabled={busy}

@@ -71,7 +71,7 @@
 			>
 				{alertLabel(row.rawType)}
 			</span>
-			<span class="text-xs text-slate-400">{age}</span>
+			<span class="text-xs text-slate-500">{age}</span>
 		</span>
 	</span>
 {/snippet}

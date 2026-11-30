@@ -39,9 +39,9 @@
 			<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
 		</svg>
 	</button>
-	<p class="min-w-0 flex-1 truncate text-sm text-slate-400 line-through">
+	<p class="min-w-0 flex-1 truncate text-sm text-slate-500 line-through">
 		{task.title}
-		{#if task.eventTitle}<span class="ml-1 text-xs font-normal text-slate-400 no-underline"
+		{#if task.eventTitle}<span class="ml-1 text-xs font-normal text-slate-500 no-underline"
 				>({task.eventTitle})</span
 			>{/if}
 	</p>

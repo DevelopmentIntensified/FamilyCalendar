@@ -83,7 +83,7 @@
 				<span
 					class="relative flex h-7 items-center justify-center rounded-full transition-colors {on
 						? 'bg-primary-50 text-primary-600'
-						: 'text-slate-400'}"
+						: 'text-slate-500'}"
 				>
 					<svg
 						class="h-5 w-5"

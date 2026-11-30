@@ -72,7 +72,7 @@
 	<title>Report a Bug - Family Planz</title>
 </svelte:head>
 
-<div class="min-h-screen bg-slate-50 px-4 py-8 pt-20">
+<main id="main" class="min-h-screen bg-slate-50 px-4 py-8 pt-20">
 	<div class="mx-auto max-w-xl">
 		<div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
 			{#if submitted}
@@ -170,4 +170,4 @@
 			{/if}
 		</div>
 	</div>
-</div>
+</main>

@@ -23,7 +23,7 @@
 </script>
 
 {#if tasks.length > 0}
-	<h2 class="mb-2 mt-8 text-xs font-semibold uppercase tracking-wide text-slate-400">
+	<h2 class="mb-2 mt-8 text-xs font-semibold uppercase tracking-wide text-slate-500">
 		Completed ({total})
 	</h2>
 	<div class="space-y-1.5">
@@ -42,7 +42,7 @@
 					<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
 				</svg>
 				<div class="min-w-0 flex-1">
-					<p class="truncate text-sm text-slate-400 line-through">{task.title}</p>
+					<p class="truncate text-sm text-slate-500 line-through">{task.title}</p>
 					{#if task.tags.length || task.category}
 						<div class="mt-1 flex flex-wrap items-center gap-1">
 							{#if task.category}
@@ -55,7 +55,7 @@
 					{/if}
 				</div>
 				{#if task.assignedTo}
-					<span class="shrink-0 text-xs text-slate-400">{assigneeFirstName(task)}</span>
+					<span class="shrink-0 text-xs text-slate-500">{assigneeFirstName(task)}</span>
 				{/if}
 			</div>
 		{/each}

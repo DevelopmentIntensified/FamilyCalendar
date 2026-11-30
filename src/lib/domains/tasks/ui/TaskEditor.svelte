@@ -89,7 +89,7 @@
 				placeholder="e.g. groceries, home (comma separated)"
 				class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
 			/>
-			<p class="mt-1 text-xs text-slate-400">Separate tags with commas.</p>
+			<p class="mt-1 text-xs text-slate-500">Separate tags with commas.</p>
 		</div>
 
 		<TaskCategoryField
@@ -185,13 +185,13 @@
 					{/each}
 				</select>
 				{#if draft.assignedTo && draft.assignedTo !== currentUserId}
-					<p class="mt-1 text-xs text-slate-400">They'll see it as pending until they accept.</p>
+					<p class="mt-1 text-xs text-slate-500">They'll see it as pending until they accept.</p>
 				{/if}
 			</div>
 		{/if}
 
 		{#if draft.freq}
-			<p class="text-xs text-slate-400">Completing it rolls the due date forward automatically.</p>
+			<p class="text-xs text-slate-500">Completing it rolls the due date forward automatically.</p>
 		{/if}
 
 		<div class="flex justify-end gap-2 pt-1">

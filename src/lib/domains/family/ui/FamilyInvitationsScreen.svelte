@@ -73,7 +73,7 @@
 		/>
 
 		<div class="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-			<main class="min-w-0">
+			<div class="min-w-0">
 				<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
 					<div>
 						<h1 class="text-2xl font-bold text-slate-900">Family Invitations</h1>
@@ -168,13 +168,13 @@
 								/>
 							</svg>
 							<p class="mb-4 text-slate-500">No active invitations for this family.</p>
-							<p class="text-sm text-slate-400">
+							<p class="text-sm text-slate-500">
 								Create an invitation to invite new members to your family.
 							</p>
 						</div>
 					</section>
 				{/if}
-			</main>
+			</div>
 
 			<aside class="mt-4 flex min-w-0 flex-col gap-4 lg:mt-0">
 				{#if data.canManageInvites}

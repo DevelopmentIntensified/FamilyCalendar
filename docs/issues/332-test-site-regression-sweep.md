@@ -12,6 +12,12 @@ Status: in-progress
 - Marketing mobile menu: Escape closes it; hamburger carries `aria-expanded`.
 - Pricing Family CTA used primary-500; now primary-600 like every other primary button.
 
+- Calendar: whole-series edit from a later occurrence re-anchored the master (data loss) — server applies only the delta; edits keep recurrenceByDay/interval/count/until/reminder; series card dates from the master; ?edit opens the form; start change keeps duration; week grid gutter aligned; Day toggle; 12h hour labels; dev notes removed from series card/import; print/list/dashboard spacing; edit sheet footer pinned.
+- Account/family/tasks/groceries: ads consent written OFF on sign-up; UTC time zone option; email-invite failure deletes the minted code and toasts; placeholder emails hidden; dev notes rewritten as user copy (archive, stats, account, family); grocery Move only with a family; recurrence preview wording; navbar Escape + aria-current; "Free" plan wording; report-bug required fields.
+- Accessibility (WCAG 2.2 AA, `.claude/skills/accessibility`): primary-600 #dd5822 -> #c2491b (4.93:1); marketing terracotta and amber CTAs darkened; text-slate-400 -> 500 app-wide (not dark mockups); calendar + archive h1; heading order; one <main id="main"> per page; app skip link; Toaster no longer a duplicate landmark / nested live region; scroll-padding under fixed chrome; week grid keyboard scrollable; login aria-invalid; nav labels and aria-expanded.
+
 ## Needs doing
 
-- Calendar/dashboard and tasks/family/account interactive QA findings (in progress).
+- Owner decision (consent): live `userSettings.showAdsAsEvents` column DEFAULT is still `true` (sql/migrations 001/003). Code now writes false explicitly, but `ALTER TABLE "userSettings" ALTER COLUMN "showAdsAsEvents" SET DEFAULT false;` plus a data fix for existing rows that were silently opted in needs owner sign-off.
+- Email invites on test fail at the provider (Resend refused; check RESEND_API_KEY / NOREPLYEMAIL on the preview env).
+- Not fixed (product calls): marketing testimonials/"thousands of families" claims; stale changelog (last entry 2026-09-07); task quick-add Enter inserts a newline; "Done" chip in two filter groups; self-assigned tasks in Assignments card; parser gaps ("!high", "by friday"); chunk-404 after deploy has no reload fallback; one shared Toaster host instead of per-screen.

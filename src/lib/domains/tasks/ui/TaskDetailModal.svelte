@@ -162,7 +162,7 @@
 			{/if}
 			{#if task.notes}
 				<div class="rounded-lg bg-slate-50 p-3">
-					<dt class="mb-1 text-xs font-medium uppercase tracking-wide text-slate-400">Notes</dt>
+					<dt class="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Notes</dt>
 					<dd class="whitespace-pre-wrap text-slate-700">{task.notes}</dd>
 				</div>
 			{/if}

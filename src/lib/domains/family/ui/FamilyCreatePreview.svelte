@@ -52,7 +52,7 @@
 				<span
 					data-preview-open-slot
 					title="Room for another"
-					class="-ml-1 grid h-8 w-8 place-items-center rounded-full border-2 border-dashed border-slate-300 text-sm text-slate-400"
+					class="-ml-1 grid h-8 w-8 place-items-center rounded-full border-2 border-dashed border-slate-300 text-sm text-slate-500"
 				>
 					+
 				</span>

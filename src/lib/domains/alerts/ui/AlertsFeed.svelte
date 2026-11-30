@@ -88,7 +88,7 @@
 			<div class="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
 				<p class="text-3xl" aria-hidden="true">🔔</p>
 				<p class="mt-3 text-sm font-semibold text-slate-700">No alerts yet</p>
-				<p class="mt-1 text-sm text-slate-400">
+				<p class="mt-1 text-sm text-slate-500">
 					When family members assign you tasks, accept, decline, or complete them — or add you to
 					their family — you'll see it here.
 				</p>
@@ -96,7 +96,7 @@
 		{:else}
 			{#if sections.every((section) => section.rows.length === 0)}
 				<p
-					class="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-sm text-slate-400"
+					class="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-sm text-slate-500"
 				>
 					Nothing matches this filter.
 				</p>
@@ -108,7 +108,7 @@
 						<div class="mb-1 px-1">
 							<h2 id={`alerts-${section.key}`} class="text-sm font-bold text-slate-900">
 								{section.title}
-								<span class="font-normal text-slate-400">{section.rows.length}</span>
+								<span class="font-normal text-slate-500">{section.rows.length}</span>
 							</h2>
 						</div>
 						<ul

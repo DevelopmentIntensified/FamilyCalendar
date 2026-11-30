@@ -55,7 +55,7 @@
 			>
 				<div class="flex flex-wrap items-start justify-between gap-4">
 					<div>
-						<p class="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+						<p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">
 							Current streak
 						</p>
 						<p class="mt-1 flex items-baseline gap-1.5" data-testid="streak-weeks">
@@ -64,7 +64,7 @@
 							</span>
 							<span class="text-base font-bold text-slate-700">weeks</span>
 						</p>
-						<p class="mt-1.5 text-xs text-slate-400">
+						<p class="mt-1.5 text-xs text-slate-500">
 							Best: {data.streak.best} weeks{data.streak.freezeUsedInCurrentGap
 								? ' · one frozen'
 								: ''}
@@ -81,7 +81,7 @@
 										: ''}"
 									aria-hidden="true"
 								></i>
-								<b class="text-[9px] font-bold uppercase text-slate-400">{week.label}</b>
+								<b class="text-[9px] font-bold uppercase text-slate-500">{week.label}</b>
 							</span>
 						{/each}
 					</div>
@@ -108,12 +108,12 @@
 									↻ repeating
 								</span>
 							{/if}
-							<span class="ml-auto shrink-0 text-xs tabular-nums text-slate-400">
+							<span class="ml-auto shrink-0 text-xs tabular-nums text-slate-500">
 								{taskCompletedDayLabel(task.completedAt)}
 							</span>
 						</li>
 					{:else}
-						<li class="py-2 text-sm text-slate-400">
+						<li class="py-2 text-sm text-slate-500">
 							Nothing checked off yet — your first win awaits.
 						</li>
 					{/each}
@@ -162,7 +162,7 @@
 				<section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
 					<h2 class="mb-3 text-sm font-semibold text-slate-900">{title}</h2>
 					{#if rows.length === 0}
-						<p class="text-sm text-slate-400">{empty}</p>
+						<p class="text-sm text-slate-500">{empty}</p>
 					{:else}
 						{#each rows as row, ri (ri)}
 							<div class="flex items-center gap-2.5 py-1.5">

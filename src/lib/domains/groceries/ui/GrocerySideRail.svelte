@@ -51,7 +51,7 @@
 
 	<div class="relative">
 		<svg
-			class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+			class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
 			fill="none"
 			viewBox="0 0 24 24"
 			stroke="currentColor"
@@ -66,7 +66,7 @@
 		</svg>
 		<input
 			type="text"
-			class="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-8 text-sm text-slate-700 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none"
+			class="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-8 text-sm text-slate-700 placeholder:text-slate-500 focus:border-primary-500 focus:outline-none"
 			placeholder="Search items or stores…"
 			aria-label="Search groceries"
 			value={state.searchQuery}
@@ -75,7 +75,7 @@
 		{#if state.searchQuery.trim()}
 			<button
 				type="button"
-				class="absolute right-1 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+				class="absolute right-1 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-600"
 				aria-label="Clear search"
 				onclick={() => state.clearSearch()}
 			>
@@ -106,7 +106,7 @@
 	>
 		<div class="flex min-w-0 gap-2">
 			<input
-				class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white text-slate-700 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none px-3 py-2"
+				class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white text-slate-700 placeholder:text-slate-500 focus:border-primary-500 focus:outline-none px-3 py-2"
 				placeholder="Quick-add, e.g. “milk 2”"
 				value={state.input}
 				oninput={(event) => state.setInput(event.currentTarget.value)}
@@ -150,7 +150,7 @@
 		{/if}
 
 		<input
-			class="w-full min-w-0 rounded-lg border border-slate-300 bg-white text-slate-700 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none px-3 py-1.5 text-sm"
+			class="w-full min-w-0 rounded-lg border border-slate-300 bg-white text-slate-700 placeholder:text-slate-500 focus:border-primary-500 focus:outline-none px-3 py-1.5 text-sm"
 			placeholder="Store (optional, comma = alternates)"
 			list="known-stores"
 			value={state.storeInput}

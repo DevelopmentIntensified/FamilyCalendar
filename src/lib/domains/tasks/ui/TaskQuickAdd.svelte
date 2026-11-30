@@ -47,7 +47,7 @@
 	<div class="flex items-center justify-between gap-2">
 		<div class="min-w-0">
 			<h2 id="add-task-heading" class="text-sm font-semibold text-slate-900">New task</h2>
-			<p class="text-xs text-slate-400">Type a task, or paste a list</p>
+			<p class="text-xs text-slate-500">Type a task, or paste a list</p>
 		</div>
 		<!-- Quick-add shortcuts: the legacy help panel, kept beside its input. -->
 		<span class="relative inline-flex shrink-0 items-center">
@@ -57,7 +57,7 @@
 				aria-expanded={helpOpen}
 				aria-label="Quick-add shortcuts help"
 				title="Quick-add shortcuts"
-				class="flex h-11 w-11 items-center justify-center rounded-full text-base font-bold text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+				class="flex h-11 w-11 items-center justify-center rounded-full text-base font-bold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-600"
 			>
 				?
 			</button>
@@ -181,7 +181,7 @@
 								onclick={() => quickAdd.removeRowLines(record.text)}
 								aria-label={`Remove ${parsed.title} from the list`}
 								title="Remove from the list"
-								class="rounded-md px-1.5 py-1 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+								class="rounded-md px-1.5 py-1 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-600"
 							>
 								✕
 							</button>
@@ -212,7 +212,7 @@
 				type="button"
 				onclick={() => quickAdd.toggleShowMore()}
 				aria-expanded={quickAdd.showMore}
-				class="text-xs text-slate-400 hover:text-slate-600"
+				class="text-xs text-slate-500 hover:text-slate-600"
 			>
 				{quickAdd.showMore ? 'Less' : 'More'}
 			</button>
@@ -271,7 +271,7 @@
 		}}
 	>
 		<summary
-			class="flex w-fit cursor-pointer select-none items-center gap-1 rounded-full px-2 py-0.5 text-xs text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+			class="flex w-fit cursor-pointer select-none items-center gap-1 rounded-full px-2 py-0.5 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-600"
 		>
 			<span>✨ Smart tasks</span>
 			<svg

@@ -28,11 +28,11 @@
 >
 	<div class="flex items-baseline justify-between gap-2">
 		<h2 class="text-sm font-semibold text-slate-900">Assignments</h2>
-		<span class="text-xs text-slate-400"
+		<span class="text-xs text-slate-500"
 			>{state.pendingAssignments.length + state.requestedByMe.length} waiting</span
 		>
 	</div>
-	<p class="mt-0.5 text-xs leading-relaxed text-slate-400">
+	<p class="mt-0.5 text-xs leading-relaxed text-slate-500">
 		Tasks you've been sent, and ones you sent out. Both are open.
 	</p>
 

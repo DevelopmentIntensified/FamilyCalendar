@@ -34,7 +34,7 @@
 					class="flex items-center justify-between gap-3 rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-1.5 transition-colors hover:bg-slate-100"
 				>
 					<span class="min-w-0 flex-1 truncate text-sm text-slate-700">{activityLine(item)}</span>
-					<span class="shrink-0 text-xs text-slate-400">{activityAgo(item.at, now)}</span>
+					<span class="shrink-0 text-xs text-slate-500">{activityAgo(item.at, now)}</span>
 				</li>
 			{/each}
 		</ul>

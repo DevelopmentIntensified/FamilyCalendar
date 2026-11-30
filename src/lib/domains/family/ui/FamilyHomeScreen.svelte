@@ -61,7 +61,7 @@
 		<Breadcrumbs crumbs={[{ label: 'Calendar', href: '/calendar' }, { label: 'Family' }]} />
 
 		<div class="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-5">
-			<main class="min-w-0">
+			<div class="min-w-0">
 				<section
 					class="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
 					aria-labelledby="families-hero-heading"
@@ -69,7 +69,7 @@
 					<div class="flex flex-wrap items-center justify-between gap-3">
 						<div class="min-w-0">
 							<h1 id="families-hero-heading" class="text-xl font-bold text-slate-900">Families</h1>
-							<p class="mt-0.5 text-xs text-slate-400">
+							<p class="mt-0.5 text-xs text-slate-500">
 								{families.length === 1 ? '1 family' : `${families.length} families`} you belong to
 							</p>
 							<p
@@ -106,7 +106,7 @@
 						<h2 id="families-list-heading" class="text-sm font-semibold text-slate-900">
 							Your families
 						</h2>
-						<p class="mt-0.5 text-xs text-slate-400">Open a family to see members and settings</p>
+						<p class="mt-0.5 text-xs text-slate-500">Open a family to see members and settings</p>
 						<ul class="mt-3 space-y-4">
 							{#each families as family (family.id)}
 								<FamilyHomeCard {family} />
@@ -156,7 +156,7 @@
 					<h2 id="families-invitations-heading" class="text-sm font-semibold text-slate-900">
 						Invitations
 					</h2>
-					<p class="mt-0.5 text-xs text-slate-400">
+					<p class="mt-0.5 text-xs text-slate-500">
 						Get a join link to send, or manage the codes your family already has
 					</p>
 					<div class="mt-3 space-y-1.5">
@@ -177,7 +177,7 @@
 							class="flex min-h-11 items-center gap-3 rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
 						>
 							<svg
-								class="h-5 w-5 shrink-0 text-slate-400"
+								class="h-5 w-5 shrink-0 text-slate-500"
 								fill="none"
 								viewBox="0 0 24 24"
 								stroke="currentColor"
@@ -197,7 +197,7 @@
 							class="flex min-h-11 items-center gap-3 rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
 						>
 							<svg
-								class="h-5 w-5 shrink-0 text-slate-400"
+								class="h-5 w-5 shrink-0 text-slate-500"
 								fill="none"
 								viewBox="0 0 24 24"
 								stroke="currentColor"
@@ -214,7 +214,7 @@
 						</a>
 					</div>
 				</section>
-			</main>
+			</div>
 
 			<FamilyHomeRail
 				{families}

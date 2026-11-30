@@ -49,7 +49,7 @@
 									: ''}
 							</span>
 						</span>
-						<span class="shrink-0 text-sm text-slate-400">Manage →</span>
+						<span class="shrink-0 text-sm text-slate-500">Manage →</span>
 					</a>
 				</li>
 			{/each}
