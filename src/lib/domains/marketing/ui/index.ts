@@ -18,4 +18,3 @@ export { default as PricingScreen } from './PricingScreen.svelte';
 export { default as PrivacyScreen } from './PrivacyScreen.svelte';
 export { default as RoadmapScreen } from './RoadmapScreen.svelte';
 export { default as StrugglePanel } from './StrugglePanel.svelte';
-export { default as TestimonialCard } from './TestimonialCard.svelte';

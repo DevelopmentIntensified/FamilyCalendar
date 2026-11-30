@@ -34,7 +34,7 @@
 		<div class="mb-16 text-center">
 			<h1 class="mb-4 text-4xl font-bold text-slate-900">About Family Planz</h1>
 			<p class="mx-auto max-w-2xl text-lg text-slate-600">
-				Helping families stay organized and connected since 2024
+				Helping families stay organized and connected
 			</p>
 		</div>
 
@@ -51,8 +51,8 @@
 				<h2 class="mb-4 text-2xl font-bold text-slate-900">Our Story</h2>
 				<p class="text-slate-600">
 					Started by parents who were tired of juggling multiple calendars, conflicting schedules, and
-					forgotten appointments. What began as a simple shared calendar grew into a comprehensive
-					family coordination platform serving thousands of families worldwide.
+					forgotten appointments, we set out to build one shared calendar the whole family can
+					actually use.
 				</p>
 			</div>
 		</div>
@@ -81,10 +81,9 @@
 		</div>
 
 		<div class="rounded-2xl bg-slate-900 p-8 text-center md:p-12">
-			<h2 class="mb-4 text-2xl font-bold text-white">Join Our Growing Community</h2>
+			<h2 class="mb-4 text-2xl font-bold text-white">Get your family organized</h2>
 			<p class="mx-auto mb-6 max-w-2xl text-slate-400">
-				Thousands of families trust Family Planz to keep their lives organized. Start your free trial
-				today.
+				Start free — no credit card required.
 			</p>
 			<a
 				href="/signup"

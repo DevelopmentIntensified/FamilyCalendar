@@ -1,6 +1,6 @@
 <!--
 	`/features` — six feature cards, three "moment" cards, the before/after
-	struggle panels, the family gallery and three testimonials, then the closing
+	struggle panels and the family gallery, then the closing
 	CTA. The arrays are the legacy page's, verbatim (same copy, same order); the
 	icons are names from the module's closed set, and the gallery photos are still
 	the legacy Pexels URLs (see the sheet's S7 note on local imagery).
@@ -12,7 +12,6 @@
 	import GalleryCard from './GalleryCard.svelte';
 	import MomentCard from './MomentCard.svelte';
 	import StrugglePanel from './StrugglePanel.svelte';
-	import TestimonialCard from './TestimonialCard.svelte';
 	import type { FeatureIconName } from '../marketing.icons.rules';
 	import { pageTitle } from '../marketing.seo.rules';
 
@@ -114,39 +113,6 @@
 			"RSVP to family events so everyone knows who's coming"
 		]
 	};
-
-	const testimonials = [
-		{
-			accent: 'border-[#FED5CF] bg-[#FED5CF]/20',
-			star: 'text-[#F1B598]',
-			avatar: 'from-[#FED5CF] to-[#F1B598]',
-			quote:
-				"We used to have three different calendars between us. Now everything is in one place. My husband and I finally stopped texting 'who's picking up the kids?'",
-			initial: 'S',
-			name: 'Sarah M.',
-			detail: 'Mom of 3 · Austin, TX'
-		},
-		{
-			accent: 'border-[#BEDAE3] bg-[#BEDAE3]/20',
-			star: 'text-[#366d7e]',
-			avatar: 'from-[#BEDAE3] to-[#8fbecb]',
-			quote:
-				"The smart paste feature is a game changer. I just copy the email from my kid's teacher and boom—it's on our family calendar. Even my teenagers use it.",
-			initial: 'M',
-			name: 'Mike T.',
-			detail: 'Dad of 2 · Denver, CO'
-		},
-		{
-			accent: 'border-[#C4E9DA] bg-[#C4E9DA]/20',
-			star: 'text-[#2d5866]',
-			avatar: 'from-[#C4E9DA] to-[#5fa0b1]',
-			quote:
-				"I invited my parents with one code and now they always know when the grandkids have events. No more 'when is the recital again?' phone calls!",
-			initial: 'J',
-			name: 'Jessica L.',
-			detail: 'Mom of 1 · Portland, OR'
-		}
-	];
 </script>
 
 <svelte:head>
@@ -231,31 +197,13 @@
 		</div>
 	</section>
 
-	<section class="bg-white py-20">
-		<div class="mx-auto max-w-7xl px-6">
-			<div class="mb-16 text-center">
-				<h2 class="mb-4 text-3xl font-bold text-slate-900 md:text-4xl">
-					Families love Family Planz
-				</h2>
-				<p class="mx-auto max-w-2xl text-lg text-slate-600">
-					Don't just take our word for it—hear from real families.
-				</p>
-			</div>
-			<div class="grid gap-8 md:grid-cols-3">
-				{#each testimonials as card (card.name)}
-					<TestimonialCard {...card} />
-				{/each}
-			</div>
-		</div>
-	</section>
-
 	<section class="bg-gradient-to-b from-white to-[#FED5CF]/10 py-20">
 		<div class="mx-auto max-w-4xl px-6 text-center">
 			<h2 class="mb-4 text-3xl font-bold text-slate-900 md:text-4xl">
 				Ready to bring your family together?
 			</h2>
 			<p class="mx-auto mb-10 max-w-2xl text-xl text-slate-600">
-				Join thousands of families who've simplified their lives with Family Planz.
+				Put everyone's schedule in one calendar the whole family can see.
 			</p>
 			<a
 				href="/signup"

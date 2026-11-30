@@ -27,7 +27,7 @@ describe('pricingTiers', () => {
 		expect(tiers.map((tier) => tier.per)).toEqual(['/month', '/month', 'one-time']);
 		expect(tiers.map((tier) => tier.ctaLabel)).toEqual([
 			'Start Free',
-			'Start Free Trial',
+			'Get Started',
 			'Get Lifetime Access'
 		]);
 	});

@@ -103,17 +103,6 @@
 							See Features
 						</a>
 					</div>
-					<div class="mt-8 flex items-center justify-center gap-4 lg:justify-start">
-						<div class="flex -space-x-2">
-							{#each [{ l: 'S', bg: 'bg-[#FED5CF]', ink: 'text-[#9e4629]' }, { l: 'M', bg: 'bg-[#BEDAE3]', ink: 'text-[#366d7e]' }, { l: 'J', bg: 'bg-[#F1B598]', ink: 'text-[#84412e]' }, { l: 'T', bg: 'bg-[#C4E9DA]', ink: 'text-[#2d5866]' }] as avatar (avatar.l)}
-								<div
-									class="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white {avatar.bg} {avatar.ink} text-xs font-bold"
-								>
-									{avatar.l}
-								</div>
-							{/each}
-						</div>
-					</div>
 				</div>
 
 				<div class="relative">
@@ -356,7 +345,7 @@
 				Ready to bring your family together?
 			</h2>
 			<p class="mx-auto mb-10 max-w-2xl text-xl text-slate-600">
-				Join thousands of families who've simplified their lives with Family Planz.
+				Put everyone's schedule in one calendar the whole family can see.
 			</p>
 			<a
 				href="/signup"

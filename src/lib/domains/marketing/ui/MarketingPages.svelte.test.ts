@@ -95,6 +95,14 @@ const cases: { name: string; h1: string; mount: () => void }[] = [
 	{ name: 'RoadmapScreen', h1: 'Roadmap', mount: () => render(RoadmapScreen) }
 ];
 
+// No unverifiable social proof or offers the product doesn't have (owner, 2026-11-30):
+// user counts, founding year, a free trial, invented reviews.
+it.each(cases)('$name makes no fake claims', ({ mount }) => {
+	mount();
+	const text = document.body.textContent ?? '';
+	expect(text).not.toMatch(/thousands|since 20\d\d|free trial|worldwide|hear from real families/i);
+});
+
 it.each(cases)('$name renders its h1', ({ h1, mount }) => {
 	mount();
 	const rendered = (document.querySelector('h1')?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -112,7 +120,7 @@ describe('HomeScreen', () => {
 });
 
 describe('FeaturesScreen', () => {
-	it('renders six feature cards, three moments, both struggle panels and three testimonials', () => {
+	it('renders six feature cards, three moments and both struggle panels, with no testimonials', () => {
 		render(FeaturesScreen);
 
 		expect(screen.getByText('Shared Family Calendar')).toBeInTheDocument();
@@ -121,8 +129,8 @@ describe('FeaturesScreen', () => {
 		expect(screen.getByText('Family time')).toBeInTheDocument();
 		expect(screen.getByText('Before Family Planz')).toBeInTheDocument();
 		expect(screen.getByText('With Family Planz')).toBeInTheDocument();
-		expect(screen.getByText('Sarah M.')).toBeInTheDocument();
-		expect(screen.getByText('Jessica L.')).toBeInTheDocument();
+		expect(screen.queryByText('Sarah M.')).toBeNull();
+		expect(screen.queryByText(/Families love Family Planz/)).toBeNull();
 		expect(document.querySelectorAll('img')).toHaveLength(3);
 	});
 });
@@ -143,7 +151,7 @@ describe('PricingScreen', () => {
 	it('sends every card CTA to signup and carries the legacy FAQ rows', () => {
 		render(PricingScreen, { props: { memberLimit: 6 } });
 
-		for (const label of ['Start Free', 'Start Free Trial', 'Get Lifetime Access']) {
+		for (const label of ['Start Free', 'Get Started', 'Get Lifetime Access']) {
 			expect(screen.getByRole('link', { name: label }).getAttribute('href')).toBe('/signup');
 		}
 		expect(screen.getByText('Frequently Asked Questions')).toBeInTheDocument();

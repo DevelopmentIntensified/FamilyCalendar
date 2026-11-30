@@ -81,7 +81,7 @@ export function pricingTiers(memberLimit: number): readonly PricingTier[] {
 				'Full event history & search',
 				'Priority family support'
 			],
-			ctaLabel: 'Start Free Trial',
+			ctaLabel: 'Get Started',
 			badge: 'Most Popular',
 			note: null,
 			accent: 'primary'
