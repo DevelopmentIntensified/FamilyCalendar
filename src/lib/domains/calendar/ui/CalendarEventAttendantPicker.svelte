@@ -106,7 +106,7 @@
 					<button
 						type="button"
 						onclick={() => ontoggle(value)}
-						class="-m-1.5 rounded-full p-1.5 text-slate-400 hover:text-slate-600"
+						class="-m-1.5 rounded-full p-1.5 text-slate-500 hover:text-slate-600"
 						aria-label="Remove {displayName(value)}"
 					>
 						<svg
@@ -184,7 +184,7 @@
 
 				{#if filteredRecent.length > 0}
 					<div class="border-t border-slate-100 p-1">
-						<div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+						<div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
 							Recent
 						</div>
 						{#each filteredRecent as name (name)}

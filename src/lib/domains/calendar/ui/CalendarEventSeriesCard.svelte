@@ -47,7 +47,7 @@
 		<h3 class="mb-2 text-sm font-semibold text-slate-700">This is a repeating event</h3>
 		<span class="min-w-0 flex-1">
 			<span class="block text-sm font-semibold text-slate-800">{series.rule}</span>
-			<span class="block text-xs text-slate-400" data-testid="series-count">{series.since}</span>
+			<span class="block text-xs text-slate-500" data-testid="series-count">{series.since}</span>
 		</span>
 		{#if onscope}
 			<div class="mt-3 flex flex-wrap gap-2">
@@ -66,7 +66,7 @@
 				{/each}
 			</div>
 			{#if !scopes.includes('this')}
-				<p class="mt-2 text-xs text-slate-400">
+				<p class="mt-2 text-xs text-slate-500">
 					Open one occurrence to change just that week — the whole series is what a change here applies
 					to.
 				</p>

@@ -16,7 +16,7 @@
 		aria-expanded={open}
 		aria-label="Quick-add shortcuts help"
 		title="Quick-add shortcuts"
-		class="flex h-11 w-11 items-center justify-center rounded-full text-base font-bold text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+		class="flex h-11 w-11 items-center justify-center rounded-full text-base font-bold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-600"
 	>
 		?
 	</button>
@@ -47,7 +47,7 @@
 			<button
 				type="button"
 				onclick={() => (open = false)}
-				class="mt-2 min-h-[44px] rounded-lg px-2 text-xs font-medium text-slate-400 hover:text-slate-600"
+				class="mt-2 min-h-[44px] rounded-lg px-2 text-xs font-medium text-slate-500 hover:text-slate-600"
 			>
 				Close
 			</button>

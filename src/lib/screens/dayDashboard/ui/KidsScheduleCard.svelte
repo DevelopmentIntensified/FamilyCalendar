@@ -41,7 +41,7 @@
 
 	{#if events.length === 0}
 		<div
-			class="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-sm text-slate-400"
+			class="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-sm text-slate-500"
 		>
 			<p>{isToday ? "No kids' events today — free afternoon!" : "No kids' events this day"}</p>
 			<a
@@ -75,7 +75,7 @@
 							<li class="flex items-baseline gap-2 text-sm text-slate-700">
 								<span class="min-w-0 flex-1 truncate font-medium text-slate-900">{event.title}</span>
 								<span
-									class="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-slate-400"
+									class="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-slate-500"
 								>
 									{timeLabel(event)}
 								</span>

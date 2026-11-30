@@ -8,6 +8,13 @@ body {
 	overflow-x: hidden;
 }
 
+/* WCAG 2.4.11: keyboard focus must not land under the fixed navbar, the
+   bottom tab bar or the FAB. */
+html {
+	scroll-padding-top: 5rem;
+	scroll-padding-bottom: 7rem;
+}
+
 /* ---- Feel layer: motion respect, cleaner taps, branded selection ---- */
 
 @media (prefers-reduced-motion: reduce) {

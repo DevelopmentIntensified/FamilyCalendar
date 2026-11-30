@@ -87,7 +87,7 @@
 		</ul>
 
 		{#if bucket.tasks.length > 0}
-			<h3 class="mt-3 px-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Tasks</h3>
+			<h3 class="mt-3 px-6 text-xs font-semibold uppercase tracking-wide text-slate-500">Tasks</h3>
 			<div class="mt-2 space-y-2 px-6 pb-4">
 				{#each bucket.tasks as task (task.id)}
 					<div class="flex items-center gap-2">

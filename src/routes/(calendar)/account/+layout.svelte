@@ -22,7 +22,7 @@
 
 {#snippet bell()}<AlertsBell navigate={goto} />{/snippet}
 <ShellRoot {page} user={data.user} {ports} {bell}>
-	<div class="flex-grow pb-20 md:pb-0 print:pb-0">
+	<main id="main" class="flex-grow pb-20 md:pb-0 print:pb-0">
 		{@render children()}
-	</div>
+	</main>
 </ShellRoot>

@@ -48,7 +48,7 @@
 				onclick={() => onchange('')}
 				aria-label="Clear category"
 				title="Clear category"
-				class="absolute inset-y-0 right-1 my-auto flex h-6 w-6 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+				class="absolute inset-y-0 right-1 my-auto flex h-6 w-6 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-700"
 			>
 				✕
 			</button>

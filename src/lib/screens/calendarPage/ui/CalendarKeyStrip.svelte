@@ -74,10 +74,10 @@
 		aria-controls="calendar-key-body"
 		class="flex w-full items-center gap-2.5 rounded-lg border-0 bg-transparent text-left transition-colors hover:bg-white/70"
 	>
-		<span class="shrink-0 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">Key</span>
+		<span class="shrink-0 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">Key</span>
 		<span class="min-w-0 flex-1 text-[13px] leading-6 text-slate-700">{CLAIM}</span>
 		<svg
-			class="h-3 w-3 shrink-0 text-slate-400 transition-transform {open ? 'rotate-180' : ''}"
+			class="h-3 w-3 shrink-0 text-slate-500 transition-transform {open ? 'rotate-180' : ''}"
 			fill="none"
 			viewBox="0 0 24 24"
 			stroke="currentColor"

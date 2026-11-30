@@ -238,7 +238,7 @@
 									type="button"
 									onclick={() => flow.dropFile(file.fileName)}
 									aria-label="Remove {file.fileName} from this import"
-									class="shrink-0 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+									class="shrink-0 rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
 								>
 									<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 										<path
@@ -418,7 +418,7 @@
 				ondrop={onDrop}
 				data-testid="import-drop-zone"
 			>
-				<svg class="h-10 w-10 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+				<svg class="h-10 w-10 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 					<path
 						stroke-linecap="round"
 						stroke-linejoin="round"
@@ -429,10 +429,10 @@
 				<span class="text-sm font-medium text-slate-700">
 					{flow.chosenLabel || 'Drop or choose .ics files'}
 				</span>
-				<span class="text-xs text-slate-400"
+				<span class="text-xs text-slate-500"
 					>{flow.chosenLabel ? 'Ready to preview' : 'Up to 500 events · max 5 MB each · 10 files'}</span
 				>
-				<span class="text-xs text-slate-400">
+				<span class="text-xs text-slate-500">
 					Files are read in the browser and sent as text — nothing is uploaded to a third party.
 				</span>
 				<input
@@ -457,14 +457,14 @@
 								>ics</span
 							>
 							<span class="min-w-0 flex-1 truncate font-medium text-slate-800">{file.name}</span>
-							<span class="text-xs text-slate-400"
+							<span class="text-xs text-slate-500"
 								>{Math.max(1, Math.round(file.size / 1024))} KB</span
 							>
 							<button
 								type="button"
 								onclick={() => flow.removeChosen(file.name)}
 								aria-label="Remove {file.name}"
-								class="shrink-0 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+								class="shrink-0 rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
 							>
 								<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 									<path
@@ -487,7 +487,7 @@
 			>
 				{flow.pending ? 'Reading file…' : 'Preview events'}
 			</button>
-			<p class="text-center text-xs text-slate-400">
+			<p class="text-center text-xs text-slate-500">
 				Nothing is added until you tick the events you want and confirm.
 			</p>
 		</form>
@@ -507,7 +507,7 @@
 				<strong class="text-slate-800">Outlook:</strong> File → Save Calendar → choose iCalendar format.
 			</li>
 		</ul>
-		<p class="mt-3 text-xs text-slate-400">
+		<p class="mt-3 text-xs text-slate-500">
 			Repeating events come in as daily / weekly / monthly / yearly repeats, including specific
 			weekdays (e.g. Mon/Wed/Fri) and "ends after N times" limits. Unusual patterns (like "the second
 			Tuesday of every month") and uncommon time zones are simplified.

@@ -36,7 +36,7 @@
 				<h1 class="text-3xl font-bold text-slate-900">{FORGOT_HEADING}</h1>
 				<p class="mt-2 text-slate-600">
 					{FORGOT_SIGN_IN_SENTENCE}
-					<a href="/login" class="text-primary-600 hover:text-primary-700">{FORGOT_SIGN_IN_LINK}</a>
+					<a href="/login" class="text-primary-600 underline hover:text-primary-700">{FORGOT_SIGN_IN_LINK}</a>
 				</p>
 			</div>
 

@@ -244,7 +244,7 @@
 				>
 					Start planning — no account needed
 				</a>
-				<p class="mt-2 text-center text-xs text-slate-400">
+				<p class="mt-2 text-center text-xs text-slate-500">
 					Creates a private calendar on this device. Add an email later to sync.
 				</p>
 			</div>

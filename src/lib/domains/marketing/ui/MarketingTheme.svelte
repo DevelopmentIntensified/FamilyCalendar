@@ -28,7 +28,7 @@
 
    WHY THIS FILE EXISTS. The marketing surface had no theme at all: the pages
    carry their colours as Tailwind arbitrary values, spelled out per class
-   (bg-[#FED5CF], text-[#c45e38], from-[#FED5CF]) across five files, so a
+   (bg-[#FED5CF], text-[#9e4629], from-[#FED5CF]) across five files, so a
    brand change was a find-and-replace with no list of what had to change and
    no way to see what had been missed. This makes the palette addressable.
 
@@ -41,7 +41,7 @@
    in marks.js against calendar-ui's :root; that is what keeps them honest.
 
    THE PALETTE IS NOT SETTLED. Two oranges live in this repo: the terracotta
-   below (#c45e38), which the calendar prototype and the marketing pages use,
+   below (#9e4629), which the calendar prototype and the marketing pages use,
    and the Tailwind `primary` ramp peaking at #dd5822, which the app chrome and
    theme_color use. --mp-brand and --mp-brand-ink are terracotta; the ramp under
    --mp-warm-* is the app's. This file exposes both, named, so reconciling them
@@ -58,8 +58,8 @@
 	--mp-hairline-solid: #e2e8f0;
 
 	/* ── brand ───────────────────────────────────────────────────────────── */
-	--mp-brand: #c45e38;
-	--mp-brand-hover: #a14d32;
+	--mp-brand: #9e4629;
+	--mp-brand-hover: #7f3820;
 	--mp-brand-ink: #84412e;
 	--mp-brand-shadow: rgba(196, 94, 56, 0.3);
 	--mp-brand-shadow-hover: rgba(196, 94, 56, 0.3);

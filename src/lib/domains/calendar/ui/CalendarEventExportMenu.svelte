@@ -55,7 +55,7 @@
 	<button
 		type="button"
 		onclick={() => (open = !open)}
-		class="flex h-11 w-11 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+		class="flex h-11 w-11 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-600"
 		aria-label="Export options"
 		aria-haspopup="menu"
 		aria-expanded={open}

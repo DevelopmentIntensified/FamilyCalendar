@@ -165,7 +165,7 @@
 		></div>
 		<div class="relative mx-auto max-w-7xl px-6 text-center">
 			<h1 class="mb-6 text-4xl font-bold text-slate-900 md:text-5xl">
-				Everything your <span class="text-[#c45e38]">family</span> needs
+				Everything your <span class="text-[#9e4629]">family</span> needs
 			</h1>
 			<p class="mx-auto max-w-2xl text-lg text-slate-600 md:text-xl">
 				Simple, powerful features designed for real family life.
@@ -173,8 +173,9 @@
 		</div>
 	</section>
 
-	<section class="bg-white py-20">
+	<section class="bg-white py-20" aria-labelledby="features-grid-heading">
 		<div class="mx-auto max-w-7xl px-6">
+			<h2 id="features-grid-heading" class="sr-only">All features</h2>
 			<div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
 				{#each features as feature (feature.title)}
 					<FeatureCard {...feature} />
@@ -258,7 +259,7 @@
 			</p>
 			<a
 				href="/signup"
-				class="inline-block rounded-full bg-[#c45e38] px-10 py-4 text-lg font-bold text-white shadow-lg shadow-[#c45e38]/30 transition-all hover:scale-105 hover:bg-[#a14d32] hover:shadow-xl"
+				class="inline-block rounded-full bg-[#9e4629] px-10 py-4 text-lg font-bold text-white shadow-lg shadow-[#9e4629]/30 transition-all hover:scale-105 hover:bg-[#7f3820] hover:shadow-xl"
 			>
 				Start Free for Your Family
 			</a>

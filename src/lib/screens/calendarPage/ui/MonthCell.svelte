@@ -70,7 +70,7 @@
 			{#if inMonth}
 				<button
 					type="button"
-					class="pointer-events-none flex h-5 w-5 items-center justify-center rounded p-1 text-slate-300 transition-colors hover:bg-slate-100 hover:text-primary-600 focus-visible:pointer-events-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary-400 group-hover:pointer-events-auto"
+					class="pointer-events-none flex h-5 w-5 items-center justify-center rounded p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-primary-600 focus-visible:pointer-events-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary-400 group-hover:pointer-events-auto"
 					aria-label="Add on {day.toFormat('EEEE, MMMM d')}"
 					title="Add on {day.toFormat('EEEE, MMMM d')}"
 					onclick={(event) => {
@@ -84,7 +84,7 @@
 				</button>
 				<a
 					href="/calendar/dashboard?date={key}"
-					class="pointer-events-none flex h-5 w-5 items-center justify-center rounded p-1 text-slate-300 transition-colors hover:bg-slate-100 hover:text-primary-600 focus-visible:pointer-events-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary-400 group-hover:pointer-events-auto {state.selectionMode
+					class="pointer-events-none flex h-5 w-5 items-center justify-center rounded p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-primary-600 focus-visible:pointer-events-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary-400 group-hover:pointer-events-auto {state.selectionMode
 						? 'hidden'
 						: ''}"
 					aria-label="Day dashboard for {day.toFormat('EEEE, MMMM d')}"
@@ -114,7 +114,7 @@
 			class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold {isToday
 				? 'bg-primary-600 text-white'
 				: !inMonth
-					? 'text-slate-400'
+					? 'text-slate-500'
 					: 'text-slate-600'}"
 		>
 			{day.day}
@@ -160,7 +160,7 @@
 						event.stopPropagation();
 						state.openDayList(day);
 					}}
-					class="pointer-events-auto inline-flex min-h-[32px] min-w-[44px] items-center justify-center rounded px-2 text-[18px] font-medium leading-[18px] text-slate-600 transition-colors hover:text-primary-600 sm:h-auto sm:min-h-0 sm:min-w-0 sm:px-0.5 sm:text-[11px] sm:leading-tight sm:text-slate-400"
+					class="pointer-events-auto inline-flex min-h-[32px] min-w-[44px] items-center justify-center rounded px-2 text-[18px] font-medium leading-[18px] text-slate-600 transition-colors hover:text-primary-600 sm:h-auto sm:min-h-0 sm:min-w-0 sm:px-0.5 sm:text-[11px] sm:leading-tight sm:text-slate-500"
 				>
 					+{overflow.overflow} more
 				</button>

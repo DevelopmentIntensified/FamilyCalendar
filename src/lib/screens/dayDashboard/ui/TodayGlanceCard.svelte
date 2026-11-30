@@ -46,7 +46,7 @@
 		<h2 class="text-sm font-semibold text-slate-900">
 			{isToday ? 'Today at a Glance' : 'Day at a Glance'}
 		</h2>
-		<p class="text-xs text-slate-400">{dateLabel}</p>
+		<p class="text-xs text-slate-500">{dateLabel}</p>
 	</div>
 
 	{#snippet eventRow(event: DashboardDayEventRow, shell: string)}
@@ -68,7 +68,7 @@
 					data-testid="glance-event-time"
 					class="w-16 shrink-0 truncate text-right text-xs font-semibold tabular-nums text-slate-700 lg:w-32"
 				>
-					{timeLabel(event.start)}{#if event.end}<span class="hidden text-slate-400 lg:inline"
+					{timeLabel(event.start)}{#if event.end}<span class="hidden text-slate-500 lg:inline"
 							>{` – ${timeLabel(event.end)}`}</span
 						>{/if}
 				</span>
@@ -130,7 +130,7 @@
 		</div>
 	{:else if allDayEvents.length === 0}
 		<div
-			class="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-sm text-slate-400"
+			class="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-sm text-slate-500"
 		>
 			<p>{isToday ? 'No events scheduled today' : 'No events scheduled on this day'}</p>
 			<a

@@ -209,7 +209,7 @@
 			onclick={() => switchTo('event')}
 			class="rounded-md px-3 py-1.5 text-sm font-medium transition-all {entryType === 'event'
 				? 'bg-white text-slate-900 shadow-sm'
-				: 'text-slate-500 hover:text-slate-700'}"
+				: 'text-slate-600 hover:text-slate-700'}"
 		>
 			Event
 		</button>
@@ -220,7 +220,7 @@
 			onclick={() => switchTo('task')}
 			class="rounded-md px-3 py-1.5 text-sm font-medium transition-all {entryType === 'task'
 				? 'bg-white text-slate-900 shadow-sm'
-				: 'text-slate-500 hover:text-slate-700'}"
+				: 'text-slate-600 hover:text-slate-700'}"
 		>
 			Task
 		</button>
@@ -264,7 +264,7 @@
 				/>
 			{/await}
 			{#if categoriesLoading}
-				<p class="text-xs text-slate-400" role="status">Loading your categories…</p>
+				<p class="text-xs text-slate-500" role="status">Loading your categories…</p>
 			{/if}
 			<div class="flex justify-end gap-2 pt-1">
 				<button

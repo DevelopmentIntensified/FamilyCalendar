@@ -110,7 +110,7 @@
 
 					<button
 						type="submit"
-						class="w-full rounded-full bg-amber-500 px-6 py-4 text-center font-semibold text-white shadow-lg shadow-amber-500/30 transition-all hover:bg-amber-600 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
+						class="w-full rounded-full bg-amber-700 px-6 py-4 text-center font-semibold text-white shadow-lg shadow-amber-500/30 transition-all hover:bg-amber-800 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
 						disabled
 					>
 						Coming Soon

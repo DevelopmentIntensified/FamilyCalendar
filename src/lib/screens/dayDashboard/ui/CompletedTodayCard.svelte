@@ -53,7 +53,7 @@
 					</span>
 					<span class="min-w-0 flex-1 truncate">{task.title}</span>
 					{#if timeLabel(task.completedAt)}
-						<span class="shrink-0 text-xs text-slate-400">{timeLabel(task.completedAt)}</span>
+						<span class="shrink-0 text-xs text-slate-500">{timeLabel(task.completedAt)}</span>
 					{/if}
 				</li>
 			{/each}

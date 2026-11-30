@@ -187,7 +187,14 @@
 	<p role="alert" class="mb-2 text-xs font-medium text-red-600">{page.moveError}</p>
 {/if}
 
-<div class={variant === 'week' ? 'max-h-[60vh] overflow-y-auto' : ''} bind:this={scroller}>
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div
+	class={variant === 'week' ? 'max-h-[60vh] overflow-y-auto focus-visible:outline-2 focus-visible:outline-primary-600' : ''}
+	bind:this={scroller}
+	tabindex={variant === 'week' ? 0 : undefined}
+	role={variant === 'week' ? 'region' : undefined}
+	aria-label={variant === 'week' ? 'Week hours' : undefined}
+>
 	<div
 		class="relative flex w-full min-w-0 overflow-x-hidden rounded-xl border border-slate-200"
 		bind:this={body}
@@ -196,7 +203,7 @@
 		<div class="w-14 shrink-0 select-none sm:w-16" data-testid="hour-gutter" aria-hidden="true">
 			{#each Array.from({ length: 24 }, (_, hour) => hour) as hour (hour)}
 				<div
-					class="pr-2 text-right text-[10px] font-medium text-slate-400"
+					class="pr-2 text-right text-[10px] font-medium text-slate-500"
 					style="height: {pxPerHour}px"
 				>
 					<!-- 12 AM sits on the grid's top edge: no lift, or the box clips it. -->
@@ -305,7 +312,7 @@
 										sync();
 									}}
 									aria-label="Dismiss time selection"
-									class="flex min-h-11 min-w-11 items-center justify-center rounded-md text-[11px] text-slate-400 hover:text-slate-600"
+									class="flex min-h-11 min-w-11 items-center justify-center rounded-md text-[11px] text-slate-500 hover:text-slate-600"
 								>
 									✕
 								</button>

@@ -42,7 +42,7 @@
 		accent === 'primary'
 			? 'block w-full rounded-full bg-primary-600 px-6 py-3 text-center font-semibold text-white shadow-lg shadow-primary-500/30 transition-all hover:bg-primary-700 hover:shadow-xl'
 			: accent === 'amber'
-				? 'block w-full rounded-full bg-amber-500 px-6 py-3 text-center font-semibold text-white shadow-lg shadow-amber-500/30 transition-all hover:bg-amber-600 hover:shadow-xl'
+				? 'block w-full rounded-full bg-amber-700 px-6 py-3 text-center font-semibold text-white shadow-lg shadow-amber-500/30 transition-all hover:bg-amber-800 hover:shadow-xl'
 				: 'block w-full rounded-full border-2 border-primary-500 bg-white px-6 py-3 text-center font-semibold text-primary-600 transition-colors hover:bg-primary-50';
 </script>
 
@@ -50,7 +50,7 @@
 	{#if badge}
 		{#if accent === 'primary'}
 			<div class="absolute -top-4 left-1/2 -translate-x-1/2">
-				<span class="rounded-full bg-primary-500 px-4 py-1 text-sm font-semibold text-white">
+				<span class="rounded-full bg-primary-600 px-4 py-1 text-sm font-semibold text-white">
 					{badge}
 				</span>
 			</div>

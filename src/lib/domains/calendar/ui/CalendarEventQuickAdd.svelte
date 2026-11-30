@@ -98,13 +98,13 @@
 	{#if state.phraseReportable && state.quickAdd.trim() && onreportphrase}
 		<div class="mt-1 text-right">
 			{#if state.phraseReported}
-				<span class="text-xs text-slate-400">Thanks — we'll teach the parser.</span>
+				<span class="text-xs text-slate-500">Thanks — we'll teach the parser.</span>
 			{:else}
 				<button
 					type="button"
 					onclick={onreportphrase}
 					disabled={state.reportingPhrase}
-					class="text-xs text-slate-400 underline hover:text-slate-600 disabled:opacity-50"
+					class="text-xs text-slate-500 underline hover:text-slate-600 disabled:opacity-50"
 				>
 					{state.reportingPhrase ? 'Reporting…' : 'Parsed wrong? Report this phrase'}
 				</button>

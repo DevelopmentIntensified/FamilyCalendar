@@ -26,7 +26,7 @@
 			<HourGrid {state} days={weekDays} variant="week" />
 			{#if total === 0}
 				<div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-					<p class="rounded-xl bg-white/60 px-6 py-4 text-sm text-slate-400 backdrop-blur-sm">
+					<p class="rounded-xl bg-white/60 px-6 py-4 text-sm text-slate-500 backdrop-blur-sm">
 						Nothing this week — a blank week is full of options.
 					</p>
 				</div>

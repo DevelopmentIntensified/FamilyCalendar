@@ -66,7 +66,7 @@
 		<option value="public">Public — family can see it (read-only)</option>
 		<option value="private">Private — only you and the assignee</option>
 	</select>
-	<p class="mt-1 text-xs text-slate-400">
+	<p class="mt-1 text-xs text-slate-500">
 		A <span class="font-mono">#public</span>/<span class="font-mono">#private</span> tag in the title
 		wins over this.
 	</p>
@@ -81,7 +81,7 @@
 		oninput={(event) => ondueDate(event.currentTarget.value)}
 		class={field}
 	/>
-	<p class="mt-1 text-xs text-slate-400">Optional — shows as a dashed chip on its due day.</p>
+	<p class="mt-1 text-xs text-slate-500">Optional — shows as a dashed chip on its due day.</p>
 </div>
 
 <TaskCategoryField

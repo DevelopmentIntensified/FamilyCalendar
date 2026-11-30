@@ -70,7 +70,7 @@
 				type="button"
 				aria-label="Close calendar filter"
 				onclick={onclose}
-				class="-mr-0.5 rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+				class="-mr-0.5 rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
 			>
 				<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
 					<path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" />
@@ -81,7 +81,7 @@
 		<div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
 			{#if filterable.length > 0}
 				<div class="flex items-center justify-between gap-2 pb-1">
-					<span class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+					<span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
 						Calendars
 					</span>
 					<button
@@ -113,7 +113,7 @@
 						<span
 							class="min-w-0 flex-1 truncate text-sm {on
 								? 'text-slate-700'
-								: 'text-slate-400 line-through'}"
+								: 'text-slate-500 line-through'}"
 						>
 							{calendar.name}
 						</span>
@@ -131,7 +131,7 @@
 						</span>
 					</button>
 				{/each}
-				<p class="pt-1.5 text-[11px] leading-snug text-slate-400">
+				<p class="pt-1.5 text-[11px] leading-snug text-slate-500">
 					Hidden calendars drop their events and their due tasks from every view. This is a reading
 					filter — new events still go to your default calendar.
 				</p>
@@ -144,7 +144,7 @@
 					: 'border-t-0 pt-0'}"
 			>
 				<div class="flex items-center justify-between gap-2 pb-1">
-					<span class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+					<span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
 						Assignee
 					</span>
 					{#if hiddenAssigneeIds.length > 0}
@@ -159,7 +159,7 @@
 					{/if}
 				</div>
 				{#if assignees.length === 0}
-					<p data-testid="assignee-nobody" class="text-[11px] leading-snug text-slate-400">
+					<p data-testid="assignee-nobody" class="text-[11px] leading-snug text-slate-500">
 						Nobody has anything on this calendar yet, so there is nobody to filter by. The people
 						who put something here will show up.
 					</p>
@@ -187,16 +187,16 @@
 							<span
 								class="min-w-0 flex-1 truncate text-sm {on
 									? 'text-slate-700'
-									: 'text-slate-400 line-through'}"
+									: 'text-slate-500 line-through'}"
 							>
 								{person.name}
 							</span>
-							<span class="shrink-0 text-xs font-semibold tabular-nums text-slate-400">
+							<span class="shrink-0 text-xs font-semibold tabular-nums text-slate-500">
 								{on ? person.count : '–'}
 							</span>
 						</button>
 					{/each}
-					<p class="pt-1.5 text-[11px] leading-snug text-slate-400">
+					<p class="pt-1.5 text-[11px] leading-snug text-slate-500">
 						Switched-off people drop their events and their due tasks from every view. The number is
 						what is left on the calendar now, so a 0 is why the grid is empty.
 					</p>

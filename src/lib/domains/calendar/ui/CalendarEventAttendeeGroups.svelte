@@ -72,7 +72,7 @@
 	<div class="mb-3 flex items-baseline justify-between gap-2">
 		<h3 class="text-sm font-semibold text-slate-700">Who is going</h3>
 		{#if asked > 0}
-			<span class="text-xs text-slate-400" data-testid="attendance-heading">
+			<span class="text-xs text-slate-500" data-testid="attendance-heading">
 				{goingCount}/{asked} going
 			</span>
 		{/if}
@@ -128,7 +128,7 @@
 					<span class="min-w-0 flex-1">
 						<span class="block truncate text-sm font-semibold text-slate-800">{person.name}</span>
 						{#if !person.row.userId}
-							<span class="block text-xs text-slate-400">guest — not a user</span>
+							<span class="block text-xs text-slate-500">guest — not a user</span>
 						{/if}
 					</span>
 					{#if person.row.inviteType === 'required'}

@@ -131,13 +131,13 @@
 	</form>
 
 	{#if openTotal === 0}
-		<p class="mb-2 text-xs text-slate-400">No open family tasks — enjoy the calm 👪.</p>
+		<p class="mb-2 text-xs text-slate-500">No open family tasks — enjoy the calm 👪.</p>
 	{/if}
 	<div class="space-y-2.5">
 		{#each columns as column (column.ownerId)}
 			<section>
 				<h3
-					class="mb-1 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400"
+					class="mb-1 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500"
 				>
 					<span
 						class="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold {idColor(
@@ -150,7 +150,7 @@
 					<span class="font-normal normal-case text-slate-300">· {column.tasks.length}</span>
 				</h3>
 				{#if column.tasks.length === 0}
-					<p class="truncate pl-7 text-xs text-slate-400">nothing assigned</p>
+					<p class="truncate pl-7 text-xs text-slate-500">nothing assigned</p>
 				{:else}
 					<div class="space-y-1.5">
 						{#each column.tasks as task (task.id)}

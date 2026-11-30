@@ -60,7 +60,7 @@
 					<div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
 						<a
 							href={`/calendar/groceries?scope=${scope.key}`}
-							class="text-[11px] font-semibold uppercase tracking-wide text-slate-400 hover:text-slate-600"
+							class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 hover:text-slate-600"
 							>{scope.label} →</a
 						>
 						<span class="text-xs text-slate-500">{scope.items.length} open</span>

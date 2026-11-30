@@ -160,6 +160,7 @@
 						label={EMAIL_LABEL}
 						value={login.email}
 						onValueChange={(value) => (login.email = value)}
+						invalid={Boolean(login.error)}
 						required
 					/>
 					<AuthInput
@@ -169,6 +170,7 @@
 						label={PASSWORD_LABEL}
 						value={login.password}
 						onValueChange={(value) => (login.password = value)}
+						invalid={Boolean(login.error)}
 						required
 					>
 						{#snippet labelRight()}
@@ -227,7 +229,7 @@
 				>
 					{GUEST_START_HEADING}
 				</a>
-				<p class="mt-2 text-center text-xs text-slate-400">{GUEST_START_NOTE}</p>
+				<p class="mt-2 text-center text-xs text-slate-500">{GUEST_START_NOTE}</p>
 			</div>
 		{/if}
 	</AuthCard>

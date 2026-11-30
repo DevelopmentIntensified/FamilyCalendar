@@ -54,7 +54,7 @@
 	// 32px inside a 40px group (p-1): the view toggle's construction, so the
 	// strip is the same height as every other control and has nothing to scroll.
 	const stripIcon =
-		'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-800';
+		'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800';
 	const menuLinks = $derived<[string, string][]>([
 		['/calendar/import', 'Import'],
 		['/calendar/print', 'Print'],
@@ -102,7 +102,7 @@
 						class="flex h-full items-center gap-2 rounded-lg px-2.5 text-sm font-medium transition-all active:scale-[0.97] sm:px-3 {page.view ===
 						view.id
 							? 'bg-white text-slate-900 shadow-sm'
-							: 'text-slate-500 hover:text-slate-900'}"
+							: 'text-slate-600 hover:text-slate-900'}"
 					>
 						<svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
 							<path d={view.icon} />
@@ -127,14 +127,17 @@
 			>
 				{#snippet leading()}
 					<div class="relative min-w-0" data-testid="mini-picker-container">
-						<button
-							type="button"
-							onclick={() => (showPicker = !showPicker)}
-							aria-expanded={showPicker}
-							class="flex h-10 items-center px-3 text-lg font-bold tracking-tight text-slate-900 transition-colors hover:bg-slate-100 active:bg-slate-200 sm:px-4 sm:text-2xl"
-						>
-							{periodLabel}
-						</button>
+						<!-- The calendar's page heading (WCAG 2.4.6 / axe page-has-heading-one). -->
+						<h1 class="flex">
+							<button
+								type="button"
+								onclick={() => (showPicker = !showPicker)}
+								aria-expanded={showPicker}
+								class="flex h-10 items-center px-3 text-lg font-bold tracking-tight text-slate-900 transition-colors hover:bg-slate-100 active:bg-slate-200 sm:px-4 sm:text-2xl"
+							>
+								{periodLabel}
+							</button>
+						</h1>
 						{#if showPicker}
 							{#await import('./MiniPicker.svelte')}
 								<!-- Absolutely positioned under the date pill: no space to reserve. -->
@@ -165,7 +168,7 @@
 				title="Add by dragging a time range"
 				class="flex h-10 items-center gap-1.5 rounded-xl border px-2.5 text-sm font-medium transition-all active:scale-[0.97] sm:px-3 {page.addMode
 					? 'border-primary-300 bg-primary-50 text-primary-700'
-					: 'border-slate-200 bg-white text-slate-400 hover:text-slate-800'}"
+					: 'border-slate-200 bg-white text-slate-500 hover:text-slate-800'}"
 			>
 				<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
 					<path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
@@ -180,7 +183,7 @@
 				title="Select events to edit in bulk"
 				class="flex h-10 items-center gap-1.5 rounded-xl border px-2.5 text-sm font-medium transition-all active:scale-[0.97] sm:px-3 {page.selectionMode
 					? 'border-primary-300 bg-primary-50 text-primary-700'
-					: 'border-slate-200 bg-white text-slate-400 hover:text-slate-800'}"
+					: 'border-slate-200 bg-white text-slate-500 hover:text-slate-800'}"
 			>
 				<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
 					<path
@@ -208,7 +211,7 @@
 						title="Choose which calendars and people to show"
 						class="relative flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 transition-colors {page.filtersOpen
 							? 'bg-primary-50 text-primary-700'
-							: 'text-slate-400 hover:bg-slate-100 hover:text-slate-800'}"
+							: 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}"
 					>
 						<svg
 							class="h-4 w-4"
@@ -336,7 +339,7 @@
 	<div data-testid="toolbar-search-row" class="flex w-full items-center gap-2">
 		<div class="relative flex min-w-0 flex-1 items-center">
 			<svg
-				class="pointer-events-none absolute left-3 h-4 w-4 text-slate-400"
+				class="pointer-events-none absolute left-3 h-4 w-4 text-slate-500"
 				fill="none"
 				viewBox="0 0 24 24"
 				stroke="currentColor"
@@ -356,12 +359,12 @@
 				placeholder="Search events, places, notes…"
 				value={page.search}
 				oninput={(event) => page.setSearch(event.currentTarget.value)}
-				class="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-16 text-sm text-slate-900 shadow-sm outline-none transition-colors placeholder:text-slate-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+				class="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-16 text-sm text-slate-900 shadow-sm outline-none transition-colors placeholder:text-slate-500 focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
 			/>
 			<span
 				data-testid="search-shortcut-hint"
 				aria-hidden="true"
-				class="pointer-events-none absolute right-3 hidden select-none rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 sm:block"
+				class="pointer-events-none absolute right-3 hidden select-none rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 sm:block"
 			>
 				⌘K
 			</span>
@@ -407,7 +410,7 @@
 				type="button"
 				aria-label="Close calendar actions"
 				onclick={() => (showActionMenu = false)}
-				class="absolute right-2 top-2 rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+				class="absolute right-2 top-2 rounded-md p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
 			>
 				<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
 					<path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" />

@@ -44,7 +44,7 @@
 	let submitting = $state(false);
 </script>
 
-<div class="mx-auto max-w-md p-6">
+<main id="main" class="mx-auto max-w-md p-6">
 	<h1 class="mb-2 text-2xl font-bold text-slate-900">{CLAIM_HEADING}</h1>
 	<p class="mb-6 text-sm text-slate-600">{CLAIM_BODY}</p>
 
@@ -115,4 +115,4 @@
 	<a href="/calendar" class="mt-6 block text-center text-sm text-slate-500 hover:text-slate-700">
 		{CLAIM_BACK_LINK}
 	</a>
-</div>
+</main>

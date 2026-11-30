@@ -87,7 +87,7 @@
 			/>
 		{/if}
 	</svg>
-	<p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{copy.eyebrow}</p>
+	<p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{copy.eyebrow}</p>
 	<h2 class="mt-1 max-w-[16rem] text-lg font-medium text-slate-700 sm:max-w-none">{copy.title}</h2>
 	<p class="mt-2 max-w-sm text-sm leading-relaxed text-slate-500">{copy.body}</p>
 	<button

@@ -225,7 +225,7 @@ describe('ConfirmAction', () => {
 		// bordered pill (whose 38px height made the footer row 22px too tall).
 		const trigger = screen.getByTestId('clear-completed');
 		expect(trigger).toHaveTextContent('Clear completed');
-		expect(trigger).toHaveClass('text-xs', 'font-medium', 'text-slate-400');
+		expect(trigger).toHaveClass('text-xs', 'font-medium', 'text-slate-500');
 		expect(trigger.className).not.toContain('border');
 		expect(trigger.className).not.toContain('py-2');
 

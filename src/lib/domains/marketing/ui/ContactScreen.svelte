@@ -178,7 +178,7 @@
 								/>
 							</svg>
 						</div>
-						<h3 class="font-semibold text-slate-900">Email</h3>
+						<h2 class="font-semibold text-slate-900">Email</h2>
 						<p class="text-sm text-slate-600">hello@familyplanz.com</p>
 					</div>
 					<div class="text-center">
@@ -198,7 +198,7 @@
 								<path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
 							</svg>
 						</div>
-						<h3 class="font-semibold text-slate-900">Location</h3>
+						<h2 class="font-semibold text-slate-900">Location</h2>
 						<p class="text-sm text-slate-600">United States</p>
 					</div>
 					<div class="text-center">
@@ -215,7 +215,7 @@
 								<path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
 							</svg>
 						</div>
-						<h3 class="font-semibold text-slate-900">Hours</h3>
+						<h2 class="font-semibold text-slate-900">Hours</h2>
 						<p class="text-sm text-slate-600">Mon-Fri, 9am-5pm EST</p>
 					</div>
 				</div>

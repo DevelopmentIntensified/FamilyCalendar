@@ -48,7 +48,7 @@
 	<div class="mb-2 flex items-center justify-between">
 		<h3 class="text-sm font-semibold text-slate-700">Your RSVP</h3>
 		{#if state.userRsvpStatus !== 'undecided'}
-			<span class="text-[11px] text-slate-400">tap again to clear</span>
+			<span class="text-[11px] text-slate-500">tap again to clear</span>
 		{/if}
 	</div>
 	<div

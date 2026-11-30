@@ -60,13 +60,13 @@
 	<h2 class="mb-3 flex items-center justify-between text-sm font-semibold text-slate-900">
 		Top-3 Priorities
 		{#if tasks.length === 0}
-			<span class="text-xs font-normal text-slate-400">All clear</span>
+			<span class="text-xs font-normal text-slate-500">All clear</span>
 		{/if}
 	</h2>
 
 	{#if tasks.length === 0}
 		<div
-			class="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-sm text-slate-400"
+			class="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-sm text-slate-500"
 		>
 			<p>All clear — nothing needs you right now.</p>
 			<a
@@ -101,7 +101,7 @@
 							→ {assigneeBadge(task)}
 						</span>
 					{:else}
-						<p class="text-[11px] text-slate-400">{memberName(task)}</p>
+						<p class="text-[11px] text-slate-500">{memberName(task)}</p>
 					{/if}
 					<div class="mt-0.5 flex flex-wrap items-center gap-1">
 						{#if task.familyId}
@@ -160,7 +160,7 @@
 			{#if group.list.length > 0}
 				<div class="mb-3 last:mb-0" data-testid="top3-{group.id}">
 					<h3
-						class="mb-1.5 flex items-baseline gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400"
+						class="mb-1.5 flex items-baseline gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500"
 					>
 						{group.label}
 						<span data-testid="top3-count" class="tabular-nums">({group.list.length})</span>

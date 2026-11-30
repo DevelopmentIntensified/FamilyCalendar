@@ -97,7 +97,7 @@
 				{data.monthName}
 				{data.year}
 			</h1>
-			<p class="text-xs uppercase tracking-[0.25em] text-slate-400">
+			<p class="text-xs uppercase tracking-[0.25em] text-slate-500">
 				{data.familyName ? `${data.familyName} · Personal` : 'Personal Calendar'}
 			</p>
 		</header>
@@ -130,7 +130,7 @@
 							{cell.day}
 						</span>
 						{#if cell.items.length > 3}
-							<span class="pr-0.5 text-[9px] font-semibold text-slate-400"
+							<span class="pr-0.5 text-[9px] font-semibold text-slate-500"
 								>+{cell.items.length - 3}</span
 							>
 						{/if}

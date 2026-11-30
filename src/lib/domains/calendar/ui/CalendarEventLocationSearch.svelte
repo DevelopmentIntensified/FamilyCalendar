@@ -157,7 +157,7 @@
 								: ''}"
 						>
 							<svg
-								class="mt-0.5 h-4 w-4 shrink-0 text-slate-400"
+								class="mt-0.5 h-4 w-4 shrink-0 text-slate-500"
 								fill="none"
 								viewBox="0 0 24 24"
 								stroke="currentColor"
@@ -195,7 +195,7 @@
 							class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-50"
 						>
 							<svg
-								class="h-4 w-4 shrink-0 text-slate-400"
+								class="h-4 w-4 shrink-0 text-slate-500"
 								fill="none"
 								viewBox="0 0 24 24"
 								stroke="currentColor"

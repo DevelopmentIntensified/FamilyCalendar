@@ -184,7 +184,7 @@
 						type="button"
 						onclick={() => (confirmSkip = true)}
 						disabled={busyMerge || busySkip}
-						class="text-sm font-medium text-slate-400 hover:text-slate-600"
+						class="text-sm font-medium text-slate-500 hover:text-slate-600"
 					>
 						{MERGE_SKIP_LINK}
 					</button>

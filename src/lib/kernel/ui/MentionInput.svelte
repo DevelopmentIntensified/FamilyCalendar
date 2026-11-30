@@ -26,7 +26,7 @@
 	} from './mentionFilter';
 
 	const DEFAULT_CLASS =
-		'w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500';
+		'w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500';
 
 	interface Props {
 		/** The text. Seeded from the caller and re-seeded when it changes. */
@@ -285,7 +285,7 @@
 			class="absolute left-0 right-0 top-full z-10 mt-1 max-h-[min(16rem,60vh)] overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl"
 		>
 			{#if everyone}
-				<p class="px-3 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+				<p class="px-3 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
 					{everyone.header}
 				</p>
 			{/if}
@@ -313,7 +313,7 @@
 							<span class="block truncate text-sm font-semibold text-slate-800"
 								>{option.group.label}</span
 							>
-							<span class="block truncate text-xs text-slate-400">{option.group.handle}</span>
+							<span class="block truncate text-xs text-slate-500">{option.group.handle}</span>
 						</span>
 						{#if selected}<span aria-hidden="true" class="text-sm text-primary-600">✓</span>{/if}
 					</button>
@@ -341,7 +341,7 @@
 							<span class="block truncate text-sm font-semibold text-slate-800"
 								>{labelOf(option.person)}</span
 							>
-							<span class="block truncate text-xs text-slate-400"
+							<span class="block truncate text-xs text-slate-500"
 								>{handleOf(option.person)}</span
 							>
 						</span>
@@ -349,7 +349,7 @@
 					</button>
 				{/if}
 			{/each}
-			<p class="border-t border-slate-100 px-3 py-1.5 text-[10px] text-slate-400">
+			<p class="border-t border-slate-100 px-3 py-1.5 text-[10px] text-slate-500">
 				↑↓ to move · Enter to pick
 			</p>
 		</div>

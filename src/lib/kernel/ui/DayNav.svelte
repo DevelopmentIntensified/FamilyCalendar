@@ -119,7 +119,7 @@
 {#snippet step(control: Step)}
 	{@const base =
 		control.kind === 'today'
-			? `${TODAY} text-slate-700 ${PRESS}`
+			? `${TODAY} ${control.isCurrent ? 'text-slate-500' : 'text-slate-700'} ${PRESS}`
 			: `${ARROW} text-slate-500 ${PRESS}`}
 	{#if control.href}
 		<a
@@ -128,9 +128,7 @@
 			title={control.title}
 			data-testid={control.testid}
 			aria-current={control.isCurrent ? 'date' : undefined}
-			class={control.kind === 'today'
-				? `${base} ${control.isCurrent ? 'opacity-50' : ''}`
-				: base}
+			class={base}
 		>
 			{@render face(control.kind)}
 		</a>
@@ -143,9 +141,7 @@
 			aria-label={control.label}
 			title={control.title}
 			aria-current={control.isCurrent ? 'date' : undefined}
-			class={control.kind === 'today'
-				? `${base} active:bg-slate-200 ${control.isCurrent ? 'opacity-50' : ''}`
-				: `${base} active:bg-slate-200`}
+			class="{base} active:bg-slate-200"
 		>
 			{@render face(control.kind)}
 		</button>

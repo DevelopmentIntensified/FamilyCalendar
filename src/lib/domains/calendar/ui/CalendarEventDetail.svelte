@@ -55,7 +55,7 @@
 						<div class="mt-1 text-sm text-slate-600">
 							{calendarFormatTime(startTime)}
 							{#if endTime}
-								<span class="text-slate-400"> - {calendarFormatTime(endTime)}</span>
+								<span class="text-slate-500"> - {calendarFormatTime(endTime)}</span>
 							{/if}
 						</div>
 					{/if}

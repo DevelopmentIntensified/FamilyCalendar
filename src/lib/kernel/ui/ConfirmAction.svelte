@@ -118,7 +118,7 @@
 			'rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50',
 		icon: 'pointer-fine:opacity-40 pointer-fine:group-hover:opacity-100 relative shrink-0 rounded-full p-2 text-slate-300 transition-all hover:bg-red-50 hover:text-red-500 focus-visible:opacity-100 active:bg-red-50',
 		form: 'h-11 rounded-lg border border-red-300 bg-white px-3 text-sm font-medium text-red-600 transition-colors hover:bg-red-50',
-		text: 'text-xs font-medium text-slate-400 transition-colors hover:text-red-500'
+		text: 'text-xs font-medium text-slate-500 transition-colors hover:text-red-500'
 	};
 
 	async function confirm() {

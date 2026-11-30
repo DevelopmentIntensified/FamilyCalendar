@@ -243,13 +243,13 @@
 			<p class="text-xs font-medium text-red-600" role="alert">{bulk.error}</p>
 			{#if bulk.instruction.trim()}
 				{#if bulk.reported}
-					<span class="text-xs text-slate-400">Thanks — reported.</span>
+					<span class="text-xs text-slate-500">Thanks — reported.</span>
 				{:else}
 					<button
 						type="button"
 						onclick={() => void bulk.reportPhrase(ids)}
 						disabled={bulk.reporting}
-						class="text-xs text-slate-400 underline hover:text-slate-600 disabled:opacity-50"
+						class="text-xs text-slate-500 underline hover:text-slate-600 disabled:opacity-50"
 					>
 						{bulk.reporting ? 'Reporting…' : 'Report this'}
 					</button>

@@ -19,7 +19,7 @@
 	const highlights = [
 		{
 			tint: 'from-[#FED5CF]/30',
-			ink: 'text-[#c45e38]',
+			ink: 'text-[#9e4629]',
 			title: 'Drag & drop rescheduling',
 			blurb:
 				'Move events around, reassign to another parent, or extend the time—all with a quick drag. No form-filling needed.',
@@ -83,7 +83,7 @@
 						The calendar your family deserves
 					</div>
 					<h1 class="mb-6 text-4xl font-bold leading-tight text-slate-900 md:text-5xl lg:text-6xl">
-						Where <span class="text-[#c45e38]">family</span> schedules come together
+						Where <span class="text-[#9e4629]">family</span> schedules come together
 					</h1>
 					<p class="mx-auto mb-8 max-w-xl text-lg text-slate-600 md:text-xl lg:mx-0">
 						Soccer practice, parent-teacher conferences, date night—keep every family member's schedule
@@ -92,7 +92,7 @@
 					<div class="flex flex-col items-center justify-center gap-4 sm:flex-row lg:justify-start">
 						<a
 							href="/signup"
-							class="w-full rounded-full bg-[#c45e38] px-8 py-4 text-center text-lg font-semibold text-white shadow-lg shadow-[#c45e38]/30 transition-all hover:bg-[#a14d32] hover:shadow-xl sm:w-auto"
+							class="w-full rounded-full bg-[#9e4629] px-8 py-4 text-center text-lg font-semibold text-white shadow-lg shadow-[#9e4629]/30 transition-all hover:bg-[#7f3820] hover:shadow-xl sm:w-auto"
 						>
 							Start Free Today
 						</a>
@@ -105,7 +105,7 @@
 					</div>
 					<div class="mt-8 flex items-center justify-center gap-4 lg:justify-start">
 						<div class="flex -space-x-2">
-							{#each [{ l: 'S', bg: 'bg-[#FED5CF]', ink: 'text-[#c45e38]' }, { l: 'M', bg: 'bg-[#BEDAE3]', ink: 'text-[#366d7e]' }, { l: 'J', bg: 'bg-[#F1B598]', ink: 'text-[#84412e]' }, { l: 'T', bg: 'bg-[#C4E9DA]', ink: 'text-[#2d5866]' }] as avatar (avatar.l)}
+							{#each [{ l: 'S', bg: 'bg-[#FED5CF]', ink: 'text-[#9e4629]' }, { l: 'M', bg: 'bg-[#BEDAE3]', ink: 'text-[#366d7e]' }, { l: 'J', bg: 'bg-[#F1B598]', ink: 'text-[#84412e]' }, { l: 'T', bg: 'bg-[#C4E9DA]', ink: 'text-[#2d5866]' }] as avatar (avatar.l)}
 								<div
 									class="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white {avatar.bg} {avatar.ink} text-xs font-bold"
 								>
@@ -130,7 +130,7 @@
 							<div class="flex items-center gap-3">
 								<div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FED5CF]">
 									<svg
-										class="h-5 w-5 text-[#c45e38]"
+										class="h-5 w-5 text-[#9e4629]"
 										fill="none"
 										viewBox="0 0 24 24"
 										stroke="currentColor"
@@ -178,7 +178,7 @@
 			<div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 sm:gap-x-8">
 				{#each trust as item, index (item.label)}
 					{#if index > 0}<div class="h-1 w-1 rounded-full bg-slate-300"></div>{/if}
-					<div class="flex items-center gap-2 text-slate-400">
+					<div class="flex items-center gap-2 text-slate-500">
 						<svg
 							class="h-5 w-5"
 							fill="none"
@@ -245,7 +245,7 @@
 			<div class="grid gap-16 lg:grid-cols-2 lg:items-center">
 				<div>
 					<div
-						class="inline-flex items-center gap-2 rounded-full bg-[#FED5CF] px-4 py-1.5 text-sm font-medium text-[#c45e38]"
+						class="inline-flex items-center gap-2 rounded-full bg-[#FED5CF] px-4 py-1.5 text-sm font-medium text-[#9e4629]"
 					>
 						<svg
 							class="h-4 w-4"
@@ -266,12 +266,12 @@
 						{#each steps as step (step.n)}
 							<div class="flex gap-4">
 								<div
-									class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-[#FED5CF] text-lg font-bold text-[#c45e38]"
+									class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-[#FED5CF] text-lg font-bold text-[#9e4629]"
 								>
 									{step.n}
 								</div>
 								<div>
-									<h4 class="font-semibold text-slate-900">{step.title}</h4>
+									<h3 class="font-semibold text-slate-900">{step.title}</h3>
 									<p class="text-slate-600">{step.blurb}</p>
 								</div>
 							</div>
@@ -360,7 +360,7 @@
 			</p>
 			<a
 				href="/signup"
-				class="inline-block rounded-full bg-[#c45e38] px-10 py-4 text-lg font-bold text-white shadow-lg shadow-[#c45e38]/30 transition-all hover:scale-105 hover:bg-[#a14d32] hover:shadow-xl"
+				class="inline-block rounded-full bg-[#9e4629] px-10 py-4 text-lg font-bold text-white shadow-lg shadow-[#9e4629]/30 transition-all hover:scale-105 hover:bg-[#7f3820] hover:shadow-xl"
 			>
 				Start Free for Your Family
 			</a>
