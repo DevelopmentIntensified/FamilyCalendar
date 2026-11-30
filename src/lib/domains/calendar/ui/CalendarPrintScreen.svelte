@@ -156,7 +156,7 @@
 			{/each}
 		</div>
 
-		<p class="mt-2 text-center text-[10px] text-slate-300">familyplanz.com</p>
+		<p class="mt-2 text-center text-[10px] text-slate-500">familyplanz.com</p>
 	</div>
 </div>
 
