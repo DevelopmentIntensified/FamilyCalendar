@@ -31,7 +31,7 @@
 	<div class="relative">
 		<span
 			class="inline-block rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide"
-			style="background-color: {color}22; color: {color}"
+			style="background-color: {color}22; color: color-mix(in srgb, {color} 55%, #000)"
 		>
 			Family
 		</span>

@@ -37,7 +37,7 @@
 		</div>
 		<div>
 			<div class="font-semibold text-slate-900">{name}</div>
-			<div class="text-sm text-slate-500">{detail}</div>
+			<div class="text-sm text-slate-600">{detail}</div>
 		</div>
 	</div>
 </div>

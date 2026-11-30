@@ -26,7 +26,7 @@
 			class="min-h-[44px] flex-1 rounded-lg px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 {value ===
 			option.value
 				? 'bg-white text-slate-900 shadow-sm'
-				: 'text-slate-500 hover:text-slate-700'}"
+				: 'text-slate-600 hover:text-slate-800'}"
 		>
 			{option.label}
 		</button>

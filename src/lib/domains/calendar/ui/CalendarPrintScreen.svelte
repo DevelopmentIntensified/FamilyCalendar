@@ -107,7 +107,7 @@
 		>
 			{#each labels as label}
 				<div
-					class="bg-slate-100 py-1.5 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500 print:bg-slate-200"
+					class="bg-slate-100 py-1.5 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600 print:bg-slate-200"
 				>
 					{label}
 				</div>
