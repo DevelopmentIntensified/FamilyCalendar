@@ -64,7 +64,13 @@ export function calendarRangeRowOf(wire: CalendarDisplayEventWire): CalendarPage
 					goingNames: [...wire.attendance.goingNames]
 				}
 			: null,
-		recurrenceFrequency: wire.recurrenceFrequency
+		recurrenceFrequency: wire.recurrenceFrequency,
+		recurrenceInterval: wire.recurrenceInterval ?? null,
+		recurrenceByDay: wire.recurrenceByDay ? [...wire.recurrenceByDay] : null,
+		recurrenceCount: wire.recurrenceCount ?? null,
+		recurrenceUntil: wire.recurrenceUntil ?? null,
+		reminderMinutes: wire.reminderMinutes ?? null,
+		seriesStart: wire.seriesStart ?? null
 	};
 }
 

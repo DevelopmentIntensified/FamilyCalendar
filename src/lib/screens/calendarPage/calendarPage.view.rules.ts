@@ -14,6 +14,8 @@
  * Doc: ./README.md#entry-url-and-the-opening-view
  */
 import type { DateTime } from 'luxon';
+import type { CalendarEventView } from '$lib/domains/calendar/index';
+import type { CalendarPageEventRow } from './calendarPage.contract';
 
 /** The four views the toolbar and the URL share, in the toolbar's order. */
 export const CALENDAR_VIEWS = ['month', 'week', 'list', 'day'] as const;
@@ -129,4 +131,58 @@ export function isCalendarCurrentPeriod(view: CalendarView, date: DateTime, now:
 export function canSwipeNavigate(view: CalendarView, dx: number, dy: number): boolean {
 	if (view !== 'month') return false;
 	return Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5;
+}
+
+/** An hour-grid gutter label, 12-hour in every grid (`0` → `12 AM`, `15` → `3 PM`). */
+export function calendarHourLabel(hour: number): string {
+	const suffix = hour < 12 ? 'AM' : 'PM';
+	const twelve = hour % 12 === 0 ? 12 : hour % 12;
+	return `${twelve} ${suffix}`;
+}
+
+/**
+ * The date pill's label: Day view names the one day it draws, every other
+ * view the month it pages through.
+ */
+export function calendarPeriodLabel(view: CalendarView, date: DateTime): string {
+	return view === 'day' ? date.toFormat('EEEE, MMMM d') : date.toFormat('MMMM yyyy');
+}
+
+/**
+ * The hour an hour grid opens scrolled to: today an hour before now (never
+ * above midnight), any other day 7 AM, a working day's first useful hour.
+ */
+export function calendarGridScrollHour(isToday: boolean, nowHour: number): number {
+	return isToday ? Math.max(0, nowHour - 1) : 7;
+}
+
+/**
+ * The event sheet's view of a grid row. Every series column rides along: the
+ * edit form re-sends the whole rule, so a column dropped here is a column the
+ * save wipes (QA: `recurrenceByDay` came back null after any edit).
+ */
+export function calendarEditView(row: CalendarPageEventRow): CalendarEventView {
+	return {
+		id: row.id,
+		masterId: row.masterId,
+		occurrenceDate: row.occurrenceDate,
+		seriesStart: row.seriesStart ?? null,
+		title: row.title ?? '',
+		start: row.start ?? row.date,
+		end: row.end,
+		date: row.date,
+		description: row.description,
+		location: row.location,
+		allDay: row.allDay,
+		calendarId: row.calendarId,
+		ownerId: row.ownerId,
+		creatorName: row.creatorName,
+		recurrenceFrequency: row.recurrenceFrequency,
+		recurrenceInterval: row.recurrenceInterval ?? null,
+		recurrenceByDay: row.recurrenceByDay ?? null,
+		recurrenceCount: row.recurrenceCount ?? null,
+		recurrenceUntil: row.recurrenceUntil ?? null,
+		reminderMinutes: row.reminderMinutes ?? null,
+		rsvpStatus: row.rsvpStatus
+	};
 }

@@ -125,6 +125,33 @@ describe('calendarSeriesFacts (EventRecurrenceCard.svelte:37-67)', () => {
 			calendarSeriesFacts({ ...event, start: '2026-04-07T10:00:00.000Z' }, now)?.since
 		).toMatch(/^Starts Apr 7, 2026$/);
 	});
+	it('dates a future series from its master start, not the occurrence opened (QA)', () => {
+		// Opened from the Dec 8 occurrence of a series that starts Dec 1.
+		const before = DateTime.fromISO('2026-11-30T12:00:00');
+		const opened: CalendarEventView = {
+			...event,
+			id: 'master~2026-12-08T10:00:00.000Z',
+			occurrenceDate: '2026-12-08T10:00:00.000Z',
+			start: '2026-12-08T10:00:00.000Z',
+			end: '2026-12-08T11:00:00.000Z',
+			seriesStart: '2026-12-01T10:00:00.000Z'
+		};
+		expect(calendarSeriesFacts(opened, before)?.since).toBe('Starts Dec 1, 2026');
+	});
+	it('counts occurrences since the master start, not the occurrence opened (QA)', () => {
+		const opened: CalendarEventView = {
+			...event,
+			id: 'master~2026-03-10T10:00:00.000Z',
+			occurrenceDate: '2026-03-10T10:00:00.000Z',
+			start: '2026-03-10T10:00:00.000Z',
+			seriesStart: '2026-02-03T10:00:00.000Z'
+		};
+		expect(calendarSeriesFacts(opened, now)).toEqual({
+			rule: 'Every week on Tuesdays',
+			since: '7 occurrences since Feb 2026',
+			count: 7
+		});
+	});
 	it('is null when the event does not repeat or the frequency is unknown', () => {
 		expect(calendarSeriesFacts({ ...event, recurrenceFrequency: null }, now)).toBeNull();
 		expect(calendarSeriesFacts({ ...event, recurrenceFrequency: 'fortnightly' }, now)).toBeNull();

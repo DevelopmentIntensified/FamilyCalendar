@@ -1,6 +1,7 @@
 <!--
-	Day view (legacy `DayView` + `DayHeader`): Back returns to the previous
-	view, the header names the date and marks Today, a day with nothing draws
+	Day view (legacy `DayView` + `DayHeader`): the header names the date and
+	marks Today (the toolbar's view toggle and date pill are the only way
+	around — no second Back/prev/next set here), a day with nothing draws
 	the legacy copy plus Add event, the all-day band names the kind, and the
 	hour grid does the rest.
 -->
@@ -24,16 +25,6 @@
 
 <div class="min-w-0 overflow-x-hidden">
 	<div class="mb-4 flex items-center gap-3 border-b border-slate-200 pb-3">
-		<button
-			type="button"
-			onclick={() => state.backFromDay()}
-			class="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50"
-			aria-label="Back"
-		>
-			<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-			</svg>
-		</button>
 		<h2 class="text-xl font-semibold text-slate-900 sm:text-2xl">
 			{state.date.toFormat('EEEE, MMMM d')}
 			{#if isToday}

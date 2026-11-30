@@ -219,7 +219,7 @@ export class CalendarEventModalState {
 				this.actionError = calendarActionErrorCopy('duplicate', result.error, result.status);
 				return false;
 			}
-			this.toasts.success('Event duplicated.');
+			this.toasts.success(`Duplicated "${this.event.title}".`);
 			return true;
 		} catch {
 			this.actionError = 'Network error. Check your connection and try again.';

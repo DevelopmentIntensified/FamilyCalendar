@@ -69,7 +69,7 @@
 					class="w-16 shrink-0 truncate text-right text-xs font-semibold tabular-nums text-slate-700 lg:w-32"
 				>
 					{timeLabel(event.start)}{#if event.end}<span class="hidden text-slate-400 lg:inline"
-							> – {timeLabel(event.end)}</span
+							>{` – ${timeLabel(event.end)}`}</span
 						>{/if}
 				</span>
 			{/if}

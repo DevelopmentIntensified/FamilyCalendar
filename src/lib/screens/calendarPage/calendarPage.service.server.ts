@@ -125,7 +125,13 @@ function eventRowOf(row: CalendarRangedEvent): CalendarPageEventRow {
 					goingNames: [...row.attendance.goingNames]
 				}
 			: null,
-		recurrenceFrequency: row.recurrenceFrequency ?? null
+		recurrenceFrequency: row.recurrenceFrequency ?? null,
+		recurrenceInterval: row.recurrenceInterval ?? null,
+		recurrenceByDay: row.recurrenceByDay ? [...row.recurrenceByDay] : null,
+		recurrenceCount: row.recurrenceCount ?? null,
+		recurrenceUntil: row.recurrenceUntil ?? null,
+		reminderMinutes: row.reminderMinutes ?? null,
+		seriesStart: row.seriesStart ?? null
 	};
 }
 

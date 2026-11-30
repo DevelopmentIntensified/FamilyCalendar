@@ -3,6 +3,12 @@
 	seven columns behind one hour gutter, the day buttons open Day View, the band
 	shows all-day chips glyph-only (the band header already reads "All day") plus
 	that day's due Tasks.
+
+	Both rows are flex rows with the hour grid's own gutter (`w-14 sm:w-16`),
+	never `grid-cols-8` (that made the gutter 1/8 of the width and slid every
+	column off the hour grid's). `px-px` stands in for the hour grid's 1px box
+	border, and the stable scrollbar gutter for the week box's scrollbar, so
+	the seven columns line up with the timed grid underneath.
 -->
 <script lang="ts">
 	import type { DateTime } from 'luxon';
@@ -17,11 +23,12 @@
 
 	let { state, weekDays }: Props = $props();
 
-	const gutter = 'w-14 shrink-0 border-r border-slate-200';
+	const gutter = 'w-14 shrink-0 border-r border-slate-200 sm:w-16';
+	const row = 'flex overflow-y-hidden px-px [scrollbar-gutter:stable]';
 </script>
 
-<div class="sticky top-0 z-10 grid grid-cols-8 border-b border-slate-200 bg-slate-50">
-	<div class={gutter}></div>
+<div class="sticky top-0 z-10 {row} border-b border-slate-200 bg-slate-50">
+	<div class={gutter} data-testid="hour-gutter"></div>
 	{#each weekDays as day (day.toISODate() ?? day.toMillis())}
 		<div class="min-w-0 flex-1 border-r border-slate-100 last:border-r-0">
 			<button
@@ -49,9 +56,10 @@
 	{/each}
 </div>
 
-<div class="grid grid-cols-8 border-b border-slate-200 bg-slate-50/50">
+<div class="{row} border-b border-slate-200 bg-slate-50/50">
 	<div
-		class="flex w-14 shrink-0 items-center justify-end border-r border-slate-200 px-1 py-1 pr-2 text-xs text-slate-500"
+		data-testid="hour-gutter"
+		class="{gutter} flex items-center justify-end px-1 py-1 pr-2 text-xs text-slate-500"
 	>
 		All day
 	</div>

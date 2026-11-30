@@ -243,7 +243,7 @@
 									<polyline points="9 22 9 12 15 12 15 22"></polyline>
 								</svg>
 								<span class="text-gray-700"
-									>{data.isFamilyEvent ? 'Family Calendar' : 'My Calendar'}</span
+									>{data.isFamilyEvent ? 'Family Calendar' : 'Personal Calendar'}</span
 								>
 							</div>
 						{/if}

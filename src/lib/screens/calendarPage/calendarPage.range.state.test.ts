@@ -9,7 +9,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { memoryToasts } from '$lib/kernel/client/toasts.svelte';
 import type { CalendarPageEventRow } from './calendarPage.contract';
-import { CalendarRangeCache, type CalendarRangeSource } from './calendarPage.range.state.svelte';
+import {
+	CalendarRangeCache,
+	calendarRangeRowOf,
+	type CalendarRangeSource
+} from './calendarPage.range.state.svelte';
 
 function row(title: string, date = '2026-03-10'): CalendarPageEventRow {
 	return {
@@ -136,5 +140,42 @@ describe('calendarRangeCache', () => {
 		deferred.resolve([]);
 		await pending;
 		expect(ranges.isBusy('2026-04')).toBe(false);
+	});
+});
+
+describe('calendarRangeRowOf', () => {
+	it('keeps the series columns and the series start a fetched occurrence carries', () => {
+		const result = calendarRangeRowOf({
+			id: 'evtswim000001~2026-12-16T22:00:00.000Z',
+			calendarId: 'personal',
+			ownerId: 'me',
+			title: 'Swim class',
+			start: '2026-12-16T22:00:00.000Z',
+			end: '2026-12-16T23:00:00.000Z',
+			description: null,
+			location: null,
+			allDay: false,
+			recurrenceFrequency: 'weekly',
+			recurrenceInterval: 1,
+			recurrenceByDay: ['WE'],
+			recurrenceCount: null,
+			recurrenceUntil: '2027-03-01',
+			reminderMinutes: 15,
+			mirrorOf: null,
+			created_at: '2026-11-01T00:00:00.000Z',
+			masterId: 'evtswim000001',
+			occurrenceDate: '2026-12-16T22:00:00.000Z',
+			seriesStart: '2026-12-02T22:00:00.000Z',
+			date: '2026-12-16T22:00:00.000Z'
+		});
+		expect(result).toMatchObject({
+			recurrenceFrequency: 'weekly',
+			recurrenceInterval: 1,
+			recurrenceByDay: ['WE'],
+			recurrenceCount: null,
+			recurrenceUntil: '2027-03-01',
+			reminderMinutes: 15,
+			seriesStart: '2026-12-02T22:00:00.000Z'
+		});
 	});
 });

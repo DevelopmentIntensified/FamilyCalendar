@@ -7,6 +7,9 @@
 
 	The samples wear a real calendar colour, so "colour = which calendar" has
 	something true to point at.
+
+	Below md the floating + button sits over the strip's bottom-right corner,
+	so the strip pads right and bottom by the button's footprint (QA).
 -->
 <script lang="ts">
 	import { chipSurfaceStyle, type ChipKind } from '$lib/domains/calendar/index';
@@ -61,7 +64,7 @@
 <section
 	data-testid="calendar-key"
 	aria-label="Key"
-	class="border-t border-slate-200 bg-slate-50/70 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+	class="border-t border-slate-200 bg-slate-50/70 py-3 pb-24 pl-4 pr-24 md:pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pr-4"
 >
 	<button
 		type="button"

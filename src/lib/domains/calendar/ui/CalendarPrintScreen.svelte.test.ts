@@ -68,6 +68,13 @@ describe('CalendarPrintScreen', () => {
 		expect(screen.getByText('Family dinner')).toBeTruthy();
 	});
 
+	it('spaces the clock from the title and names the tab after the month and the app', () => {
+		render(CalendarPrintScreen, { data });
+		const item = screen.getByText('Swim class').closest('li');
+		expect(item?.textContent?.replace(/\s+/g, ' ').trim()).toBe('9a Swim class');
+		expect(document.title).toBe('Print January 2026 - Family Planz');
+	});
+
 	it('offers the way back to the current month only when this is not it', () => {
 		render(CalendarPrintScreen, { data });
 		expect(screen.getByText('Jump to now ↓').closest('a')?.getAttribute('href')).toBe(

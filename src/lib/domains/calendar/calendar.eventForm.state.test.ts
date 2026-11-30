@@ -240,3 +240,92 @@ describe('CalendarEventFormState (EventFormModel.svelte.ts)', () => {
 		expect(state.fields.selectedCalendarId).toBe('cal-2');
 	});
 });
+
+describe('a start-time change keeps the duration (QA: 15:00→14:30 kept the old end)', () => {
+	const timed = {
+		id: 'evt-1',
+		title: 'Piano',
+		start: '2026-03-10T15:00:00',
+		end: '2026-03-10T16:00:00',
+		calendarId: 'cal-1'
+	};
+
+	it.each([
+		{ name: 'earlier start pulls the end with it', start: '14:30', endTime: '15:30', endDate: '' },
+		{ name: 'later start pushes the end with it', start: '15:45', endTime: '16:45', endDate: '' },
+		{ name: 'a start near midnight carries the end to the next day', start: '23:30', endTime: '00:30', endDate: '2026-03-11' }
+	])('$name', ({ start, endTime, endDate }) => {
+		const { api } = fakeApi();
+		const state = createState(api, { event: timed });
+		state.patch({ startTime: start }, 'startTime');
+		expect(state.fields.endTime).toBe(endTime);
+		expect(state.fields.endDate).toBe(endDate);
+		expect(state.fields.multiDay).toBe(endDate !== '');
+	});
+
+	it('leaves an end the user set explicitly alone', () => {
+		const { api } = fakeApi();
+		const state = createState(api, { event: timed });
+		state.patch({ endTime: '17:00' }, 'endTime');
+		state.patch({ startTime: '14:30' }, 'startTime');
+		expect(state.fields.endTime).toBe('17:00');
+	});
+
+	it('shifts nothing when there is no end yet', () => {
+		const { api } = fakeApi();
+		const state = createState(api);
+		state.patch({ date: '2026-03-10' }, 'date');
+		state.patch({ startTime: '09:00' }, 'startTime');
+		expect(state.fields.endTime).toBe('');
+	});
+
+	it('keeps the end when the start is cleared', () => {
+		const { api } = fakeApi();
+		const state = createState(api, { event: timed });
+		state.patch({ startTime: '' }, 'startTime');
+		expect(state.fields.endTime).toBe('16:00');
+	});
+
+	it('saves the shifted end', async () => {
+		const { api, calls } = fakeApi();
+		const state = createState(api, { event: timed });
+		state.patch({ startTime: '14:30' }, 'startTime');
+		await state.save();
+		const body = calls.update[0].body as CalendarEventBody;
+		expect(new Date(body.end ?? '').getTime() - new Date(body.start).getTime()).toBe(3_600_000);
+	});
+});
+
+describe('an edit keeps the series rule (QA: recurrenceByDay came back null)', () => {
+	it('re-sends the weekday list, interval and count of a weekly series', async () => {
+		const { api, calls } = fakeApi();
+		const state = createState(api, {
+			event: {
+				id: 'evtswim000001~2026-12-16T22:00:00.000Z',
+				masterId: 'evtswim000001',
+				occurrenceDate: '2026-12-16T22:00:00.000Z',
+				title: 'Swim class',
+				start: '2026-12-16T22:00:00.000Z',
+				end: '2026-12-16T23:00:00.000Z',
+				calendarId: 'cal-1',
+				recurrenceFrequency: 'weekly',
+				recurrenceInterval: 1,
+				recurrenceByDay: ['WE'],
+				recurrenceCount: 12
+			}
+		});
+		state.patch({ title: 'Swim lessons' }, 'title');
+		await state.save('all');
+		expect(calls.update[0]).toMatchObject({
+			id: 'evtswim000001',
+			body: {
+				title: 'Swim lessons',
+				scope: 'all',
+				occurrenceDate: '2026-12-16T22:00:00.000Z',
+				recurrenceFrequency: 'weekly',
+				recurrenceByDay: ['WE'],
+				recurrenceCount: 12
+			}
+		});
+	});
+});

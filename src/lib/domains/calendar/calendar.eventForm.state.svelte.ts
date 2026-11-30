@@ -24,6 +24,7 @@ import {
 	calendarEmptyForm,
 	calendarEndBeforeStart,
 	calendarEndDateBeforeStart,
+	calendarEndFollowingStart,
 	calendarEventBody,
 	calendarFormFromEvent,
 	calendarShiftEventDates,
@@ -192,9 +193,14 @@ export class CalendarEventFormState {
 
 	/** Merge one field change and remember the user touched it. */
 	patch(patch: Partial<CalendarEventFormFields>, touchedField?: string): void {
+		// A start-time edit carries an untouched end along (the duration holds).
+		const carried =
+			touchedField === 'startTime' && patch.startTime !== undefined && !this.draft.touched.endTime
+				? calendarEndFollowingStart(this.draft.fields, patch.startTime)
+				: {};
 		this.draft = {
 			...this.draft,
-			fields: { ...this.draft.fields, ...patch },
+			fields: { ...this.draft.fields, ...carried, ...patch },
 			touched: touchedField
 				? { ...this.draft.touched, [touchedField]: true }
 				: this.draft.touched

@@ -9,8 +9,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import { DateTime } from 'luxon';
+import { calendarEventBody, calendarFormFromEvent } from '$lib/domains/calendar/calendar.eventForm.rules';
+import type { CalendarPageEventRow } from './calendarPage.contract';
 import {
 	CALENDAR_VIEWS,
+	calendarEditView,
+	calendarGridScrollHour,
+	calendarHourLabel,
+	calendarPeriodLabel,
 	canSwipeNavigate,
 	isCalendarCurrentPeriod,
 	isCalendarView,
@@ -208,5 +214,104 @@ describe('canSwipeNavigate (#048)', () => {
 			expect(canSwipeNavigate(view, -200, 0)).toBe(false);
 			expect(canSwipeNavigate(view, 200, 0)).toBe(false);
 		}
+	});
+});
+
+describe('calendarHourLabel (12-hour, every grid)', () => {
+	it.each([
+		[0, '12 AM'],
+		[1, '1 AM'],
+		[7, '7 AM'],
+		[11, '11 AM'],
+		[12, '12 PM'],
+		[13, '1 PM'],
+		[15, '3 PM'],
+		[23, '11 PM']
+	])('hour %i reads %s', (hour, label) => {
+		expect(calendarHourLabel(hour)).toBe(label);
+	});
+});
+
+describe('calendarPeriodLabel (the date pill)', () => {
+	const date = DateTime.fromISO('2026-11-30T00:00:00', { zone: 'UTC' });
+	it('names the day in Day view, not the month', () => {
+		expect(calendarPeriodLabel('day', date)).toBe('Monday, November 30');
+	});
+	it.each(['month', 'week', 'list'] as const)('names the month in %s view', (view) => {
+		expect(calendarPeriodLabel(view, date)).toBe('November 2026');
+	});
+});
+
+describe('calendarGridScrollHour (where an hour grid opens)', () => {
+	it('opens another day at 7 AM', () => {
+		expect(calendarGridScrollHour(false, 15)).toBe(7);
+		expect(calendarGridScrollHour(false, 0)).toBe(7);
+	});
+	it('opens today an hour before now', () => {
+		expect(calendarGridScrollHour(true, 15)).toBe(14);
+		expect(calendarGridScrollHour(true, 8)).toBe(7);
+	});
+	it('never scrolls above midnight', () => {
+		expect(calendarGridScrollHour(true, 0)).toBe(0);
+	});
+});
+
+describe('calendarEditView (QA: an edit must not wipe the series rule)', () => {
+	const occurrence: CalendarPageEventRow = {
+		id: 'evtswim000001~2026-12-16T22:00:00.000Z',
+		masterId: 'evtswim000001',
+		occurrenceDate: '2026-12-16T22:00:00.000Z',
+		title: 'Swim class',
+		description: null,
+		location: 'Y pool',
+		date: '2026-12-16T22:00:00.000Z',
+		start: '2026-12-16T22:00:00.000Z',
+		end: '2026-12-16T23:00:00.000Z',
+		allDay: false,
+		calendarId: 'personal',
+		ownerId: 'me',
+		creatorName: null,
+		rsvpStatus: null,
+		attendance: null,
+		recurrenceFrequency: 'weekly',
+		recurrenceInterval: 2,
+		recurrenceByDay: ['WE'],
+		recurrenceCount: 10,
+		recurrenceUntil: null,
+		reminderMinutes: 30,
+		seriesStart: '2026-12-02T22:00:00.000Z'
+	};
+
+	it('carries every series column and the series start into the sheet', () => {
+		expect(calendarEditView(occurrence)).toMatchObject({
+			id: 'evtswim000001~2026-12-16T22:00:00.000Z',
+			masterId: 'evtswim000001',
+			occurrenceDate: '2026-12-16T22:00:00.000Z',
+			recurrenceFrequency: 'weekly',
+			recurrenceInterval: 2,
+			recurrenceByDay: ['WE'],
+			recurrenceCount: 10,
+			recurrenceUntil: null,
+			reminderMinutes: 30,
+			seriesStart: '2026-12-02T22:00:00.000Z'
+		});
+	});
+
+	it('round-trips row → sheet → form → PUT body without losing the weekday rule', () => {
+		const { fields } = calendarFormFromEvent(calendarEditView(occurrence), [
+			{ id: 'personal', name: 'Personal Calendar' }
+		]);
+		const body = calendarEventBody(fields, {
+			isEdit: true,
+			invitesLoaded: false,
+			isMember: () => false
+		});
+		expect(body).toMatchObject({
+			recurrenceFrequency: 'weekly',
+			recurrenceInterval: 2,
+			recurrenceByDay: ['WE'],
+			recurrenceCount: 10,
+			reminderMinutes: 30
+		});
 	});
 });

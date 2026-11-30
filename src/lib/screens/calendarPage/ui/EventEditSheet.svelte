@@ -18,6 +18,8 @@
 
 	interface Props {
 		event: CalendarEventView;
+		/** `?edit=` opens the form, not the detail view. */
+		startInEdit?: boolean;
 		api: CalendarApi;
 		toasts: Toasts;
 		calendars: readonly { id: string; name: string; color?: string | null }[];
@@ -31,6 +33,7 @@
 
 	let {
 		event,
+		startInEdit = false,
 		api,
 		toasts,
 		calendars,
@@ -46,6 +49,7 @@
 <CalendarEventModal
 	open={true}
 	{event}
+	{startInEdit}
 	{api}
 	{toasts}
 	{calendars}

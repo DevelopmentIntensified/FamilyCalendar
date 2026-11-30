@@ -9,8 +9,11 @@
 	day and week views legacy carried twice. The grid never reads a clock: `now`
 	is the state's ticker value.
 
-	Autoscroll follows the legacy rule: today opens near the current hour, any
-	other day at 07:00 (a working day's first useful hour).
+	Autoscroll (`calendarGridScrollHour`): today opens an hour before now, any
+	other day at 7 AM. Day view scrolls the window; Week view scrolls its own
+	60vh box, so both open on the useful part of the day, not at 12 AM. Hour
+	labels are 12-hour in both variants (`calendarHourLabel`), and the now-line
+	is drawn inside today's column only.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
@@ -19,6 +22,7 @@
 	import { formatRangeLabel, normalizeRange } from '$lib/domains/calendar/index';
 	import { layoutCalendarDaySlots, nowLinePercent } from '../calendarPage.lanes.rules';
 	import { RangeSelectMachine, type CalendarRangeFlags } from '../calendarPage.select.rules';
+	import { calendarGridScrollHour, calendarHourLabel } from '../calendarPage.view.rules';
 	import CalendarChip from './CalendarChip.svelte';
 
 	interface Props {
@@ -40,6 +44,7 @@
 	let range = $state(machine.rangeSel);
 	let dragging = $state<CalendarPageDisplayRow | null>(null);
 	let body = $state<HTMLElement | null>(null);
+	let scroller = $state<HTMLElement | null>(null);
 
 	function sync() {
 		selecting = machine.selecting;
@@ -158,13 +163,23 @@
 	}
 
 	onMount(() => {
-		if (variant !== 'day' || !body) return;
-		const anchor = isToday(days[0] ?? page.date)
-			? Math.max(0, DateTime.fromJSDate(page.now, { zone: page.zone }).hour - 1)
-			: 7;
-		const top =
-			body.getBoundingClientRect().top + window.scrollY + anchor * pxPerHour;
-		window.scrollTo({ top: Math.max(0, top - 72), behavior: 'auto' });
+		if (!body) return;
+		const anchor = calendarGridScrollHour(
+			days.some(isToday),
+			DateTime.fromJSDate(page.now, { zone: page.zone }).hour
+		);
+		if (variant === 'week') {
+			// The week scrolls inside its own box; a few px of head-room keeps
+			// the anchor hour's label from sitting under the box's top edge.
+			if (scroller) scroller.scrollTop = Math.max(0, anchor * pxPerHour - 8);
+			return;
+		}
+		const top = body.getBoundingClientRect().top + window.scrollY + anchor * pxPerHour;
+		try {
+			window.scrollTo({ top: Math.max(0, top - 72), behavior: 'auto' });
+		} catch {
+			/* no layout (tests): nothing to scroll */
+		}
 	});
 </script>
 
@@ -172,30 +187,21 @@
 	<p role="alert" class="mb-2 text-xs font-medium text-red-600">{page.moveError}</p>
 {/if}
 
-<div class={variant === 'week' ? 'max-h-[60vh] overflow-y-auto' : ''}>
+<div class={variant === 'week' ? 'max-h-[60vh] overflow-y-auto' : ''} bind:this={scroller}>
 	<div
 		class="relative flex w-full min-w-0 overflow-x-hidden rounded-xl border border-slate-200"
 		bind:this={body}
 	>
 		<!-- Hour labels -->
-		<div class="w-14 shrink-0 select-none sm:w-16" aria-hidden="true">
+		<div class="w-14 shrink-0 select-none sm:w-16" data-testid="hour-gutter" aria-hidden="true">
 			{#each Array.from({ length: 24 }, (_, hour) => hour) as hour (hour)}
 				<div
 					class="pr-2 text-right text-[10px] font-medium text-slate-400"
 					style="height: {pxPerHour}px"
 				>
-					<span class="inline-block -translate-y-1.5">
-						{#if variant === 'week'}
-							{hour === 0
-								? '12 AM'
-								: hour < 12
-									? `${hour} AM`
-									: hour === 12
-										? '12 PM'
-										: `${hour - 12} PM`}
-						{:else}
-							{String(hour).padStart(2, '0')}
-						{/if}
+					<!-- 12 AM sits on the grid's top edge: no lift, or the box clips it. -->
+					<span class="inline-block {hour === 0 ? '' : '-translate-y-1.5'}">
+						{calendarHourLabel(hour)}
 					</span>
 				</div>
 			{/each}
@@ -218,17 +224,6 @@
 				></div>
 			{/each}
 
-			{#if days.some(isToday)}
-				<div
-					class="pointer-events-none absolute inset-x-0 z-20 flex items-center"
-					style="top: {nowPct}%"
-					aria-hidden="true"
-				>
-					<span class="-ml-1 h-2 w-2 rounded-full bg-red-500"></span>
-					<span class="h-px flex-1 bg-red-400"></span>
-				</div>
-			{/if}
-
 			{#each days as day (day.toISODate() ?? day.toMillis())}
 				{@const rows = rowsOf(day).filter((row) => !row.allDay)}
 				{@const laidOut = layoutCalendarDaySlots(rows, page.zone)}
@@ -245,6 +240,17 @@
 					use:touchAction={day}
 					style:touch-action={page.addMode ? 'none' : undefined}
 				>
+					{#if isToday(day)}
+						<div
+							class="pointer-events-none absolute inset-x-0 z-20 flex items-center"
+							style="top: {nowPct}%"
+							data-testid="now-line"
+							aria-hidden="true"
+						>
+							<span class="-ml-1 h-2 w-2 rounded-full bg-red-500"></span>
+							<span class="h-px flex-1 bg-red-400"></span>
+						</div>
+					{/if}
 					{#if selecting && selecting.day.hasSame(day, 'day')}
 						{@const [selStart, selEnd] = normalizeRange(selecting.anchorMin, selecting.curMin)}
 						<div

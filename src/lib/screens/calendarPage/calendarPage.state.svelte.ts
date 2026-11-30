@@ -132,6 +132,8 @@ export class CalendarPageState {
 	createStart = $state<DateTime | null>(null);
 	editRowId = $state<string | null>(null);
 	editNotFound = $state(false);
+	/** `?edit=` asks for the edit form; a chip tap opens the detail view. */
+	editStartsInForm = $state(false);
 	daySheetDate = $state<DateTime | null>(null);
 	dayListDate = $state<DateTime | null>(null);
 	/** The task whose detail sheet is open (tasks' component, this screen opens it). */
@@ -450,7 +452,7 @@ export class CalendarPageState {
 		}
 		if (seeds.edit) {
 			const found = resolveCalendarEditLink(seeds.edit, this.rows);
-			if (found) this.openEdit(found.id);
+			if (found) this.openEdit(found.id, { form: true });
 			else this.editNotFound = true;
 		}
 		if (seeds.create || seeds.edit) this.onstripquery?.();
@@ -616,13 +618,15 @@ export class CalendarPageState {
 		this.shareNote = '';
 	}
 
-	openEdit(id: string): void {
+	openEdit(id: string, options: { form?: boolean } = {}): void {
 		this.editRowId = id;
 		this.editNotFound = false;
+		this.editStartsInForm = options.form === true;
 	}
 
 	closeEdit(): void {
 		this.editRowId = null;
+		this.editStartsInForm = false;
 	}
 
 	/** Add mode and Selection mode are mutually exclusive (#047). */

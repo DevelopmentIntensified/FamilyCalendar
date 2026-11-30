@@ -36,6 +36,7 @@
 		type CalendarSaveOutcome
 	} from '../calendar.eventForm.state.svelte';
 	import { CalendarEventModalState } from '../calendar.eventModal.state.svelte';
+	import CalendarEventActionBar from './CalendarEventActionBar.svelte';
 	import CalendarEventAttendeeGroups from './CalendarEventAttendeeGroups.svelte';
 	import CalendarEventDetail from './CalendarEventDetail.svelte';
 	import CalendarEventExportMenu from './CalendarEventExportMenu.svelte';
@@ -61,6 +62,8 @@
 		userRsvpStatus?: string;
 		parseEvent?: CalendarParseEvent | null;
 		autoParse?: boolean;
+		/** Open an existing event straight into its edit form (the `?edit=` link). */
+		startInEdit?: boolean;
 		/** The viewer's clock, passed in by the screen (R5). */
 		now: Date;
 		attachedTaskCount?: number;
@@ -87,6 +90,7 @@
 		userRsvpStatus = 'undecided',
 		parseEvent = null,
 		autoParse = true,
+		startInEdit = false,
 		now,
 		attachedTaskCount = 0,
 		onclose,
@@ -98,6 +102,8 @@
 	let showEditForm = $state(false);
 	let form = $state<CalendarEventFormState | null>(null);
 	let deleteScope = $state<'this' | 'all'>('this');
+	/** The form's delete ask, opened from the pinned footer's Delete. */
+	let deleteConfirmOpen = $state(false);
 	/** A create session (no event) starts in the form. */
 	let creating = $state(false);
 
@@ -168,10 +174,28 @@
 	}
 
 	$effect(() => {
-		if (open && modal && !showEditForm && !modal.attendeesLoaded) void modal.refreshAttendance();
+		if (open && modal && !startInEdit && !showEditForm && !modal.attendeesLoaded) {
+			void modal.refreshAttendance();
+		}
+	});
+
+	// `?edit=`: load the invites first (the form may only re-send what it
+	// loaded), then open the form. Once per mount.
+	let editSeeded = false;
+	$effect(() => {
+		if (!open || !startInEdit || !modal || editSeeded) return;
+		editSeeded = true;
+		void (async () => {
+			try {
+				if (!modal.attendeesLoaded) await modal.refreshAttendance();
+			} finally {
+				if (!showEditForm) beginEdit();
+			}
+		})();
 	});
 
 	function close() {
+		deleteConfirmOpen = false;
 		showEditForm = false;
 		creating = false;
 		form = null;
@@ -234,7 +258,15 @@
 			oncreateall={() => void createAll()}
 			{onreportphrase}
 			{checklist}
+			inlineActions={false}
+			bind:deleteConfirmOpen
 		/>
+	{:else if startInEdit && event}
+		<div class="space-y-3 px-4 py-4 sm:px-6" role="status" aria-label="Opening the edit form">
+			{#each Array.from({ length: 4 }, (_, index) => index) as index (index)}
+				<div class="h-10 w-full animate-pulse rounded-xl bg-slate-100"></div>
+			{/each}
+		</div>
 	{:else if event && modal}
 		<div class="flex items-center justify-end gap-2 border-b border-slate-100 px-4 py-1.5 sm:px-6">
 			{#if !event.isAd}
@@ -296,4 +328,22 @@
 			onedit={beginEdit}
 		/>
 	{/if}
+
+	<!-- The form's actions ride the sheet footer, outside the scrolling body, so
+	     Cancel/Save stay on screen however tall the form is (QA, 900px desktop). -->
+	{#snippet footer()}
+		{#if showEditForm && form}
+			<CalendarEventActionBar
+				isEdit={form.isEdit}
+				submitting={form.saving}
+				canSubmit={form.canSubmit}
+				submitBlockedReason={form.endBeforeStart || form.endDateBeforeStart
+					? 'End must be after start'
+					: undefined}
+				ondelete={() => (deleteConfirmOpen = true)}
+				onclose={close}
+				onclear={() => form?.reset()}
+			/>
+		{/if}
+	{/snippet}
 </Sheet>

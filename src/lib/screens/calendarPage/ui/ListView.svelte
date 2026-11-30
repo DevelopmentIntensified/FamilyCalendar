@@ -85,12 +85,8 @@
 				{#each bucket.rows as row (row.id)}
 					{@const calendar = state.calendarOf(row.calendarId)}
 					{@const time = clock(row)}
+					<!-- The chip carries the calendar colour itself: no second bar beside it (QA). -->
 					<div class="flex items-center gap-3">
-						<span
-							class="h-10 w-1 shrink-0 rounded-full"
-							style="background-color: {calendar?.color ?? (row.isAd ? '#f59e0b' : '#94a3b8')}"
-							aria-hidden="true"
-						></span>
 						<div class="min-w-0 flex-1">
 							<CalendarChip
 								{row}

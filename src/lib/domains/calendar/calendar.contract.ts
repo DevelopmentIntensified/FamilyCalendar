@@ -126,6 +126,8 @@ export const CalendarDisplayEventWire = z.object({
 	created_at: z.string(),
 	masterId: z.string(),
 	occurrenceDate: isoInstant(),
+	/** The series master's own start; an occurrence's `start` is its slot. */
+	seriesStart: isoInstant().optional(),
 	date: isoInstant(),
 	rsvpStatus: z.string().optional(),
 	attendance: CalendarAttendanceSummaryWire.optional(),

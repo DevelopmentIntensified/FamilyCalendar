@@ -88,6 +88,43 @@ export function shiftException(
 	};
 }
 
+/**
+ * A whole-series (`scope: 'all'`) edit sent from one occurrence carries that
+ * occurrence's start/end, not the series'. The master keeps its own anchor and
+ * takes only the delta: the start moves by (sent start − occurrence start), the
+ * end follows the sent duration (absent end: the master's, shifted; null:
+ * cleared). Null when a start cannot be read (the caller falls back).
+ */
+export function seriesTimesFromOccurrenceEdit(input: {
+	readonly masterStart: string | Date;
+	readonly masterEnd: string | Date | null;
+	readonly occurrenceStart: string | Date;
+	readonly sentStart: string;
+	readonly sentEnd: string | null | undefined;
+}): { start: string; end: string | null } | null {
+	const ms = (value: string | Date | null | undefined): number | null => {
+		const iso = toInstantString(value ?? null);
+		return iso ? new Date(iso).getTime() : null;
+	};
+	const masterStart = ms(input.masterStart);
+	const occurrenceStart = ms(input.occurrenceStart);
+	const sentStart = ms(input.sentStart);
+	if (masterStart === null || occurrenceStart === null || sentStart === null) return null;
+	const start = masterStart + (sentStart - occurrenceStart);
+	let end: number | null;
+	if (input.sentEnd === undefined) {
+		const masterEnd = ms(input.masterEnd);
+		end = masterEnd === null ? null : masterEnd + (start - masterStart);
+	} else {
+		const sentEnd = ms(input.sentEnd);
+		end = sentEnd === null ? null : start + (sentEnd - sentStart);
+	}
+	return {
+		start: new Date(start).toISOString(),
+		end: end === null ? null : new Date(end).toISOString()
+	};
+}
+
 /** The columns an expandable Event needs; every other column rides along. */
 export interface OccurrenceSource extends RecurringEventInput {
 	readonly title: string;
@@ -114,6 +151,8 @@ export interface OccurrenceFields {
 	readonly id: string;
 	readonly masterId: string;
 	readonly occurrenceDate: string;
+	/** The series master's own start (UTC ISO): where the Recurring Event began. */
+	readonly seriesStart: string;
 	readonly start: string;
 	readonly end: string | null;
 	readonly title: string;
@@ -180,6 +219,7 @@ export function expandEventOccurrences<T extends OccurrenceSource>(
 					id: buildOccurrenceId(row.id, occurrenceIso),
 					masterId: row.id,
 					occurrenceDate: occurrenceIso,
+					seriesStart: normalizeOccurrenceIso(row.start) ?? new Date(row.start).toISOString(),
 					start: effectiveStart.toISOString(),
 					end: effectiveEnd ? effectiveEnd.toISOString() : null,
 					title: exception?.title ?? row.title,

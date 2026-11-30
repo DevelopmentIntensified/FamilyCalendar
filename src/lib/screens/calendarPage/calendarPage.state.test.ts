@@ -379,6 +379,21 @@ describe('the deep links', () => {
 		expect(missing.editRow).toBe(null);
 		expect(missing.editNotFound).toBe(true);
 	});
+
+	it('opens ?edit= straight into the edit form; a chip tap opens the detail view (QA)', async () => {
+		const state = await stateOf(
+			{ events: [eventRow({ id: 'e1', masterId: 'series-1' }), eventRow({ id: 'e2' })] },
+			{ shell: { seeds: { date: null, view: null, edit: 'series-1', create: null } } }
+		);
+		expect(state.editRow?.id).toBe('e1');
+		expect(state.editStartsInForm).toBe(true);
+
+		state.closeEdit();
+		expect(state.editStartsInForm).toBe(false);
+		state.openEdit('e2');
+		expect(state.editRow?.id).toBe('e2');
+		expect(state.editStartsInForm).toBe(false);
+	});
 });
 
 describe('device preferences', () => {

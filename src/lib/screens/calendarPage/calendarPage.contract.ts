@@ -106,6 +106,14 @@ export interface CalendarPageEventRow {
 	rsvpStatus: 'going' | 'maybe' | 'declined' | 'undecided' | null;
 	attendance: CalendarPageAttendance | null;
 	recurrenceFrequency: string | null;
+	/** The rest of the series rule: the edit sheet re-sends it, so it must not drop. */
+	recurrenceInterval?: number | null;
+	recurrenceByDay?: readonly string[] | null;
+	recurrenceCount?: number | null;
+	recurrenceUntil?: string | null;
+	reminderMinutes?: number | null;
+	/** The Recurring Event's own start (an occurrence's `start` is its slot). */
+	seriesStart?: string | null;
 }
 
 /** A due Task as the grid draws it on its due day. */

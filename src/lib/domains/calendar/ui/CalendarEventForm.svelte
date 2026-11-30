@@ -50,6 +50,11 @@
 		 * stays put while the body scrolls (the legacy sticky bar).
 		 */
 		inlineActions?: boolean;
+		/**
+		 * The delete ask is open. Bindable so a caller that draws the action bar
+		 * in its own footer (`inlineActions={false}`) can open it from Delete.
+		 */
+		deleteConfirmOpen?: boolean;
 	}
 
 	let {
@@ -65,13 +70,13 @@
 		onreportphrase,
 		checklist,
 		lead,
-		inlineActions = true
+		inlineActions = true,
+		deleteConfirmOpen: showDeleteConfirm = $bindable(false)
 	}: Props = $props();
 
 	let showMore = $state(!!form.fields.date);
 	/** "Show Less" hides parser-detected fields until a fresh parse re-detects. */
 	let nlpCollapsed = $state(false);
-	let showDeleteConfirm = $state(false);
 	/** Which half of a series an edit saves to (this occurrence is the default). */
 	let editScope = $state<'this' | 'all'>('this');
 

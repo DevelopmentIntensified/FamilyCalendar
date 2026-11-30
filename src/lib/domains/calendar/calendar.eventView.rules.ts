@@ -51,6 +51,8 @@ export interface CalendarEventView {
 	readonly id: string;
 	readonly masterId?: string | null;
 	readonly occurrenceDate?: string | null;
+	/** The series master's own start; `start` on an occurrence is its slot. */
+	readonly seriesStart?: string | Date | null;
 	readonly title: string;
 	readonly start: string | Date;
 	readonly end?: string | Date | null;
@@ -179,7 +181,8 @@ export function calendarSeriesFacts(
 ): { rule: string; since: string; count: number } | null {
 	const words = seriesUnit(event.recurrenceFrequency);
 	if (!words) return null;
-	const start = asDate(event.start);
+	// An occurrence's `start` is its own slot; the series counts from the master.
+	const start = asDate(event.seriesStart ?? event.start);
 	if (!start) return null;
 	const startDt = DateTime.fromJSDate(start);
 	if (!startDt.isValid) return null;

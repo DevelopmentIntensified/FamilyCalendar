@@ -21,6 +21,7 @@
 	import type { CalendarPageModel } from '../calendarPage.contract';
 	import { CALENDAR_EDIT_NOT_FOUND } from '../calendarPage.url.rules';
 	import { calendarQuickAddSettings } from '../calendarPage.quickAdd.rules';
+	import { calendarEditView } from '../calendarPage.view.rules';
 	import { CalendarPageState } from '../calendarPage.state.svelte';
 	import CalendarKeyStrip from './CalendarKeyStrip.svelte';
 	import CalendarToolbar from './CalendarToolbar.svelte';
@@ -186,25 +187,7 @@
 
 	const editView = $derived.by<CalendarEventView | null>(() => {
 		const row = page.editRow;
-		if (!row) return null;
-		const view: CalendarEventView = {
-			id: row.id,
-			masterId: row.masterId,
-			occurrenceDate: row.occurrenceDate,
-			title: row.title ?? '',
-			start: row.start ?? row.date,
-			end: row.end,
-			date: row.date,
-			description: row.description,
-			location: row.location,
-			allDay: row.allDay,
-			calendarId: row.calendarId,
-			ownerId: row.ownerId,
-			creatorName: row.creatorName,
-			recurrenceFrequency: row.recurrenceFrequency,
-			rsvpStatus: row.rsvpStatus
-		};
-		return view;
+		return row ? calendarEditView(row) : null;
 	});
 
 	const warnings = $derived([...page.shell.warnings, ...(page.grid?.warnings ?? [])]);
@@ -269,24 +252,8 @@
 							Downloading this month…
 						</p>
 					{/if}
-					<button
-						onclick={() => page.goPrevious()}
-						aria-label="Previous period"
-						class="absolute -left-1 top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 opacity-0 shadow-md transition-opacity hover:bg-slate-50 focus-visible:opacity-100 group-hover/cal:opacity-100 md:flex"
-					>
-						<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-							<path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-						</svg>
-					</button>
-					<button
-						onclick={() => page.goNext()}
-						aria-label="Next period"
-						class="absolute -right-1 top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 opacity-0 shadow-md transition-opacity hover:bg-slate-50 focus-visible:opacity-100 group-hover/cal:opacity-100 md:flex"
-					>
-						<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-							<path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-						</svg>
-					</button>
+					<!-- No hover prev/next arrows here: the toolbar's date pill owns period
+					     navigation, and a second set read as duplicate controls (QA). -->
 
 					{#if page.showFilterEmpty}
 						<FilterEmpty
@@ -460,6 +427,7 @@
 		{:then { default: EventEditSheet }}
 			<EventEditSheet
 				event={editView}
+				startInEdit={page.editStartsInForm}
 				{api}
 				toasts={page.toasts}
 				calendars={page.shell.calendars}

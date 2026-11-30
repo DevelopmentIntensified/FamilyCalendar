@@ -240,6 +240,6 @@ describe('CalendarEventModalState (EventModal.svelte)', () => {
 			{ value: 'u1', isUser: true, inviteType: 'required' },
 			{ value: 'Nan', isUser: false, inviteType: 'optional' }
 		]);
-		expect(toasts.items).toEqual([{ kind: 'success', text: 'Event duplicated.' }]);
+		expect(toasts.items).toEqual([{ kind: 'success', text: 'Duplicated "Dentist".' }]);
 	});
 });

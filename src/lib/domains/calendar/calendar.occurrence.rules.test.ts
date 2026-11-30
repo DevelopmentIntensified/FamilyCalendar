@@ -15,6 +15,7 @@ import {
 	normalizeOccurrenceIso,
 	resolveMasterId,
 	resolveOccurrenceId,
+	seriesTimesFromOccurrenceEdit,
 	shiftException
 } from './calendar.occurrence.rules';
 
@@ -114,6 +115,79 @@ describe('shiftException (events.ts:306-320)', () => {
 	});
 });
 
+describe('seriesTimesFromOccurrenceEdit (QA: scope-all edit from a later occurrence)', () => {
+	// Series: Wednesdays 17:00-18:00 EST from Dec 2; edited from the Dec 16 slot.
+	const master = { start: '2026-12-02T22:00:00.000Z', end: '2026-12-02T23:00:00.000Z' };
+	const slot = '2026-12-16T22:00:00.000Z';
+
+	it.each([
+		{
+			name: 'an untouched time keeps the series anchored on its own start',
+			sentStart: '2026-12-16T17:00:00-05:00',
+			sentEnd: '2026-12-16T18:00:00-05:00',
+			expected: { start: '2026-12-02T22:00:00.000Z', end: '2026-12-02T23:00:00.000Z' }
+		},
+		{
+			name: 'a start moved 30 min earlier moves only the time of day',
+			sentStart: '2026-12-16T16:30:00-05:00',
+			sentEnd: '2026-12-16T17:30:00-05:00',
+			expected: { start: '2026-12-02T21:30:00.000Z', end: '2026-12-02T22:30:00.000Z' }
+		},
+		{
+			name: 'a longer end changes only the duration',
+			sentStart: '2026-12-16T17:00:00-05:00',
+			sentEnd: '2026-12-16T19:00:00-05:00',
+			expected: { start: '2026-12-02T22:00:00.000Z', end: '2026-12-03T00:00:00.000Z' }
+		},
+		{
+			name: 'an explicit null end clears the end',
+			sentStart: '2026-12-16T17:00:00-05:00',
+			sentEnd: null,
+			expected: { start: '2026-12-02T22:00:00.000Z', end: null }
+		},
+		{
+			name: 'an absent end keeps the master duration, shifted with the start',
+			sentStart: '2026-12-16T18:00:00-05:00',
+			sentEnd: undefined,
+			expected: { start: '2026-12-02T23:00:00.000Z', end: '2026-12-03T00:00:00.000Z' }
+		}
+	])('$name', ({ sentStart, sentEnd, expected }) => {
+		expect(
+			seriesTimesFromOccurrenceEdit({
+				masterStart: master.start,
+				masterEnd: master.end,
+				occurrenceStart: slot,
+				sentStart,
+				sentEnd
+			})
+		).toEqual(expected);
+	});
+
+	it('reads Postgres text renders of the master columns', () => {
+		expect(
+			seriesTimesFromOccurrenceEdit({
+				masterStart: '2026-12-02 22:00:00+00',
+				masterEnd: '2026-12-02 23:00:00+00',
+				occurrenceStart: slot,
+				sentStart: '2026-12-16T17:00:00-05:00',
+				sentEnd: '2026-12-16T18:00:00-05:00'
+			})
+		).toEqual({ start: '2026-12-02T22:00:00.000Z', end: '2026-12-02T23:00:00.000Z' });
+	});
+
+	it('returns null when the sent start cannot be read', () => {
+		expect(
+			seriesTimesFromOccurrenceEdit({
+				masterStart: master.start,
+				masterEnd: master.end,
+				occurrenceStart: slot,
+				sentStart: 'not a date',
+				sentEnd: null
+			})
+		).toBeNull();
+	});
+});
+
 describe('expandEventOccurrences (eventDisplayService.ts:99-123)', () => {
 	const master = {
 		id: 'evtseries001',
@@ -132,6 +206,16 @@ describe('expandEventOccurrences (eventDisplayService.ts:99-123)', () => {
 		recurrenceUntil: null
 	};
 	const window = { start: at('2026-10-01T00:00:00.000Z'), end: at('2026-11-01T00:00:00.000Z') };
+
+	it('carries the series master start on every occurrence (detail card counts from it)', () => {
+		const result = expandEventOccurrences([master], [], window);
+		expect(result.map((occurrence) => occurrence.seriesStart)).toEqual([
+			'2026-10-06T15:00:00.000Z',
+			'2026-10-06T15:00:00.000Z',
+			'2026-10-06T15:00:00.000Z'
+		]);
+		expect(result[2].start).toBe('2026-10-20T15:00:00.000Z');
+	});
 
 	it('drops a cancelled slot and merges an edited one over the master', () => {
 		const result = expandEventOccurrences(

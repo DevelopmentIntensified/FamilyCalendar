@@ -107,7 +107,7 @@
 						type="button"
 						onclick={() => ontoggle(value)}
 						class="-m-1.5 rounded-full p-1.5 text-slate-400 hover:text-slate-600"
-						aria-label="Remove {value}"
+						aria-label="Remove {displayName(value)}"
 					>
 						<svg
 							class="h-3 w-3"

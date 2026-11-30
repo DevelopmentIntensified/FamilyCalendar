@@ -245,6 +245,35 @@ export function calendarEndBeforeStart(fields: CalendarEventFormFields): boolean
 	return end.valueOf() < start.valueOf();
 }
 
+/**
+ * Standard calendar behaviour: moving the start time carries the end with it,
+ * so the duration holds. Returns the end fields to merge, or `{}` when there is
+ * nothing to carry (no end, no readable start either side, or all-day). The
+ * caller skips this once the user set the end themselves.
+ */
+export function calendarEndFollowingStart(
+	fields: CalendarEventFormFields,
+	nextStartTime: string
+): Partial<Pick<CalendarEventFormFields, 'endTime' | 'endDate' | 'multiDay'>> {
+	if (fields.allDay || !fields.date || !fields.endTime || !fields.startTime || !nextStartTime) {
+		return {};
+	}
+	const format = 'yyyy-MM-dd HH:mm';
+	const endDay = fields.multiDay && fields.endDate ? fields.endDate : fields.date;
+	const previous = DateTime.fromFormat(`${fields.date} ${fields.startTime}`, format);
+	const next = DateTime.fromFormat(`${fields.date} ${nextStartTime}`, format);
+	const end = DateTime.fromFormat(`${endDay} ${fields.endTime}`, format);
+	if (!previous.isValid || !next.isValid || !end.isValid) return {};
+	const shifted = end.plus(next.diff(previous));
+	const shiftedDay = shifted.toFormat('yyyy-MM-dd');
+	const multiDay = shiftedDay !== fields.date;
+	return {
+		endTime: shifted.toFormat('HH:mm'),
+		endDate: multiDay ? shiftedDay : '',
+		multiDay
+	};
+}
+
 /** The end date lands before the start date (a pure date comparison). */
 export function calendarEndDateBeforeStart(fields: CalendarEventFormFields): boolean {
 	if (!fields.multiDay || !fields.date || !fields.endDate) return false;

@@ -45,7 +45,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.monthName} {data.year} — Print</title>
+	<title>Print {data.monthName} {data.year} - Family Planz</title>
 </svelte:head>
 
 <div class="mx-auto max-w-6xl p-4 print:p-0">
@@ -146,8 +146,8 @@
 									class="line-clamp-2 text-[10px] font-semibold text-slate-800 print:text-[11px]"
 									style="-webkit-print-color-adjust: exact;"
 									>{#if !item.allDay && item.time}<span class="font-normal text-slate-500"
-											>{item.time}
-										</span>{/if}{item.title}</span
+											>{item.time}{' '}</span
+										>{/if}{item.title}</span
 								>
 							</li>
 						{/each}

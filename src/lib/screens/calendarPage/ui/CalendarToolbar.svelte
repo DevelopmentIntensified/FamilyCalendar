@@ -1,6 +1,6 @@
 <!--
 	The toolbar: the view toggle, the one centred date pill (kernel `DayNav` with
-	the month label as its leading segment), Add/Select, the Filters trigger with
+	the period label — the month, or the day in Day view — as its leading segment), Add/Select, the Filters trigger with
 	its hidden count, the action strip and its sandwich, and the full-width search
 	row with a visible `⌘K` hint, the `N of M` status and Clear.
 
@@ -15,6 +15,7 @@
 	import DayNav from '$lib/kernel/ui/DayNav.svelte';
 	import type { CalendarPageCalendar } from '../calendarPage.contract';
 	import type { CalendarPageState } from '../calendarPage.state.svelte';
+	import { calendarPeriodLabel } from '../calendarPage.view.rules';
 
 	interface Props {
 		state: CalendarPageState;
@@ -31,6 +32,9 @@
 			label: 'Week',
 			icon: 'M3 3h18v18H3V3zm0 7.5h18v12H3v-12zm2.5 2v8h2v-8h-2zm4 0v8h2v-8h-2zm4 0v8h2v-8h-2z'
 		},
+		// Day is a real view (a settings default can open it), so the toggle
+		// must be able to show it as the active one.
+		{ id: 'day', label: 'Day', icon: 'M3 3h18v18H3V3zm0 7.5h18v12H3v-12zm4 2v8h10v-8H7z' },
 		{ id: 'list', label: 'List', icon: 'M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z' }
 	] as const;
 
@@ -42,7 +46,7 @@
 		page.shell.calendars.filter((calendar) => calendar.id)
 	);
 	const hiddenFilterCount = $derived(page.hiddenCalendarIds.length + page.hiddenAssigneeIds.length);
-	const monthYear = $derived(page.date.toFormat('MMMM yyyy'));
+	const periodLabel = $derived(calendarPeriodLabel(page.view, page.date));
 	const dashboardDate = $derived(page.date.toISODate() ?? '');
 
 	const menuRow =
@@ -129,7 +133,7 @@
 							aria-expanded={showPicker}
 							class="flex h-10 items-center px-3 text-lg font-bold tracking-tight text-slate-900 transition-colors hover:bg-slate-100 active:bg-slate-200 sm:px-4 sm:text-2xl"
 						>
-							{monthYear}
+							{periodLabel}
 						</button>
 						{#if showPicker}
 							{#await import('./MiniPicker.svelte')}

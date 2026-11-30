@@ -4,6 +4,10 @@
 	buttons only appear when the caller can scope — a series opened whole offers
 	only "All occurrences", with the reason spelled out.
 
+	Implementation note (not user copy): cancelling one occurrence writes an
+	`eventExceptions` row with `is_cancelled` and leaves the series alone, which
+	is why the archive still shows it at its original time.
+
 	Doc: ../../README.md#public-interface
 -->
 <script lang="ts">
@@ -68,10 +72,5 @@
 				</p>
 			{/if}
 		{/if}
-		<p class="mt-3 text-xs leading-relaxed text-slate-500">
-			A cancel writes an <code class="text-[11px]">eventExceptions</code> row with
-			<code class="text-[11px]">is_cancelled</code> and leaves the series alone — which is why the
-			archive still shows it at its original time.
-		</p>
 	</div>
 {/if}

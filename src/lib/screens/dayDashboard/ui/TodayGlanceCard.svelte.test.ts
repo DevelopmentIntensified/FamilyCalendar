@@ -82,6 +82,21 @@ describe('TodayGlanceCard', () => {
 		expect(rows[1]?.getAttribute('title')).toBe('Dentist · Clinic');
 	});
 
+	it('spaces the range dash on both sides', () => {
+		render(TodayGlanceCard, {
+			props: {
+				dateLabel: 'Sunday, November 2',
+				isToday: false,
+				dayDate: '2026-11-02',
+				events: [event()],
+				onEventClick: () => {}
+			}
+		});
+		const time = screen.getByTestId('glance-event-time').textContent ?? '';
+		expect(time).toMatch(/\S \u2013 \S/);
+		expect(time).not.toMatch(/\S\u2013/);
+	});
+
 	it('marks a family event and the viewer RSVP', () => {
 		render(TodayGlanceCard, {
 			props: {

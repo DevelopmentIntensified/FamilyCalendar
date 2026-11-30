@@ -45,6 +45,7 @@ import {
 	expandEventOccurrences,
 	normalizeOccurrenceIso,
 	resolveOccurrenceId,
+	seriesTimesFromOccurrenceEdit,
 	shiftException,
 	type OccurrenceOf
 } from './calendar.occurrence.rules';
@@ -411,6 +412,29 @@ export async function updateEvent(
 		// present key runs the normalizer (explicit null clears every field).
 		...(has('recurrenceFrequency') ? normalizeEventRecurrence(body, writerZone) : {})
 	} as Partial<NewEventRow>;
+
+	// QA bug: a whole-series edit opened from a later occurrence sends THAT
+	// occurrence's start. Re-anchoring the master there would drop the earlier
+	// occurrences and shift every override, so only the delta lands.
+	const occurrenceSlot =
+		resolved.occurrenceIso ??
+		normalizeOccurrenceIso(isText(body.occurrenceDate) ? body.occurrenceDate : null);
+	if (existing.recurrenceFrequency && occurrenceSlot && has('start') && isText(body.start)) {
+		const override = (await findExceptions(ctx.db, [eventId])).find(
+			(row) => normalizeOccurrenceIso(row.originalDate) === occurrenceSlot
+		);
+		const rebased = seriesTimesFromOccurrenceEdit({
+			masterStart: existing.start,
+			masterEnd: existing.end,
+			occurrenceStart: override?.start ?? occurrenceSlot,
+			sentStart: body.start,
+			sentEnd: has('end') ? body.end || null : undefined
+		});
+		if (rebased) {
+			patch.start = rebased.start;
+			patch.end = rebased.end;
+		}
+	}
 
 	const updated = await updateEventInScope(
 		ctx,

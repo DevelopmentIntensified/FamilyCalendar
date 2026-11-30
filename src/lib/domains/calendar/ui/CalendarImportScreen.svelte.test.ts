@@ -35,4 +35,27 @@ describe('CalendarImportScreen', () => {
 			screen.getByText('Nothing is added until you tick the events you want and confirm.')
 		).toBeTruthy();
 	});
+
+	it('explains what carries over in plain words, with no internal notes', () => {
+		const { container } = render(CalendarImportScreen, {
+			data: { calendars: [{ id: 'cal-1', name: 'Personal Calendar' }] }
+		});
+
+		expect(screen.getByRole('region', { name: 'What carries over' })).toBeTruthy();
+		expect(container.querySelector('code')).toBeNull();
+		const text = container.textContent ?? '';
+		for (const internal of [
+			'Plan gate',
+			'Is it a power feature?',
+			'Where do they go',
+			'recurrence_frequency',
+			'subscriptionTypes',
+			'paywall',
+			'navbar',
+			'RRULE',
+			'BYDAY'
+		]) {
+			expect(text, internal).not.toContain(internal);
+		}
+	});
 });
