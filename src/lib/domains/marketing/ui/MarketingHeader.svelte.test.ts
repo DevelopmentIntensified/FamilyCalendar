@@ -130,6 +130,24 @@ describe('MarketingHeader', () => {
 		expect(screen.getAllByRole('link', { name: 'Get Started' })).toHaveLength(2);
 	});
 
+	it('reports the mobile menu state and closes it on Escape', async () => {
+		renderHeader({ pathname: '/contact' });
+		const hamburger = screen.getByRole('button', { name: 'Open menu' });
+		expect(hamburger).toHaveAttribute('aria-expanded', 'false');
+
+		await fireEvent.click(hamburger);
+		expect(screen.getByRole('button', { name: 'Close menu' })).toHaveAttribute(
+			'aria-expanded',
+			'true'
+		);
+
+		await fireEvent.keyDown(window, { key: 'Escape' });
+		expect(screen.getByRole('button', { name: 'Open menu' })).toHaveAttribute(
+			'aria-expanded',
+			'false'
+		);
+	});
+
 	it('gives a signed-in visitor the account rows and Logout in the mobile menu', async () => {
 		renderHeader({ isLoggedIn: true });
 		await fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));

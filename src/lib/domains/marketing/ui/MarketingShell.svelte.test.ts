@@ -53,6 +53,7 @@ describe('MarketingShell', () => {
 		expect(screen.getByText('Changelog').getAttribute('href')).toBe('/changelog');
 		expect(screen.getByText('Roadmap').getAttribute('href')).toBe('/roadmap');
 		expect(screen.getByText('Android app').getAttribute('href')).toBe('/android');
-		expect(document.body.textContent).toMatch(/©\s*2026 FamilyPlanz\. All rights reserved\./);
+		expect(screen.getByText('Privacy').getAttribute('href')).toBe('/privacy');
+		expect(document.body.textContent).toMatch(/©\s*2026 Family Planz\. All rights reserved\./);
 	});
 });

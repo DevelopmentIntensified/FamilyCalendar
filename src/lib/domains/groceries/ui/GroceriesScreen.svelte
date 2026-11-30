@@ -36,7 +36,7 @@
 </script>
 
 <svelte:head>
-	<title>Groceries — FamilyPlanz</title>
+	<title>Groceries - Family Planz</title>
 </svelte:head>
 
 <div class="mx-auto w-full max-w-5xl px-4 py-6">

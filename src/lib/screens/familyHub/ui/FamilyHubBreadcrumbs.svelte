@@ -23,7 +23,7 @@
 
 <nav class="mb-4 text-sm" aria-label="Breadcrumb">
 	<ol class="flex flex-wrap items-center space-x-2 text-slate-500">
-		{#each crumbs as crumb, index (crumb.label)}
+		{#each crumbs as crumb, index (index)}
 			<li class="flex items-center">
 				{#if index > 0}
 					<svg

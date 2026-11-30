@@ -70,7 +70,7 @@ export const MARKETING_PAGES: Readonly<Record<string, SeoRow>> = {
 			'Start free and keep the whole family on one calendar. See what is included at every plan, and what a year costs.'
 	},
 	'/about': {
-		title: 'Family Planz: About',
+		title: 'About - Family Planz',
 		description:
 			'Who we are and why we built a shared family calendar that does not need an account to try.'
 	},
@@ -117,7 +117,7 @@ export const MARKETING_PAGES: Readonly<Record<string, SeoRow>> = {
 	'/forgot-password/reset': {
 		// The page's own `<title>`: `/reset` named no route, so this page used to
 		// fall back to the site title and stay indexable (sheet note, #095).
-		title: 'Family Planz: Set New Password',
+		title: 'Set New Password - Family Planz',
 		description: 'Choose a new password for your Family Planz account.',
 		noindex: true
 	},

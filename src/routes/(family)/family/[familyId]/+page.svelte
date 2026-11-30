@@ -5,4 +5,8 @@
 	let { data, form } = $props();
 </script>
 
+<svelte:head>
+	<title>{data.family?.name || 'Family'} - Family Planz</title>
+</svelte:head>
+
 <FamilyHubScreen {data} {form} refresh={invalidateAll} {enhance} />

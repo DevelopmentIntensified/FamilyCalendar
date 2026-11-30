@@ -6,4 +6,8 @@
 	let { data }: { data: PageData } = $props();
 </script>
 
+<svelte:head>
+	<title>Family Invitations - Family Planz</title>
+</svelte:head>
+
 <FamilyInvitationsScreen {data} refresh={invalidateAll} />

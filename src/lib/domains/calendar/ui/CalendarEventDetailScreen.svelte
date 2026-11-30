@@ -287,7 +287,7 @@
 										>
 									</div>
 								{/each}
-								{#each guests as guest (guest.name)}
+								{#each guests as guest, gi (gi)}
 									<div class="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2">
 										<span class="text-sm text-gray-700">{guest.name}</span>
 										<span

@@ -137,7 +137,7 @@ describe('PricingScreen', () => {
 		expect(screen.getByText('Up to 6 family members')).toBeInTheDocument();
 		expect(screen.queryByText('Up to 5 family members')).toBeNull();
 		expect(screen.getByText('Most Popular')).toBeInTheDocument();
-		expect(screen.getByText('Less than $1/month over 10 years')).toBeInTheDocument();
+		expect(screen.getByText('About $1.25/month over 10 years')).toBeInTheDocument();
 	});
 
 	it('sends every card CTA to signup and carries the legacy FAQ rows', () => {

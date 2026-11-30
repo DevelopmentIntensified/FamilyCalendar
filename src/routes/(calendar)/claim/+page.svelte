@@ -6,4 +6,8 @@
 	let { form }: { form: ActionData } = $props();
 </script>
 
+<svelte:head>
+	<title>Save Your Calendar - Family Planz</title>
+</svelte:head>
+
 <ClaimScreen {form} {enhance} />

@@ -15,4 +15,8 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Calendar - Family Planz</title>
+</svelte:head>
+
 <CalendarPage model={data} oninvalidate={invalidateAll} onstripquery={stripQuery} />

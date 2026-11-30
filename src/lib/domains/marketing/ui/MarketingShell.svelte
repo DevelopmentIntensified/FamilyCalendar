@@ -67,9 +67,12 @@
 		<a href="/android" class="rounded px-3 py-2.5 transition-colors hover:text-slate-700"
 			>Android app</a
 		>
+		<a href="/privacy" class="rounded px-3 py-2.5 transition-colors hover:text-slate-700"
+			>Privacy</a
+		>
 	</p>
 	<p class="text-sm text-slate-500">
-		&copy; {data.year} FamilyPlanz. All rights reserved.
+		&copy; {data.year} Family Planz. All rights reserved.
 	</p>
 </footer>
 

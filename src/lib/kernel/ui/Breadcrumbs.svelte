@@ -25,7 +25,7 @@
 
 <nav class="mb-4 text-sm">
 	<ol class="flex flex-wrap items-center space-x-2 text-slate-500">
-		{#each crumbs as crumb, i (crumb.label)}
+		{#each crumbs as crumb, i (i)}
 			<li class="flex items-center">
 				{#if i > 0}
 					<svg class="mx-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

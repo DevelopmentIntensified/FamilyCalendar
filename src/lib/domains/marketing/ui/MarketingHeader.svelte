@@ -95,7 +95,14 @@
 	}
 </script>
 
-<svelte:window onclick={handleOutsideClick} onkeydown={(e) => e.key === 'Escape' && closeProfileDropdown()} />
+<svelte:window
+	onclick={handleOutsideClick}
+	onkeydown={(e) => {
+		if (e.key !== 'Escape') return;
+		closeProfileDropdown();
+		closeMenu();
+	}}
+/>
 
 <nav
 	class="fixed top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-sm print:hidden"
@@ -171,6 +178,7 @@
 
 		<button
 			onclick={toggleMenu}
+			aria-expanded={isOpen}
 			class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 md:hidden"
 		>
 			<span class="sr-only">{isOpen ? 'Close menu' : 'Open menu'}</span>

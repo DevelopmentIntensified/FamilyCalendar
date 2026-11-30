@@ -122,7 +122,7 @@ export const FORGOT_SENT_SUFFIX = ", we've sent a password reset link.";
 export const FORGOT_FAILED_COPY = 'Failed to send reset email';
 
 export const RESET_HEADING = 'Set New Password';
-export const RESET_TITLE = 'Family Planz: Set New Password';
+export const RESET_TITLE = 'Set New Password - Family Planz';
 export const RESET_MISSING_TOKEN_COPY =
 	'Invalid or missing reset token. Please request a new password reset.';
 export const RESET_INVALID_TOKEN_COPY = 'Invalid reset token';

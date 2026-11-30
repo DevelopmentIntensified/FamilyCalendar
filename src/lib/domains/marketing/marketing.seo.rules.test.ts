@@ -131,4 +131,11 @@ describe('pageTitle', () => {
 	it('falls back to the site default rather than throwing', () => {
 		expect(pageTitle('/some/route/that/is/new')).toBe(SITE.defaultTitle);
 	});
+
+	it('uses the "<Page> - Family Planz" form everywhere but the home page', () => {
+		for (const [path, row] of Object.entries(MARKETING_PAGES)) {
+			if (path === '/') continue;
+			expect(row?.title, path).toMatch(/^.+ - Family Planz$/);
+		}
+	});
 });

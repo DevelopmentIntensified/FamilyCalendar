@@ -5,6 +5,10 @@
 	let { data } = $props();
 </script>
 
+<svelte:head>
+	<title>Notifications - Family Planz</title>
+</svelte:head>
+
 <AlertsFeed
 	notifications={data.notifications}
 	unreadCount={data.unreadCount}

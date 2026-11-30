@@ -7,4 +7,8 @@
 	let { form }: { form: ActionData } = $props();
 </script>
 
+<svelte:head>
+	<title>Verify Email - Family Planz</title>
+</svelte:head>
+
 <VerifyEmailScreen {form} token={page.url.searchParams.get('token') ?? ''} {enhance} />

@@ -48,7 +48,7 @@ describe('pricingTiers', () => {
 		expect([free.note, family.note, lifetime.note]).toEqual([
 			null,
 			null,
-			'Less than $1/month over 10 years'
+			'About $1.25/month over 10 years'
 		]);
 	});
 

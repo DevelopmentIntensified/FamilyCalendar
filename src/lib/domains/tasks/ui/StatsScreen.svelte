@@ -169,7 +169,7 @@
 					{#if rows.length === 0}
 						<p class="text-sm text-slate-400">{empty}</p>
 					{:else}
-						{#each rows as row (row.name)}
+						{#each rows as row, ri (ri)}
 							<div class="flex items-center gap-2.5 py-1.5">
 								<span class="w-20 shrink-0 truncate text-sm font-semibold text-slate-700">
 									{row.name}

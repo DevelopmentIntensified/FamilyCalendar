@@ -5,4 +5,8 @@
 	let { data }: { data: PageData } = $props();
 </script>
 
+<svelte:head>
+	<title>Import a Calendar - Family Planz</title>
+</svelte:head>
+
 <CalendarImportScreen {data} />

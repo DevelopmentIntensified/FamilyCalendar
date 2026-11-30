@@ -4,4 +4,8 @@
 	let { data } = $props();
 </script>
 
+<svelte:head>
+	<title>Family Task Board - Family Planz</title>
+</svelte:head>
+
 <FamilyBoardScreen {data} refresh={invalidateAll} />

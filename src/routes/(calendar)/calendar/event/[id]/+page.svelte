@@ -6,4 +6,8 @@
 	let { data }: { data: PageData } = $props();
 </script>
 
+<svelte:head>
+	<title>{data.event?.title || 'Event'} - Family Planz</title>
+</svelte:head>
+
 <CalendarEventDetailScreen {data} onnavigate={goto} />

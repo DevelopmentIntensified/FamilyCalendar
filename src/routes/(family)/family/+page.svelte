@@ -5,4 +5,8 @@
 	let { data }: { data: PageData } = $props();
 </script>
 
+<svelte:head>
+	<title>Families - Family Planz</title>
+</svelte:head>
+
 <FamilyHomeScreen {data} />

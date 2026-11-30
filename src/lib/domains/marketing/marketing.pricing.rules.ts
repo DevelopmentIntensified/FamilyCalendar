@@ -99,7 +99,7 @@ export function pricingTiers(memberLimit: number): readonly PricingTier[] {
 			],
 			ctaLabel: 'Get Lifetime Access',
 			badge: 'Limited Offer',
-			note: 'Less than $1/month over 10 years',
+			note: 'About $1.25/month over 10 years',
 			accent: 'amber'
 		}
 	];
