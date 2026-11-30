@@ -173,6 +173,28 @@ export async function listDayCompletions(
 }
 
 /**
+ * The recurring half of the task list's Done chip: the viewer's recurring
+ * check-offs inside the window, newest first, as `{ taskId, completedAt }`
+ * (ISO). Same history read as the Completed Today card — a recurring Task's
+ * own `completedAt` stays null, so only the history knows it was done.
+ */
+export async function listRecurringCompletions(
+	ctx: Ctx,
+	actor: Actor,
+	input: { readonly startIso: string; readonly endIso: string }
+): Promise<{ readonly taskId: string; readonly completedAt: string }[]> {
+	const rows = await listDayCompletionRows(ctx.db, {
+		userId: actor.id,
+		startIso: input.startIso,
+		endIso: input.endIso
+	});
+	return rows.flatMap((row) => {
+		const completedAt = completionInstantIso(row.completedAt);
+		return completedAt ? [{ taskId: row.taskId, completedAt }] : [];
+	});
+}
+
+/**
  * `GET /api/stats` (legacy `loadStats`): the counting path plus the weekly
  * streak, the instants the hero grid draws, today's instant, the month/done-by
  * echo and the family roster (first names + Member Types). A failing roster

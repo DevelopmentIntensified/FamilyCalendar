@@ -203,7 +203,7 @@ describe('MentionInput', () => {
 		expect(container.querySelector('[role="listbox"]')).not.toBeNull();
 	});
 
-	it('leaves a plain Enter alone with no dropdown, so a multi-line caller types its newline', async () => {
+	it('submits on a plain Enter with no dropdown, swallowing the newline', async () => {
 		const onsubmit = vi.fn();
 		const { container } = render(MentionInput, {
 			props: { value: 'buy milk', people: PEOPLE, onsubmit }
@@ -213,9 +213,34 @@ describe('MentionInput', () => {
 		await flush();
 		expect(container.querySelector('[role="listbox"]')).toBeNull();
 
-		// Legacy Enter: closed, the key is not ours. No preventDefault (the
-		// textarea types the newline) and no submit — what the quick-add bulk
-		// paste box needs.
+		const enter = new KeyboardEvent('keydown', {
+			key: 'Enter',
+			bubbles: true,
+			cancelable: true
+		});
+		input.dispatchEvent(enter);
+
+		expect(enter.defaultPrevented).toBe(true);
+		expect(onsubmit).toHaveBeenCalledTimes(1);
+	});
+
+	it('submits on a plain Enter with no roster at all', async () => {
+		const onsubmit = vi.fn();
+		const { container } = render(MentionInput, { props: { value: 'buy milk', onsubmit } });
+		const input = inputElement(container);
+		await fireEvent.keyDown(input, { key: 'Enter' });
+		expect(onsubmit).toHaveBeenCalledTimes(1);
+	});
+
+	it('submitOnEnter={false} leaves a closed-list Enter to the textarea (newline, no submit)', async () => {
+		const onsubmit = vi.fn();
+		const { container } = render(MentionInput, {
+			props: { value: 'buy milk', people: PEOPLE, onsubmit, submitOnEnter: false }
+		});
+		const input = inputElement(container);
+		await fireEvent.focus(input);
+		await flush();
+
 		const enter = new KeyboardEvent('keydown', {
 			key: 'Enter',
 			bubbles: true,
@@ -224,6 +249,37 @@ describe('MentionInput', () => {
 		input.dispatchEvent(enter);
 
 		expect(enter.defaultPrevented).toBe(false);
+		expect(onsubmit).not.toHaveBeenCalled();
+	});
+
+	it('an open list still takes Enter as a pick, not a submit', async () => {
+		const onsubmit = vi.fn();
+		const { container } = render(MentionInput, {
+			props: { value: 'buy @sa', people: PEOPLE, onsubmit }
+		});
+		const input = inputElement(container);
+		await fireEvent.focus(input);
+		await flush();
+		await fireEvent.keyDown(input, { key: 'Enter' });
+		await flush();
+		expect(input.value).toBe('buy @Sam Rivera ');
+		expect(onsubmit).not.toHaveBeenCalled();
+	});
+
+	it('an IME composition Enter on a closed list neither submits nor is swallowed', async () => {
+		const onsubmit = vi.fn();
+		const { container } = render(MentionInput, {
+			props: { value: 'buy milk', people: PEOPLE, onsubmit }
+		});
+		const input = inputElement(container);
+		const composing = new KeyboardEvent('keydown', {
+			key: 'Enter',
+			bubbles: true,
+			cancelable: true
+		});
+		Object.defineProperty(composing, 'isComposing', { value: true });
+		input.dispatchEvent(composing);
+		expect(composing.defaultPrevented).toBe(false);
 		expect(onsubmit).not.toHaveBeenCalled();
 	});
 

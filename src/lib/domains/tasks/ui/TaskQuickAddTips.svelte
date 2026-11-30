@@ -31,7 +31,8 @@
 		</li>
 		<li>
 			<code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">tomorrow</code>,
-			<code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">next fri</code>
+			<code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">by next fri</code>,
+			<code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">by the 15th</code>
 			— due dates
 		</li>
 		<li>
@@ -39,8 +40,9 @@
 			— repeat it
 		</li>
 		<li>
-			<code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">high</code>
-			priority — or <span class="font-mono text-[11px]">low</span>
+			<code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">!high</code>
+			or <code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">!!!</code>
+			priority — or <span class="font-mono text-[11px]">!low</span>
 		</li>
 	</ul>
 </div>

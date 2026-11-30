@@ -195,7 +195,7 @@
 				},
 				{
 					"phrase": "call dentist asap on monday",
-					"title": "call dentist on",
+					"title": "call dentist",
 					"priority": "high",
 					"due": { "days": 3 }
 				}

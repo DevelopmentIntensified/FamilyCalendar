@@ -70,6 +70,7 @@ export {
 	getTaskStats,
 	listCompletionInstants,
 	listDayCompletions,
+	listRecurringCompletions,
 	getStatsPage,
 	TASK_STATS_RECENT_LIMIT,
 	TASK_STATS_PEOPLE_LIMIT,

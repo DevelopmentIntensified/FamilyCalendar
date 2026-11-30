@@ -50,8 +50,8 @@ test('mobile smoke: bottom nav, alerts, and task quick-add', async ({ page, test
 		await page.waitForLoadState('networkidle');
 
 		// The composer is a MentionInput, which renders a <textarea> (combobox)
-		// and forwards the placeholder copy. Enter belongs to the @mention menu
-		// now, so adding is the Add button — the same path a thumb takes.
+		// and forwards the placeholder copy. Enter submits too, but a thumb
+		// taps the Add button, so that is the path tested here.
 		const quickAdd = page.locator('textarea[placeholder*="Buy milk tomorrow"]');
 		await expect(quickAdd).toBeVisible();
 		await quickAdd.fill('Buy groceries');

@@ -24,20 +24,20 @@ export const TASK_CHIPS: readonly { readonly value: TaskChip; readonly label: st
 ];
 
 /**
- * The approved owner axis (`tasks.html`): `Mine` filters what was handed to me,
- * `Created by me` filters `userId` = me — the honest name for the prototype's
- * mislabelled fourth column. `Open` narrows nothing.
+ * The owner axis: `Mine` filters what was handed to me, `Created by me` filters
+ * `userId` = me, `Anyone` narrows nothing. Done is NOT an owner: it is a time
+ * state and lives on the jump bar only (`TASK_TIME_FILTERS`), so the two axes
+ * never contradict each other.
  */
-export type TaskOwnerView = 'open' | 'mine' | 'created' | 'done';
+export type TaskOwnerView = 'any' | 'mine' | 'created';
 
 export const TASK_OWNER_VIEWS: readonly {
 	readonly value: TaskOwnerView;
 	readonly label: string;
 }[] = [
-	{ value: 'open', label: 'Open' },
+	{ value: 'any', label: 'Anyone' },
 	{ value: 'mine', label: 'Mine' },
-	{ value: 'created', label: 'Created by me' },
-	{ value: 'done', label: 'Done' }
+	{ value: 'created', label: 'Created by me' }
 ];
 
 /** The sort menu's keys, in the order it prints them. */
@@ -226,6 +226,119 @@ export function countTasksCompletedThisWeek(
 		const at = timeOf(task.completedAt);
 		return !Number.isNaN(at) && at >= since && at <= now.getTime();
 	}).length;
+}
+
+/** One recurring check-off from the history table: which Task, and when. */
+export type TaskRecentCompletion = { readonly taskId: string; readonly completedAt: string };
+
+/** The jump bar's model: the rows the active time filter shows and every chip's count. */
+export type TaskTimeFilterView = {
+	readonly rows: TaskPageRow[];
+	readonly counts: Record<TaskTimeFilter, number>;
+	/** One-offs completed in the last seven days plus each recurring check-off in them. */
+	readonly doneThisWeek: number;
+};
+
+/**
+ * The time axis, one pass. `rows` are what the owner/scope/tag/search filters
+ * left (open and completed). Overdue/Today/Up next bucket the open rows; Done
+ * is every completed row PLUS each open recurring Task checked off inside the
+ * last seven days (a recurring Task's `completedAt` stays null — its cursor
+ * moved on), stamped with its latest check-off. `All` counts each Task once,
+ * so a recurring check-off shows under Done and its next occurrence under its
+ * own bucket. Each chip's count is exactly the rows that chip shows.
+ */
+export function taskTimeFilterView(input: {
+	readonly rows: readonly TaskPageRow[];
+	readonly recurringCompletions: readonly TaskRecentCompletion[];
+	readonly filter: TaskTimeFilter;
+	readonly now: Date;
+}): TaskTimeFilterView {
+	const { rows, recurringCompletions, filter, now } = input;
+	const nowMs = now.getTime();
+	const since = nowMs - 7 * DAY_MS;
+	const inWindow = (iso: string | null) => {
+		const ms = timeOf(iso);
+		return !Number.isNaN(ms) && ms >= since && ms <= nowMs;
+	};
+
+	// Only Tasks the other filters kept: history never brings a filtered row back.
+	const recurringIds = new Set(
+		rows.filter((row) => row.recurrenceFrequency != null && !row.completedAt).map((row) => row.id)
+	);
+	const latest = new Map<string, string>();
+	let recurringThisWeek = 0;
+	for (const completion of recurringCompletions) {
+		if (!recurringIds.has(completion.taskId) || !inWindow(completion.completedAt)) continue;
+		recurringThisWeek += 1;
+		const seen = latest.get(completion.taskId);
+		if (!seen || timeOf(completion.completedAt) > timeOf(seen)) {
+			latest.set(completion.taskId, completion.completedAt);
+		}
+	}
+
+	const buckets: Record<TaskUrgencyBucket, TaskPageRow[]> = {
+		overdue: [],
+		today: [],
+		upnext: [],
+		done: []
+	};
+	const checkOffs: TaskPageRow[] = [];
+	for (const row of rows) {
+		buckets[taskUrgencyBucket(row, now)].push(row);
+		const stamp = latest.get(row.id);
+		if (stamp) checkOffs.push({ ...row, completedAt: stamp });
+	}
+	const done = [...buckets.done, ...checkOffs];
+
+	const shown: Record<TaskTimeFilter, TaskPageRow[]> = {
+		all: [...rows],
+		overdue: buckets.overdue,
+		today: buckets.today,
+		upnext: buckets.upnext,
+		done
+	};
+	return {
+		rows: shown[filter],
+		counts: {
+			all: shown.all.length,
+			overdue: shown.overdue.length,
+			today: shown.today.length,
+			upnext: shown.upnext.length,
+			done: shown.done.length
+		},
+		doneThisWeek: buckets.done.filter((row) => inWindow(row.completedAt)).length + recurringThisWeek
+	};
+}
+
+/** The Assignments card: the two queues and the "N waiting" figure. */
+export type TaskAssignmentsCard = {
+	readonly toAccept: TaskPageRow[];
+	readonly askedFor: TaskPageRow[];
+	/** Handoffs still pending: everything to accept plus my sent ones not yet accepted. */
+	readonly waiting: number;
+	readonly visible: boolean;
+};
+
+/** A Task its creator assigned to themselves is a plain Task, not a handoff. */
+function isSelfAssigned(task: TaskPageRow): boolean {
+	return !!task.assignedTo && task.assignedTo === task.userId;
+}
+
+/**
+ * What the Assignments card shows. Self-assignments (assigner = assignee) are
+ * dropped from both queues — they are the viewer's own Tasks, already on the
+ * list — and "waiting" counts only the pending handoffs, never accepted ones.
+ */
+export function taskAssignmentsCard(
+	pendingAssignments: readonly TaskPageRow[],
+	requestedByMe: readonly TaskPageRow[]
+): TaskAssignmentsCard {
+	const toAccept = pendingAssignments.filter((task) => !isSelfAssigned(task));
+	const askedFor = requestedByMe.filter((task) => !isSelfAssigned(task));
+	const waiting =
+		toAccept.length + askedFor.filter((task) => task.assignmentStatus !== 'accepted').length;
+	return { toAccept, askedFor, waiting, visible: toAccept.length + askedFor.length > 0 };
 }
 
 /** One pass, each row in exactly one bucket — counts can never double-book. */

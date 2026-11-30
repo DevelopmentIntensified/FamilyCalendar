@@ -17,6 +17,9 @@
 
 	let { state }: Props = $props();
 
+	/** Self-assignments dropped; "waiting" counts pending handoffs only. */
+	const card = $derived(state.assignments);
+
 	function nameOf(task: TaskPageRow): string {
 		return task.assignedTo ? state.memberName(task.assignedTo) : 'someone';
 	}
@@ -28,25 +31,26 @@
 >
 	<div class="flex items-baseline justify-between gap-2">
 		<h2 class="text-sm font-semibold text-slate-900">Assignments</h2>
-		<span class="text-xs text-slate-500"
-			>{state.pendingAssignments.length + state.requestedByMe.length} waiting</span
-		>
+		<span class="text-xs text-slate-500">{card.waiting} waiting</span>
 	</div>
 	<p class="mt-0.5 text-xs leading-relaxed text-slate-500">
 		Tasks you've been sent, and ones you sent out. Both are open.
 	</p>
 
 	<h3 class="mb-2 mt-3 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-slate-500">
-		To accept ({state.pendingAssignments.length})
+		To accept ({card.toAccept.length})
 	</h3>
-	{#if state.pendingAssignments.length === 0}
+	{#if card.toAccept.length === 0}
 		<p class="py-4 text-center text-sm text-slate-500">
 			Nothing waiting for you — you're all caught up.
 		</p>
 	{:else}
 		<div class="space-y-2">
-			{#each state.pendingAssignments as task (task.id)}
-				<div data-testid="inbox-row" class="rounded-xl border border-amber-200 bg-amber-50/80 px-2.5 py-2">
+			{#each card.toAccept as task (task.id)}
+				<div
+					data-testid="inbox-row"
+					class="rounded-xl border border-amber-200 bg-amber-50/80 px-2.5 py-2"
+				>
 					<div class="min-w-0">
 						<p class="truncate text-sm font-medium text-slate-900">{task.title}</p>
 						<p class="mt-0.5 truncate text-[0.6875rem] text-slate-500">
@@ -80,15 +84,15 @@
 	{/if}
 
 	<h3 class="mb-2 mt-4 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-slate-500">
-		You asked for ({state.requestedByMe.length})
+		You asked for ({card.askedFor.length})
 	</h3>
-	{#if state.requestedByMe.length === 0}
+	{#if card.askedFor.length === 0}
 		<p class="py-4 text-center text-sm text-slate-500">
 			You haven't assigned anything out. Assign a task from the list above to see its status here.
 		</p>
 	{:else}
 		<div class="space-y-2">
-			{#each state.requestedByMe as task (task.id)}
+			{#each card.askedFor as task (task.id)}
 				<div
 					data-testid="inbox-row-sent"
 					class="rounded-xl border border-slate-100 bg-slate-50/60 px-2.5 py-2"

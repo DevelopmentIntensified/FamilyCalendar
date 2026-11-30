@@ -331,3 +331,158 @@ describe('findTaskAssignee — roster-scoped matching', () => {
 		expect(findTaskAssignee('buy milk', ROSTER)).toBeNull();
 	});
 });
+
+/**
+ * Priority tokens and due-date prepositions (QA, test.familyplanz.com): the
+ * token and the preposition are consumed with what they name, never left in
+ * the title. NOW is Friday 28 Aug 2026, UTC. `due` is the LOCAL day (TZ=UTC)
+ * or null; `stated` defaults to `priority !== 'normal'`.
+ *
+ * Decisions pinned here:
+ * - A bang token only counts as its own word: `!high`, `!!`, `!` with a space
+ *   (or the edge) on both sides. `Call mom!`, `Party time!!!`, `Yahoo!mail`
+ *   keep their `!` and stay normal priority.
+ * - A lone `!` is low (`!`/`!l`/`!low`), `!!` medium, `!!!` high; medium maps
+ *   to the stored `normal` with `priorityStated`.
+ * - A preposition (`by`, `due`, `due by`, `due on`, `before`, `on`) is only
+ *   consumed when it sits directly before a recognised date; anywhere else
+ *   ("book by Roald Dahl", "Stand by me") it is title text.
+ * - A day of the month needs a preposition and an ordinal suffix ("by the
+ *   15th"); a bare "the 5th chapter" is not a date. Today's day stays today;
+ *   a passed day rolls to next month.
+ */
+describe('priority tokens and due-date prepositions — phrase table', () => {
+	type Row = {
+		phrase: string;
+		title: string;
+		priority?: 'high' | 'normal' | 'low';
+		stated?: boolean;
+		due?: string | null;
+		tags?: string[];
+		recurrence?: string;
+	};
+	const rows: Row[] = [
+		// --- QA reports, verbatim ---
+		{ phrase: 'Dentist next tuesday !high', title: 'Dentist', priority: 'high', due: '2026-09-01' },
+		{ phrase: 'Gift for mom by friday', title: 'Gift for mom', due: '2026-09-04' },
+
+		// --- bang tokens: every spelling, every position, any case ---
+		{ phrase: 'buy milk !high', title: 'buy milk', priority: 'high' },
+		{ phrase: 'buy milk !h', title: 'buy milk', priority: 'high' },
+		{ phrase: '!H buy milk', title: 'buy milk', priority: 'high' },
+		{ phrase: 'buy !HIGH milk', title: 'buy milk', priority: 'high' },
+		{ phrase: 'buy milk !!!', title: 'buy milk', priority: 'high' },
+		{ phrase: '!!! buy milk', title: 'buy milk', priority: 'high' },
+		{ phrase: '!high priority buy milk', title: 'buy milk', priority: 'high' },
+		{ phrase: 'buy milk !medium', title: 'buy milk', priority: 'normal', stated: true },
+		{ phrase: 'buy milk !med', title: 'buy milk', priority: 'normal', stated: true },
+		{ phrase: '!M buy milk', title: 'buy milk', priority: 'normal', stated: true },
+		{ phrase: 'buy !! milk', title: 'buy milk', priority: 'normal', stated: true },
+		{ phrase: 'buy milk !low', title: 'buy milk', priority: 'low' },
+		{ phrase: 'buy milk !l', title: 'buy milk', priority: 'low' },
+		{ phrase: 'buy milk !', title: 'buy milk', priority: 'low' },
+		{ phrase: '! buy milk', title: 'buy milk', priority: 'low' },
+		{ phrase: 'buy milk !Low tomorrow', title: 'buy milk', priority: 'low', due: '2026-08-29' },
+
+		// --- priority words, any position ---
+		{ phrase: 'buy milk high priority', title: 'buy milk', priority: 'high' },
+		{ phrase: 'buy milk urgent', title: 'buy milk', priority: 'high' },
+		{ phrase: 'Urgent: fix the sink', title: 'fix the sink', priority: 'high' },
+		{ phrase: 'important call the bank', title: 'call the bank', priority: 'high' },
+		{ phrase: 'call the bank IMPORTANT', title: 'call the bank', priority: 'high' },
+		{ phrase: 'low priority sort the garage', title: 'sort the garage', priority: 'low' },
+		{ phrase: 'sort the garage Low Priority', title: 'sort the garage', priority: 'low' },
+		{ phrase: 'not important tidy the shelf', title: 'tidy the shelf', priority: 'low' },
+		{ phrase: 'tidy the shelf medium priority', title: 'tidy the shelf', priority: 'normal', stated: true },
+
+		// --- a `!` that is punctuation, not priority ---
+		{ phrase: 'Call mom!', title: 'Call mom!', priority: 'normal', stated: false },
+		{ phrase: 'Party time!!!', title: 'Party time!!!', priority: 'normal', stated: false },
+		{ phrase: 'Yahoo!mail setup', title: 'Yahoo!mail setup', priority: 'normal', stated: false },
+		{ phrase: 'Wow! that was fun', title: 'Wow! that was fun', priority: 'normal', stated: false },
+		{ phrase: 'Say hi! tomorrow', title: 'Say hi!', priority: 'normal', stated: false, due: '2026-08-29' },
+
+		// --- due-date prepositions are consumed with the date ---
+		{ phrase: 'Gift for mom by tomorrow', title: 'Gift for mom', due: '2026-08-29' },
+		{ phrase: 'Gift for mom by next tuesday', title: 'Gift for mom', due: '2026-09-01' },
+		{ phrase: 'Gift for mom by dec 5', title: 'Gift for mom', due: '2026-12-05' },
+		{ phrase: 'Essay due friday', title: 'Essay', due: '2026-09-04' },
+		{ phrase: 'Essay due by friday', title: 'Essay', due: '2026-09-04' },
+		{ phrase: 'Essay before friday', title: 'Essay', due: '2026-09-04' },
+		{ phrase: 'Essay on friday', title: 'Essay', due: '2026-09-04' },
+		{ phrase: 'By friday finish the essay', title: 'finish the essay', due: '2026-09-04' },
+		{ phrase: 'finish the essay BY Friday', title: 'finish the essay', due: '2026-09-04' },
+		{ phrase: 'Return library books by mon', title: 'Return library books', due: '2026-08-31' },
+		{ phrase: 'Renew passport by next month', title: 'Renew passport', due: '2026-09-28' },
+		{ phrase: 'Send invoice by today', title: 'Send invoice', due: '2026-08-28' },
+		{ phrase: 'Send invoice by tomorrow at 5pm', title: 'Send invoice', due: '2026-08-29' },
+		{ phrase: 'Send card by feb 14, 2027', title: 'Send card', due: '2027-02-14' },
+		{ phrase: 'Book flights due on dec 5', title: 'Book flights', due: '2026-12-05' },
+		{ phrase: 'Mail the package before tomorrow', title: 'Mail the package', due: '2026-08-29' },
+		{ phrase: 'Submit form in 3 days', title: 'Submit form', due: '2026-08-31' },
+
+		// --- a day of the month after a preposition ---
+		{ phrase: 'Pay rent by the 1st', title: 'Pay rent', due: '2026-09-01' },
+		{ phrase: 'Pay rent on the 30th', title: 'Pay rent', due: '2026-08-30' },
+		{ phrase: 'Pay rent due the 28th', title: 'Pay rent', due: '2026-08-28' },
+		{ phrase: 'Pay rent by the 31st', title: 'Pay rent', due: '2026-08-31' },
+		{ phrase: 'Pay rent before the 2nd', title: 'Pay rent', due: '2026-09-02' },
+		{ phrase: 'Read the 5th chapter', title: 'Read the 5th chapter', due: null },
+
+		// --- titles that legitimately say "by" / "on" ---
+		{ phrase: 'Pick up book by Roald Dahl', title: 'Pick up book by Roald Dahl', due: null },
+		{ phrase: 'Stand by me practice', title: 'Stand by me practice', due: null },
+		{ phrase: 'Pick up book by Roald Dahl by friday', title: 'Pick up book by Roald Dahl', due: '2026-09-04' },
+		{ phrase: 'Stand by me practice tomorrow', title: 'Stand by me practice', due: '2026-08-29' },
+		{ phrase: 'Drop by grandma on saturday', title: 'Drop by grandma', due: '2026-08-29' },
+		{ phrase: 'Turn on porch light friday', title: 'Turn on porch light', due: '2026-09-04' },
+		{ phrase: 'Go by bus tomorrow', title: 'Go by bus', due: '2026-08-29' },
+
+		// --- combined: priority + preposition + date + the rest ---
+		{ phrase: '!high call grandma by friday', title: 'call grandma', priority: 'high', due: '2026-09-04' },
+		{ phrase: 'Pay bills by the 15th !low', title: 'Pay bills', priority: 'low', due: '2026-09-15' },
+		{ phrase: '!low water plants by sunday', title: 'water plants', priority: 'low', due: '2026-08-30' },
+		{ phrase: 'urgent: submit form by monday', title: 'submit form', priority: 'high', due: '2026-08-31' },
+		{ phrase: 'Call plumber by tomorrow !!!', title: 'Call plumber', priority: 'high', due: '2026-08-29' },
+		{ phrase: 'by friday !m clean room', title: 'clean room', priority: 'normal', stated: true, due: '2026-09-04' },
+		{ phrase: 'important: renew license due by dec 5', title: 'renew license', priority: 'high', due: '2026-12-05' },
+		{
+			phrase: '!h Gift for mom by friday #shopping',
+			title: 'Gift for mom',
+			priority: 'high',
+			due: '2026-09-04',
+			tags: ['shopping']
+		},
+		{
+			phrase: 'Mow lawn every saturday !high',
+			title: 'Mow lawn',
+			priority: 'high',
+			due: '2026-08-29',
+			recurrence: 'weekly'
+		}
+	];
+
+	it('has at least 40 rows', () => {
+		expect(rows.length).toBeGreaterThanOrEqual(40);
+	});
+
+	it.each(rows)('$phrase → "$title"', (row) => {
+		const result = parse(row.phrase);
+		expect(result.title).toBe(row.title);
+		const priority = row.priority ?? 'normal';
+		expect(result.priority).toBe(priority);
+		expect(result.priorityStated).toBe(row.stated ?? priority !== 'normal');
+		if (row.due !== undefined) {
+			assertDue(result, row.due === null ? null : { date: row.due });
+		}
+		if (row.tags) expect(result.tags).toEqual(row.tags);
+		if (row.recurrence) expect(result.recurrenceFrequency).toBe(row.recurrence);
+	});
+
+	it('the roster still claims "for Mom" after the preposition is consumed', () => {
+		const result = parse('Gift for mom by friday', ROSTER);
+		expect(result.assignedTo).toBe('u-mom');
+		expect(result.title).toBe('Gift');
+		expect(result.dueDate).toBe('2026-09-04T23:59:00.000Z');
+	});
+});

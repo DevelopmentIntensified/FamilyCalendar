@@ -34,14 +34,14 @@ import {
 	matchesTaskTagFilter,
 	sortTaskRows,
 	splitTasksByRecurrence,
-	taskBucketCounts,
+	taskAssignmentsCard,
 	taskInOwnerView,
 	taskMemberName,
-	taskUrgencyBucket,
-	countTasksCompletedThisWeek,
+	taskTimeFilterView,
 	TASK_SORT_KEYS,
 	TASK_TIME_FILTERS,
 	type TaskChip,
+	type TaskRecentCompletion,
 	type TaskOwnerView,
 	type TaskSortKey,
 	type TaskTimeFilter
@@ -68,6 +68,8 @@ export type TasksStateOptions = {
 	/** Re-reads the page's load data (SvelteKit `invalidateAll`). */
 	readonly refresh: () => Promise<void>;
 	readonly sections: TaskSections;
+	/** The viewer's recurring check-offs of the last seven days (Done's recurring half). */
+	readonly recentCompletions?: readonly TaskRecentCompletion[];
 	/** Labels of the page's own load legs that degraded (the layout's warnings). */
 	readonly loadWarnings?: readonly string[];
 	readonly categories: readonly TaskCategoryItem[];
@@ -86,6 +88,8 @@ export class TasksPageState {
 	/** Pending / requested assignment queues, straight from the load. */
 	pendingAssignments = $state<TaskPageRow[]>([]);
 	requestedByMe = $state<TaskPageRow[]>([]);
+	/** Recurring check-offs from the history table (a recurring row's completedAt stays null). */
+	private recentCompletions = $state<TaskRecentCompletion[]>([]);
 	/** Legs of the load that degraded, named by the read. */
 	warnings = $state<string[]>([]);
 	/** TaskId → optimistic completion state while a toggle is in flight. */
@@ -97,7 +101,7 @@ export class TasksPageState {
 	private focusOverride = $state<{ id: string; startedAt: string | null } | null>(null);
 
 	chip = $state<TaskChip>('all');
-	view = $state<TaskOwnerView>('open');
+	view = $state<TaskOwnerView>('any');
 	timeFilter = $state<TaskTimeFilter>('all');
 	searchQuery = $state('');
 	sortBy = $state<TaskSortKey>('urgency');
@@ -149,6 +153,7 @@ export class TasksPageState {
 		this.serverRows = [...options.sections.myTasks].map(normalizeDueShapes);
 		this.pendingAssignments = [...options.sections.pendingAssignments];
 		this.requestedByMe = [...options.sections.requestedByMe];
+		this.recentCompletions = [...(options.recentCompletions ?? [])];
 		this.warnings = [...new Set([...options.sections.warnings, ...(options.loadWarnings ?? [])])];
 		this.categories = [...options.categories];
 		this.sortBy = this.sortPref.read();
@@ -188,29 +193,31 @@ export class TasksPageState {
 	filteredDone = $derived(this.completedTasks.filter((row) => this.passesFilters(row)));
 
 	/** What the chips/search/tag filter and the owner axis left, in list order. */
-	visibleOpen = $derived(
-		this.view === 'done' ? [] : this.filteredOpen.filter((row) => this.inView(row))
-	);
+	visibleOpen = $derived(this.filteredOpen.filter((row) => this.inView(row)));
 	visibleDone = $derived(this.filteredDone.filter((row) => this.inView(row)));
 	matched = $derived([...this.visibleOpen, ...this.visibleDone]);
-	counts = $derived.by(() => taskBucketCounts(this.matched, this.clock()));
+	/** The time axis in one pass: the active chip's rows and every chip's count agree. */
+	private timeView = $derived.by(() =>
+		taskTimeFilterView({
+			rows: this.matched,
+			recurringCompletions: this.recentCompletions,
+			filter: this.timeFilter,
+			now: this.clock()
+		})
+	);
+	counts = $derived(this.timeView.counts);
 	rows = $derived(
-		this.matched
-			.filter(
-				(row) =>
-					this.timeFilter === 'all' || taskUrgencyBucket(row, this.clock()) === this.timeFilter
-			)
-			.sort((a, b) => sortTaskRows(a, b, this.sortBy, this.clock()))
+		[...this.timeView.rows].sort((a, b) => sortTaskRows(a, b, this.sortBy, this.clock()))
 	);
 	split = $derived(splitTasksByRecurrence(this.rows));
-	completedThisWeek = $derived.by(() =>
-		countTasksCompletedThisWeek(this.completedTasks, this.clock())
-	);
+	completedThisWeek = $derived(this.timeView.doneThisWeek);
+	/** The Assignments card: self-assignments dropped, "waiting" = pending only. */
+	assignments = $derived(taskAssignmentsCard(this.pendingAssignments, this.requestedByMe));
 
 	tagFilterActive = $derived(this.tagFilter.trim().length > 0);
 	queryActive = $derived(this.searchQuery.trim().length > 0);
 	chipActive = $derived(this.chip !== 'all');
-	viewActive = $derived(this.view !== 'open');
+	viewActive = $derived(this.view !== 'any');
 	timeActive = $derived(this.timeFilter !== 'all');
 	anyFilterActive = $derived(
 		this.tagFilterActive ||
@@ -289,8 +296,13 @@ export class TasksPageState {
 	 * adopts the queues and warnings it did not receive through a method.
 	 * The main list arrives through `refresh`'s own load, so only these move.
 	 */
-	syncSections(sections: TaskSections, loadWarnings: readonly string[]): void {
+	syncSections(
+		sections: TaskSections,
+		loadWarnings: readonly string[],
+		recentCompletions: readonly TaskRecentCompletion[] = []
+	): void {
 		this.serverRows = [...sections.myTasks].map(normalizeDueShapes);
+		this.recentCompletions = [...recentCompletions];
 		this.pendingAssignments = [...sections.pendingAssignments];
 		this.requestedByMe = [...sections.requestedByMe];
 		this.warnings = [...new Set([...sections.warnings, ...loadWarnings])];

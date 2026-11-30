@@ -211,3 +211,52 @@ describe('TaskQuickAddState — smart tasks', () => {
 		expect(toasts.items[0]?.text).toBe('Added "Change the oil" — every year.');
 	});
 });
+
+/**
+ * The full pipeline, phrase → parse → the `POST /api/tasks` body: priority
+ * tokens and due prepositions reach the wire, not just the regex. NOW is
+ * Tuesday 15 Sep 2026 (TZ=UTC); the zone is UTC, so due lands 23:59Z.
+ */
+describe('TaskQuickAddState — priority and due phrases reach the POST body', () => {
+	const rows: {
+		phrase: string;
+		title: string;
+		priority: 'high' | 'normal' | 'low';
+		dueDate: string | null;
+		assignedTo?: string | null;
+	}[] = [
+		{ phrase: 'Dentist next tuesday !high', title: 'Dentist', priority: 'high', dueDate: '2026-09-22T23:59:00.000Z' },
+		{ phrase: 'Gift for mom by friday', title: 'Gift for mom', priority: 'normal', dueDate: '2026-09-18T23:59:00.000Z' },
+		{ phrase: '!high call grandma by friday', title: 'call grandma', priority: 'high', dueDate: '2026-09-18T23:59:00.000Z' },
+		{ phrase: 'Pay bills by the 15th !low', title: 'Pay bills', priority: 'low', dueDate: '2026-09-15T23:59:00.000Z' },
+		{ phrase: 'Pay bills by the 1st !low', title: 'Pay bills', priority: 'low', dueDate: '2026-10-01T23:59:00.000Z' },
+		{ phrase: 'Pick up book by Roald Dahl', title: 'Pick up book by Roald Dahl', priority: 'normal', dueDate: null },
+		{
+			phrase: 'Water plants by tomorrow @maya !!',
+			title: 'Water plants',
+			priority: 'normal',
+			dueDate: '2026-09-16T23:59:00.000Z',
+			assignedTo: 'u2'
+		},
+		{ phrase: 'buy milk !', title: 'buy milk', priority: 'low', dueDate: null },
+		{ phrase: 'Call mom!', title: 'Call mom!', priority: 'normal', dueDate: null },
+		{ phrase: 'Essay due by dec 5 urgent', title: 'Essay', priority: 'high', dueDate: '2026-12-05T23:59:00.000Z' }
+	];
+
+	it.each(rows)('$phrase', async (row) => {
+		const create = vi.fn<TasksApi['create']>(async () => ({
+			ok: true as const,
+			data: { success: true as const, task: wireTask() }
+		}));
+		const { state } = buildState({ api: fakeApi({ create }) });
+		state.setTitle(row.phrase);
+		await state.add();
+		expect(create).toHaveBeenCalledTimes(1);
+		expect(create.mock.calls[0][0]).toMatchObject({
+			title: row.title,
+			priority: row.priority,
+			dueDate: row.dueDate,
+			...(row.assignedTo !== undefined ? { assignedTo: row.assignedTo } : {})
+		});
+	});
+});

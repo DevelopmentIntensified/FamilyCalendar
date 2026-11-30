@@ -190,10 +190,18 @@ export async function listCompletionInstantRows(
 export async function listDayCompletionRows(
 	db: Db,
 	values: { readonly userId: string; readonly startIso: string; readonly endIso: string }
-): Promise<{ readonly id: string; readonly title: string; readonly completedAt: string }[]> {
+): Promise<
+	{
+		readonly id: string;
+		readonly taskId: string;
+		readonly title: string;
+		readonly completedAt: string;
+	}[]
+> {
 	return await db
 		.select({
 			id: taskCompletions.id,
+			taskId: taskCompletions.taskId,
 			title: tasks.title,
 			completedAt: taskCompletions.completedAt
 		})

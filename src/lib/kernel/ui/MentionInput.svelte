@@ -13,17 +13,14 @@
 	 * insert lock it for that fragment, and a plain Enter picks the highlighted
 	 * row or submits. Shift+Enter is always a newline.
 	 *
-	 * Enter is only ever the picker's when the dropdown is open: with it closed
-	 * the key is left alone, so a multi-line caller (the quick-add paste box)
-	 * gets its newline and no submit. An IME composition's Enter (isComposing)
-	 * belongs to the IME, not to us.
+	 * With the dropdown open, Enter is the picker's. With it closed, a plain
+	 * Enter submits (`submitOnEnter`, default true); a caller that genuinely
+	 * needs Enter = newline passes `submitOnEnter={false}`. Pasted lists keep
+	 * their newlines either way, and Shift+Enter types one. An IME
+	 * composition's Enter (isComposing) belongs to the IME, not to us.
 	 */
 	import { idColor } from './colorHash';
-	import {
-		filterMentions,
-		type MentionEveryoneOption,
-		type MentionPerson
-	} from './mentionFilter';
+	import { filterMentions, type MentionEveryoneOption, type MentionPerson } from './mentionFilter';
 
 	const DEFAULT_CLASS =
 		'w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500';
@@ -37,6 +34,11 @@
 		everyone?: MentionEveryoneOption | null;
 		/** Plain Enter while the dropdown has nothing to pick. */
 		onsubmit?: (() => void) | null;
+		/**
+		 * Whether a plain Enter with the dropdown closed submits (default) or is
+		 * left to the textarea as a newline.
+		 */
+		submitOnEnter?: boolean;
 		/** Every edit: typing, and each inserted mention. */
 		onchange?: ((value: string) => void) | null;
 		placeholder?: string;
@@ -54,6 +56,7 @@
 		people = [],
 		everyone = null,
 		onsubmit = null,
+		submitOnEnter = true,
 		onchange = null,
 		placeholder = undefined,
 		class: klass = DEFAULT_CLASS,
@@ -227,11 +230,11 @@
 		}
 
 		if (event.key === 'Enter' && !event.shiftKey) {
-			// Enter is the picker's only while the list is open: it picks the
-			// highlighted row — the group row assigns the whole group — or, with
-			// nothing highlighted, submits. Closed, the key is left to the
-			// textarea, which types the newline (Shift+Enter is always a newline).
-			if (!show) return;
+			// Open list: Enter picks the highlighted row — the group row assigns
+			// the whole group — or, with nothing highlighted, submits. Closed, it
+			// submits unless the caller opted out (then the textarea types the
+			// newline). Shift+Enter is always a newline.
+			if (!show && !submitOnEnter) return;
 			event.preventDefault();
 			if (activeOption) pick(activeOption);
 			else onsubmit?.();
@@ -334,16 +337,13 @@
 							aria-hidden="true"
 							class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold {idColor(
 								option.person.id
-							)}"
-							>{(labelOf(option.person)[0] ?? '?').toUpperCase()}</span
+							)}">{(labelOf(option.person)[0] ?? '?').toUpperCase()}</span
 						>
 						<span class="min-w-0 flex-1">
 							<span class="block truncate text-sm font-semibold text-slate-800"
 								>{labelOf(option.person)}</span
 							>
-							<span class="block truncate text-xs text-slate-500"
-								>{handleOf(option.person)}</span
-							>
+							<span class="block truncate text-xs text-slate-500">{handleOf(option.person)}</span>
 						</span>
 						{#if selected}<span aria-hidden="true" class="text-sm text-primary-600">✓</span>{/if}
 					</button>

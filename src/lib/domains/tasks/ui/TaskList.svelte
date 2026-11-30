@@ -1,6 +1,6 @@
 <!--
 	The "Your tasks" card: the filter line (owner chips, scope chips, search,
-	sort), the jump bar with bucket counts, the two labelled lists (One-off
+	sort), the jump bar with bucket counts (Done lives there only), the two labelled lists (One-off
 	leads, Recurring follows), the tail states, and "Clear completed".
 
 	The behaviour is the state class's (`TasksPageState`); this component is the
@@ -180,7 +180,7 @@
 	<!-- The jump bar: time is a filter state, carrying the bucket counts. -->
 	<div class="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Filter tasks by time">
 		{#each TASK_TIME_FILTERS as filter (filter.value)}
-			{@const n = filter.value === 'all' ? state.matched.length : state.counts[filter.value]}
+			{@const n = state.counts[filter.value]}
 			<button
 				type="button"
 				onclick={() => state.setTimeFilter(filter.value)}
@@ -270,7 +270,11 @@
 					</h3>
 					<div class="space-y-1.5">
 						{#each group.list as task (task.id)}
-							{#if task.completedAt}
+							{#if task.completedAt && task.recurrenceFrequency}
+								<!-- A recurring check-off: its Task is still open (next
+								     occurrence), so the row is a record, not a toggle. -->
+								<TaskDoneRow {task} busy={false} checkOff />
+							{:else if task.completedAt}
 								<TaskDoneRow
 									{task}
 									busy={state.busyId === task.id}
@@ -322,23 +326,28 @@
 		</div>
 	{/if}
 
-	{#if state.filteredDone.length > 0}
+	{#if state.filteredDone.length > 0 || state.completedThisWeek > 0}
 		<div class="mt-6 flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
 			{#if state.completedThisWeek > 0}
-				<span class="mr-auto text-xs text-emerald-600"
-					>· {state.completedThisWeek} completed this week</span
+				<button
+					type="button"
+					onclick={() => state.setTimeFilter('done')}
+					class="mr-auto text-xs text-emerald-600 hover:underline"
+					>· {state.completedThisWeek} completed this week</button
 				>
 			{/if}
-			<ConfirmAction
-				label="Clear completed"
-				ask="Delete all completed?"
-				confirmLabel="Yes, delete"
-				cancelLabel="No"
-				pendingLabel="Deleting…"
-				variant="text"
-				testid="clear-completed"
-				onconfirm={() => state.clearCompleted()}
-			/>
+			{#if state.filteredDone.length > 0}
+				<ConfirmAction
+					label="Clear completed"
+					ask="Delete all completed?"
+					confirmLabel="Yes, delete"
+					cancelLabel="No"
+					pendingLabel="Deleting…"
+					variant="text"
+					testid="clear-completed"
+					onconfirm={() => state.clearCompleted()}
+				/>
+			{/if}
 		</div>
 	{/if}
 </section>

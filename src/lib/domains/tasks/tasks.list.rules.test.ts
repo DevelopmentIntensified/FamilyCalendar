@@ -10,13 +10,18 @@ import {
 	mergeDayCompletions,
 	sortTaskRows,
 	splitTasksByRecurrence,
+	TASK_OWNER_VIEWS,
+	TASK_TIME_FILTERS,
+	taskAssignmentsCard,
 	taskBucketCounts,
 	taskInOwnerView,
 	taskLateChip,
 	taskLateDays,
 	taskMemberName,
 	taskRowFromWire,
-	taskUrgencyBucket
+	taskTimeFilterView,
+	taskUrgencyBucket,
+	type TaskTimeFilter
 } from './tasks.list.rules';
 
 /** A fixed "now": local noon on 15 September 2026. */
@@ -179,7 +184,7 @@ describe('filters', () => {
 		expect(taskInOwnerView(mine, 'mine', 'u1')).toBe(false);
 		expect(taskInOwnerView(mine, 'created', 'u1')).toBe(true);
 		expect(taskInOwnerView(handedToMe, 'created', 'u1')).toBe(false);
-		expect(taskInOwnerView(handedToMe, 'open', 'u1')).toBe(true);
+		expect(taskInOwnerView(handedToMe, 'any', 'u1')).toBe(true);
 	});
 });
 
@@ -247,5 +252,189 @@ describe('mergeDayCompletions', () => {
 				{ id: 'at', completedAt: '2026-11-02T07:00:00.000Z' }
 			]).map((row) => row.id)
 		).toEqual(['at', 'none']);
+	});
+});
+
+describe('one Done concept: the time axis owns it', () => {
+	it('Done is a time filter, never an owner view', () => {
+		expect(TASK_OWNER_VIEWS.map((view) => view.value)).toEqual(['any', 'mine', 'created']);
+		expect(TASK_OWNER_VIEWS.map((view) => view.label)).not.toContain('Done');
+		expect(TASK_TIME_FILTERS.filter((filter) => filter.label === 'Done')).toHaveLength(1);
+	});
+});
+
+describe('taskTimeFilterView — rows and counts from one pass', () => {
+	const overdue = buildTaskRow({ id: 'overdue', dueDate: at(8, 10) });
+	const today = buildTaskRow({ id: 'today', dueDate: at(8, 15) });
+	const later = buildTaskRow({ id: 'later', dueDate: at(8, 20) });
+	const undated = buildTaskRow({ id: 'undated' });
+	const doneOneOff = buildTaskRow({ id: 'done', completedAt: at(8, 14) });
+	const oldDone = buildTaskRow({ id: 'old-done', completedAt: at(7, 1) });
+	// A recurring Task never carries completedAt: its cursor moved on.
+	const weekly = buildTaskRow({
+		id: 'weekly',
+		dueDate: at(8, 21),
+		recurrenceFrequency: 'weekly',
+		recurrenceInterval: 1,
+		completionCount: 3
+	});
+	const daily = buildTaskRow({
+		id: 'daily',
+		dueDate: at(8, 15),
+		recurrenceFrequency: 'daily',
+		recurrenceInterval: 1
+	});
+	const rows = [overdue, today, later, undated, doneOneOff, oldDone, weekly, daily];
+	const checkOffs = [
+		{ taskId: 'weekly', completedAt: at(8, 13) },
+		{ taskId: 'weekly', completedAt: at(8, 14, 18) },
+		// Outside the seven-day window: not "done this period".
+		{ taskId: 'daily', completedAt: at(8, 1) },
+		// A Task the filters already removed never comes back through history.
+		{ taskId: 'filtered-out', completedAt: at(8, 14) }
+	];
+
+	const table: { filter: TaskTimeFilter; ids: string[] }[] = [
+		{
+			filter: 'all',
+			ids: ['overdue', 'today', 'later', 'undated', 'done', 'old-done', 'weekly', 'daily']
+		},
+		{ filter: 'overdue', ids: ['overdue'] },
+		{ filter: 'today', ids: ['today', 'daily'] },
+		{ filter: 'upnext', ids: ['later', 'undated', 'weekly'] },
+		{ filter: 'done', ids: ['done', 'old-done', 'weekly'] }
+	];
+
+	it.each(table)('$filter shows $ids', ({ filter, ids }) => {
+		const view = taskTimeFilterView({ rows, recurringCompletions: checkOffs, filter, now: NOW });
+		expect(view.rows.map((row) => row.id)).toEqual(ids);
+	});
+
+	it.each(table)('the $filter chip count equals the rows it shows', ({ filter, ids }) => {
+		const view = taskTimeFilterView({ rows, recurringCompletions: checkOffs, filter, now: NOW });
+		expect(view.counts[filter]).toBe(ids.length);
+	});
+
+	it('a recurring check-off shows under Done stamped with its latest completion', () => {
+		const view = taskTimeFilterView({
+			rows,
+			recurringCompletions: checkOffs,
+			filter: 'done',
+			now: NOW
+		});
+		const entry = view.rows.find((row) => row.id === 'weekly');
+		expect(entry?.completedAt).toBe(at(8, 14, 18));
+		expect(entry?.recurrenceFrequency).toBe('weekly');
+		// The open occurrence is untouched: it still sits in Up next.
+		expect(weekly.completedAt).toBeNull();
+	});
+
+	it('done this week counts one-offs and each recurring check-off in the window', () => {
+		const view = taskTimeFilterView({ rows, recurringCompletions: checkOffs, filter: 'all', now: NOW });
+		// doneOneOff (14 Sep) + two weekly check-offs; old-done and the 1 Sep daily are outside.
+		expect(view.doneThisWeek).toBe(3);
+	});
+
+	it('with no history the Done chip is the completed one-offs alone', () => {
+		const view = taskTimeFilterView({ rows, recurringCompletions: [], filter: 'done', now: NOW });
+		expect(view.rows.map((row) => row.id)).toEqual(['done', 'old-done']);
+		expect(view.counts).toEqual({ all: 8, overdue: 1, today: 2, upnext: 3, done: 2 });
+	});
+});
+
+describe('taskAssignmentsCard — self-assignments are not assignments', () => {
+	const ME = 'u1';
+	const row = (
+		id: string,
+		userId: string,
+		assignedTo: string | null,
+		assignmentStatus: string
+	) => buildTaskRow({ id, userId, assignedTo, assignmentStatus });
+
+	const table: {
+		name: string;
+		pending: ReturnType<typeof row>[];
+		requested: ReturnType<typeof row>[];
+		toAccept: string[];
+		askedFor: string[];
+		waiting: number;
+	}[] = [
+		{
+			name: 'nothing at all',
+			pending: [],
+			requested: [],
+			toAccept: [],
+			askedFor: [],
+			waiting: 0
+		},
+		{
+			name: 'my own task assigned to me (accepted) is dropped from You asked for',
+			pending: [],
+			requested: [row('self', ME, ME, 'accepted')],
+			toAccept: [],
+			askedFor: [],
+			waiting: 0
+		},
+		{
+			name: 'my own task assigned to me (pending) is dropped from both queues',
+			pending: [row('self-p', ME, ME, 'pending')],
+			requested: [row('self-p', ME, ME, 'pending')],
+			toAccept: [],
+			askedFor: [],
+			waiting: 0
+		},
+		{
+			name: 'an accepted handoff is listed but not waiting',
+			pending: [],
+			requested: [row('sent-ok', ME, 'u-sam', 'accepted')],
+			toAccept: [],
+			askedFor: ['sent-ok'],
+			waiting: 0
+		},
+		{
+			name: 'a pending handoff I sent is waiting',
+			pending: [],
+			requested: [row('sent-wait', ME, 'u-sam', 'pending')],
+			toAccept: [],
+			askedFor: ['sent-wait'],
+			waiting: 1
+		},
+		{
+			name: 'one handed to me is waiting on me',
+			pending: [row('inbox', 'u-dad', ME, 'pending')],
+			requested: [],
+			toAccept: ['inbox'],
+			askedFor: [],
+			waiting: 1
+		},
+		{
+			name: 'the QA mix: six self-tasks, one real pending each way, one accepted',
+			pending: [row('inbox', 'u-dad', ME, 'pending')],
+			requested: [
+				row('s1', ME, ME, 'accepted'),
+				row('s2', ME, ME, 'accepted'),
+				row('s3', ME, ME, 'accepted'),
+				row('s4', ME, ME, 'accepted'),
+				row('s5', ME, ME, 'accepted'),
+				row('s6', ME, ME, 'accepted'),
+				row('sent-wait', ME, 'u-sam', 'pending'),
+				row('sent-ok', ME, 'u-mom', 'accepted')
+			],
+			toAccept: ['inbox'],
+			askedFor: ['sent-wait', 'sent-ok'],
+			waiting: 2
+		}
+	];
+
+	it.each(table)('$name', ({ pending, requested, toAccept, askedFor, waiting }) => {
+		const card = taskAssignmentsCard(pending, requested);
+		expect(card.toAccept.map((task) => task.id)).toEqual(toAccept);
+		expect(card.askedFor.map((task) => task.id)).toEqual(askedFor);
+		expect(card.waiting).toBe(waiting);
+	});
+
+	it('an empty card is hidden', () => {
+		expect(taskAssignmentsCard([], [row('self', ME, ME, 'accepted')]).visible).toBe(false);
+		expect(taskAssignmentsCard([], [row('sent', ME, 'u-sam', 'accepted')]).visible).toBe(true);
 	});
 });

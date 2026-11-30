@@ -39,7 +39,7 @@ import {
 	listTasks,
 	listTaskSections
 } from './tasks.items.service.server';
-import { getStatsPage } from './tasks.stats.service.server';
+import { getStatsPage, listRecurringCompletions } from './tasks.stats.service.server';
 
 // --- Tasks --------------------------------------------------------------------
 
@@ -144,9 +144,14 @@ export const statsPageLoad = pageLoad({
 
 // --- Page ----------------------------------------------------------------
 
+/** The Done chip's window: the same seven days as "N completed this week". */
+const RECENT_COMPLETIONS_MS = 7 * 86_400_000;
+
 /**
  * `GET /calendar/tasks`'s load: the three queues, the viewer's categories, the
- * family roster and the stored zone the quick-add resolves dates in. The group
+ * family roster, the stored zone the quick-add resolves dates in, and the
+ * last seven days' recurring check-offs (the Done chip's recurring half; a
+ * failed read degrades to none plus a load warning, never a 500). The group
  * layout still supplies `user`, `familyId` and the roster for other pages; this
  * page reads them here so its data comes from the module's own services.
  */
@@ -154,11 +159,23 @@ export const tasksPageLoad = pageLoad({
 	auth: 'user',
 	handle: async ({ ctx, actor }) => {
 		const familyId = await resolveMembershipFamilyId(ctx, actor.id);
-		const [sections, categories, roster, timeZone] = await Promise.all([
+		const now = ctx.clock.now();
+		const loadWarnings: string[] = [];
+		const [sections, categories, roster, timeZone, recentCompletions] = await Promise.all([
 			listTaskSections(ctx, actor),
 			listTaskCategories(ctx, actor),
 			listFamilyRoster(ctx, actor, familyId),
-			getTimeZone(ctx, actor.id)
+			getTimeZone(ctx, actor.id),
+			listRecurringCompletions(ctx, actor, {
+				startIso: new Date(now.getTime() - RECENT_COMPLETIONS_MS).toISOString(),
+				endIso: now.toISOString()
+			}).catch((error: unknown) => {
+				ctx.log.warn('tasks_recent_completions_failed', {
+					message: error instanceof Error ? error.message : String(error)
+				});
+				loadWarnings.push('recent check-offs');
+				return [];
+			})
 		]);
 		return {
 			user: { id: actor.id },
@@ -171,7 +188,8 @@ export const tasksPageLoad = pageLoad({
 			})),
 			taskCategories: categories.map(({ id, name }) => ({ id, name })),
 			taskLists: sections,
-			loadWarnings: [] as string[]
+			recentCompletions,
+			loadWarnings
 		};
 	}
 });

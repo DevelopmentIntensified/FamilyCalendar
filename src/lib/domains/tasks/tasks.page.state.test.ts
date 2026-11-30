@@ -90,6 +90,9 @@ function buildState(options: {
 	storage?: ReturnType<typeof memoryStorage>;
 	schedule?: Scheduler;
 	refresh?: () => Promise<void>;
+	recentCompletions?: readonly { taskId: string; completedAt: string }[];
+	pendingAssignments?: readonly TaskPageRow[];
+	requestedByMe?: readonly TaskPageRow[];
 }) {
 	const toasts = memoryToasts();
 	const refresh = options.refresh ?? vi.fn(async () => {});
@@ -100,10 +103,11 @@ function buildState(options: {
 		sections: {
 			...buildTaskSections({
 				myTasks: (options.rows ?? [{ id: 't1' }]).map((row) => buildTaskRow(row)),
-				pendingAssignments: options.memberRows ?? [],
-				requestedByMe: options.memberRows ?? []
+				pendingAssignments: options.pendingAssignments ?? options.memberRows ?? [],
+				requestedByMe: options.requestedByMe ?? options.memberRows ?? []
 			})
 		},
+		recentCompletions: options.recentCompletions,
 		categories: options.categories ?? [],
 		roster: [],
 		currentUserId: 'u1',
@@ -473,5 +477,71 @@ describe('TasksPageState — filters and preferences', () => {
 		const second = buildState({ rows: [{ id: 'a' }], storage });
 		expect(second.state.sortBy).toBe('title');
 		expect(second.state.tagFilter).toBe('gro');
+	});
+});
+
+describe('TasksPageState — one Done concept', () => {
+	const CHECKED = new Date(2026, 8, 14, 18, 0, 0, 0).toISOString();
+	const rows = [
+		{ id: 'open', title: 'Wash the car' },
+		{ id: 'done', title: 'File taxes', completedAt: new Date(2026, 8, 14, 9).toISOString() },
+		{
+			id: 'weekly',
+			title: 'Water plants',
+			recurrenceFrequency: 'weekly',
+			recurrenceInterval: 1,
+			dueDate: new Date(2026, 8, 21, 23, 59).toISOString()
+		}
+	];
+
+	it('a recurring check-off this week shows under Done, and the counts agree with the rows', () => {
+		const { state } = buildState({
+			rows,
+			recentCompletions: [{ taskId: 'weekly', completedAt: CHECKED }]
+		});
+		state.setTimeFilter('done');
+		expect(state.rows.map((row) => row.id).sort()).toEqual(['done', 'weekly']);
+		expect(state.counts.done).toBe(2);
+		expect(state.completedThisWeek).toBe(2);
+		// The next occurrence still sits in Up next.
+		state.setTimeFilter('upnext');
+		expect(state.rows.map((row) => row.id).sort()).toEqual(['open', 'weekly']);
+		expect(state.counts.upnext).toBe(2);
+	});
+
+	it('an owner view never zeroes the time counts', () => {
+		const { state } = buildState({ rows });
+		state.setView('created');
+		expect(state.counts).toEqual({ all: 3, overdue: 0, today: 0, upnext: 2, done: 1 });
+	});
+
+	it('a re-read adopts the new check-offs', () => {
+		const { state } = buildState({ rows });
+		state.setTimeFilter('done');
+		expect(state.rows.map((row) => row.id)).toEqual(['done']);
+		state.syncSections(
+			buildTaskSections({ myTasks: rows.map((row) => buildTaskRow(row)) }),
+			[],
+			[{ taskId: 'weekly', completedAt: CHECKED }]
+		);
+		expect(state.rows.map((row) => row.id).sort()).toEqual(['done', 'weekly']);
+	});
+});
+
+describe('TasksPageState — Assignments card', () => {
+	it('drops self-assignments and counts only pending handoffs as waiting', () => {
+		const { state } = buildState({
+			rows: [],
+			pendingAssignments: [
+				buildTaskRow({ id: 'inbox', userId: 'u-dad', assignedTo: 'u1', assignmentStatus: 'pending' })
+			],
+			requestedByMe: [
+				buildTaskRow({ id: 'self', userId: 'u1', assignedTo: 'u1', assignmentStatus: 'accepted' }),
+				buildTaskRow({ id: 'sent', userId: 'u1', assignedTo: 'u-sam', assignmentStatus: 'accepted' })
+			]
+		});
+		expect(state.assignments.toAccept.map((row) => row.id)).toEqual(['inbox']);
+		expect(state.assignments.askedFor.map((row) => row.id)).toEqual(['sent']);
+		expect(state.assignments.waiting).toBe(1);
 	});
 });

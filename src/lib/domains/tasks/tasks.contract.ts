@@ -843,5 +843,7 @@ export type TaskPageData = {
 	readonly familyMembers: readonly TaskRosterMember[];
 	readonly taskCategories: readonly TaskCategoryItem[];
 	readonly taskLists: TaskSections;
+	/** The last seven days' recurring check-offs (the Done chip's recurring half). */
+	readonly recentCompletions?: readonly { readonly taskId: string; readonly completedAt: string }[];
 	readonly loadWarnings: readonly string[];
 };

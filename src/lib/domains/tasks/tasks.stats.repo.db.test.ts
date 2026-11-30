@@ -264,8 +264,18 @@ describe('listDayCompletionRows', () => {
 				endIso: '2026-11-03T00:00:00.000Z'
 			})
 		).toEqual([
-			{ id: expect.any(String), title: 'Practice piano', completedAt: '2026-11-02 18:00:00+00' },
-			{ id: expect.any(String), title: 'Practice piano', completedAt: '2026-11-02 07:00:00+00' }
+			{
+				id: expect.any(String),
+				taskId: expect.any(String),
+				title: 'Practice piano',
+				completedAt: '2026-11-02 18:00:00+00'
+			},
+			{
+				id: expect.any(String),
+				taskId: expect.any(String),
+				title: 'Practice piano',
+				completedAt: '2026-11-02 07:00:00+00'
+			}
 		]);
 	});
 });

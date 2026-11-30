@@ -37,6 +37,7 @@
 		toasts,
 		refresh,
 		sections: data.taskLists,
+		recentCompletions: data.recentCompletions,
 		loadWarnings: data.loadWarnings,
 		categories: data.taskCategories,
 		roster: data.familyMembers,
@@ -60,7 +61,7 @@
 	$effect(() => {
 		if (data.taskLists !== seenSections) {
 			seenSections = data.taskLists;
-			page.syncSections(data.taskLists, data.loadWarnings);
+			page.syncSections(data.taskLists, data.loadWarnings, data.recentCompletions);
 		}
 		page.syncCategories(data.taskCategories);
 	});
@@ -69,7 +70,10 @@
 <div class="min-h-screen bg-slate-50">
 	<div class="mx-auto max-w-4xl px-3 py-4 pb-20 sm:px-4">
 		<!-- Header card (family-hub hero pattern). -->
-		<section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-labelledby="tasks-heading">
+		<section
+			class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+			aria-labelledby="tasks-heading"
+		>
 			<div class="min-w-0">
 				<h1 id="tasks-heading" class="text-xl font-bold text-slate-900">Tasks</h1>
 				<p class="mt-0.5 text-xs text-slate-500">
@@ -109,7 +113,7 @@
 
 		<TaskList state={page} {currentUserId} />
 
-		{#if page.pendingAssignments.length > 0 || page.requestedByMe.length > 0}
+		{#if page.assignments.visible}
 			<TaskAssignments state={page} />
 		{/if}
 

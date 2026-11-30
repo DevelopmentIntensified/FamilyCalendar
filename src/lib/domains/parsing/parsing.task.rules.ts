@@ -120,9 +120,53 @@ const TASK_QUICK_ADD_DATE_RE = new RegExp(
 	'i'
 );
 
-/** Priority keywords, word-order tolerant. */
+/**
+ * Priority keywords, word-order tolerant. Medium/normal is stated but maps to
+ * the stored `normal`; "not urgent"/"not important" sit before the bare words
+ * so the longer phrase wins at the same spot.
+ */
 const TASK_QUICK_ADD_PRIORITY_RE =
-	/\b(high\s*-?\s*priority|low\s*-?\s*priority|priority\s*[:=]?\s*(high|low)|not\s+urgent|urgent|asap)\b/i;
+	/\b(high\s*-?\s*priority|low\s*-?\s*priority|(?:medium|normal)\s*-?\s*priority|priority\s*[:=]?\s*(high|low|medium|normal)|not\s+urgent|not\s+important|urgent|important|asap)\b/i;
+
+/**
+ * Bang priority tokens: `!high`/`!h`/`!!!`, `!medium`/`!med`/`!m`/`!!`,
+ * `!low`/`!l`/`!`. Only a whole word counts — whitespace or the edge on both
+ * sides — so `Call mom!`, `Party time!!!` and `Yahoo!mail` keep their `!`.
+ * A trailing "priority" word is eaten with the token ("!high priority").
+ */
+const TASK_QUICK_ADD_BANG_RE =
+	/(^|\s)(!{1,3}|!(?:high|h|medium|med|m|low|l))(?:\s+priority)?(?=$|\s)/i;
+
+/** A bang token's priority: three bangs or `!h…` high, two or `!m…` medium, one or `!l…` low. */
+function bangPriority(token: string): QuickAddPriority {
+	const t = token.toLowerCase();
+	if (t === '!!!' || t.startsWith('!h')) return 'high';
+	if (t === '!!' || t.startsWith('!m')) return 'normal';
+	return 'low';
+}
+
+/** A keyword match's priority. */
+function wordPriority(phrase: string): QuickAddPriority {
+	const p = phrase.toLowerCase();
+	if (/low|not\s+urgent|not\s+important/.test(p)) return 'low';
+	if (/medium|normal/.test(p)) return 'normal';
+	return 'high';
+}
+
+/**
+ * A due-date preposition directly before a matched date ("by friday", "due by
+ * dec 5", "before tomorrow", "on friday"). Consumed WITH the date; anywhere
+ * else ("book by Roald Dahl") it is title text.
+ */
+const TASK_QUICK_ADD_DUE_PREP_RE = /(?:^|\s)((?:due\s+(?:by|on|before)|due|by|before|on)\s+)$/i;
+
+/**
+ * A day of the month — "by the 15th", "on the 1st", "due the 28th". The
+ * preposition and the ordinal suffix are required, so "the 5th chapter" is
+ * never a date.
+ */
+const TASK_QUICK_ADD_MONTH_DAY_RE =
+	/\b(?:due\s+(?:by|on|before)|due|by|before|on)\s+the\s+(\d{1,2})(?:st|nd|rd|th)\b/i;
 
 type RecurrenceUnit = 'day' | 'week' | 'month' | 'year';
 
@@ -137,6 +181,17 @@ export function normalizeQuickAddTags(matches: string[]): string[] {
 		out.push(name);
 	}
 	return out.sort();
+}
+
+/**
+ * Strip a matched date AND the due preposition right before it ("by",
+ * "due by", "before", "on"), so no preposition is left dangling.
+ */
+function stripDateWithPreposition(input: string, match: RegExpMatchArray): string {
+	const at = match.index!;
+	const prep = TASK_QUICK_ADD_DUE_PREP_RE.exec(input.slice(0, at));
+	const start = prep ? at - prep[1].length : at;
+	return input.slice(0, start) + input.slice(at + match[0].length);
 }
 
 /** Strip a matched keyword/phrase out of the original string at its position. */
@@ -271,6 +326,16 @@ function monthDayDate(
 	});
 }
 
+/**
+ * "the 15th" → this month's 15th, or next month's once it has passed; today's
+ * day stays today. A short month clamps ("the 31st" in September is the 30th).
+ */
+function dayOfMonthDate(now: Date, zone: string, day: number): DateTime {
+	const today = endOfDayNow(now, zone);
+	const target = day >= today.day ? today : today.plus({ months: 1 });
+	return monthDayDate(now, zone, target.month, day, target.year);
+}
+
 interface RecurrenceResult {
 	frequency: RecurrenceFrequency | null;
 	interval: number | null;
@@ -345,6 +410,12 @@ function resolveDateStep(title: string, now: Date, zone: string): DateResolution
 		const month = MONTH_INDEX_0[md[1].toLowerCase()] + 1;
 		const year = md[3] ? parseInt(md[3], 10) : null;
 		return { due: monthDayDate(now, zone, month, parseInt(md[2], 10), year), match: md };
+	}
+
+	const dom = title.match(TASK_QUICK_ADD_MONTH_DAY_RE);
+	if (dom) {
+		const day = parseInt(dom[1], 10);
+		if (day >= 1 && day <= 31) return { due: dayOfMonthDate(now, zone, day), match: dom };
 	}
 
 	const rel = title.match(TASK_QUICK_ADD_RELATIVE_RE);
@@ -489,13 +560,20 @@ export function parseTaskQuickAdd(raw: string, options: TaskQuickAddOptions): Ta
 	const { now, zone, members } = options;
 	let title = raw.trim();
 
-	// 1. Priority keyword, removed from the title.
+	// 1. Priority: a bang token ("!high", "!!") first, else a keyword
+	// ("urgent", "low priority"); one source, removed from the title.
 	let priority: QuickAddPriority = 'normal';
 	let priorityStated = false;
-	const pm = title.match(TASK_QUICK_ADD_PRIORITY_RE);
-	if (pm) {
+	const bang = title.match(TASK_QUICK_ADD_BANG_RE);
+	const pm = bang ? null : title.match(TASK_QUICK_ADD_PRIORITY_RE);
+	if (bang) {
 		priorityStated = true;
-		priority = /(low|not\s+urgent)/.test(pm[0].toLowerCase()) ? 'low' : 'high';
+		priority = bangPriority(bang[2]);
+		// Keep the leading whitespace group so the words around it stay apart.
+		title = title.slice(0, bang.index! + bang[1].length) + title.slice(bang.index! + bang[0].length);
+	} else if (pm) {
+		priorityStated = true;
+		priority = wordPriority(pm[0]);
 		title = stripMatch(title, pm);
 	}
 
@@ -516,7 +594,7 @@ export function parseTaskQuickAdd(raw: string, options: TaskQuickAddOptions): Ta
 	const resolved = resolveDateStep(title, now, zone);
 	if (resolved.match) {
 		dueDate = resolved.due!.toJSDate().toISOString();
-		title = stripMatch(title, resolved.match)
+		title = stripDateWithPreposition(title, resolved.match)
 			.replace(TASK_QUICK_ADD_CLOCK_RE, '')
 			.replace(/\bdue\b/gi, '');
 	} else if (recurrence.due) {
