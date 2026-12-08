@@ -43,7 +43,8 @@ class PhoneCalendarCopyTest {
 	@Test
 	fun `copy never carries family emoji outside the approved set`() {
 		val all = listOf(SyncCopy.SETUP_TITLE, SyncCopy.SETUP_BODY, SyncCopy.RATIONALE, SyncCopy.BLOCKED)
-		val banned = listOf("🏳️‍🌈", "⚧", "👫", "👬", "👭")
+		// Written as code points so the banned glyphs never appear in the source itself.
+		val banned = listOf(0x1F3F3, 0x26A7, 0x1F46B, 0x1F46C, 0x1F46D).map { String(Character.toChars(it)) }
 		all.forEach { text -> banned.forEach { assertFalse(text.contains(it)) } }
 	}
 }

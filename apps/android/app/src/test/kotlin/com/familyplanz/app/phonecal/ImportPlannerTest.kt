@@ -10,8 +10,8 @@ import java.time.Instant
 class ImportPlannerTest {
 	private fun ms(iso: String) = Instant.parse(iso).toEpochMilli()
 
-	private fun dev(id: Long, title: String, start: String, end: String = start, allDay: Boolean = false, calendarId: Long = 1) =
-		DeviceEvent(eventId = id, calendarId = calendarId, title = title, startMillis = ms(start), endMillis = ms(end), allDay = allDay)
+	private fun dev(id: Long, title: String, start: String, end: String = start, allDay: Boolean = false) =
+		DeviceEvent(eventId = id, calendarId = 1, title = title, startMillis = ms(start), endMillis = ms(end), allDay = allDay)
 
 	@Test
 	fun `the device key is the event id plus the instance start, so each occurrence is distinct`() {
@@ -49,8 +49,8 @@ class ImportPlannerTest {
 
 	@Test
 	fun `the same title and start in two phone calendars is sent once (case and spaces ignored)`() {
-		val a = dev(1, "Dentist", "2026-12-08T10:00:00Z", calendarId = 1)
-		val b = dev(2, "  dentist ", "2026-12-08T10:00:00Z", calendarId = 2)
+		val a = dev(1, "Dentist", "2026-12-08T10:00:00Z")
+		val b = dev(2, "  dentist ", "2026-12-08T10:00:00Z").copy(calendarId = 2)
 		val plan = ImportPlanner.plan(listOf(a, b), imported = emptySet(), exportedEventIds = emptySet())
 		assertEquals(listOf(a), plan.toSend)
 		assertEquals(1, plan.duplicates)

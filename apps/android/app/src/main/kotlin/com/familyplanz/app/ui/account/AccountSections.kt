@@ -12,6 +12,7 @@ enum class AccountSection(val label: String, val hash: String) {
 	FAMILIES("Your families", "families"),
 	NOTIFICATIONS("Notifications", "notifications"),
 	CALENDAR("Calendar", "calendar"),
+	PHONE_CALENDAR("Phone calendar", "phone"),
 	DASHBOARD("Dashboard", "dashboard"),
 	PLAN("Plan & usage", "plan"),
 	EMAIL("Email", "email"),

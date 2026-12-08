@@ -87,12 +87,6 @@ class PhoneCalendarViewModel(
 		}
 	}
 
-	private fun loadProblem(device: Throwable?, fp: ApiResult<*>): SyncResult? = when {
-		device != null -> SyncResult(SyncKind.IMPORT, "Couldn't read your phone calendars.", listOf(device.message.orEmpty()))
-		fp is ApiResult.Err -> SyncResult(SyncKind.IMPORT, "Couldn't load your FamilyPlanz calendars.", listOf(fp.error.message))
-		else -> null
-	}
-
 	fun toggleImport(calendarId: Long) {
 		_ui.update { ui -> ui.copy(importFrom = if (calendarId in ui.importFrom) ui.importFrom - calendarId else ui.importFrom + calendarId) }
 	}
@@ -107,10 +101,6 @@ class PhoneCalendarViewModel(
 
 	fun setRange(days: Int) {
 		_ui.update { it.copy(rangeDays = days) }
-	}
-
-	fun dismissResult() {
-		_ui.update { it.copy(result = null) }
 	}
 
 	fun runImport() {
@@ -152,4 +142,11 @@ class PhoneCalendarViewModel(
 			_ui.update { it.copy(busy = null, result = SyncResult(kind, line, report.errors)) }
 		}
 	}
+}
+
+/** Why the pickers are empty, if loading them failed. */
+private fun loadProblem(device: Throwable?, fp: ApiResult<*>): SyncResult? = when {
+	device != null -> SyncResult(SyncKind.IMPORT, "Couldn't read your phone calendars.", listOf(device.message.orEmpty()))
+	fp is ApiResult.Err -> SyncResult(SyncKind.IMPORT, "Couldn't load your FamilyPlanz calendars.", listOf(fp.error.message))
+	else -> null
 }

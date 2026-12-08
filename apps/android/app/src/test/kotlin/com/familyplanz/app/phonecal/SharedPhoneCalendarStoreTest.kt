@@ -30,17 +30,17 @@ class SharedPhoneCalendarStoreTest {
 
 	@Test
 	fun `the setup prompt is shown once`() {
-		val prefs = SharedPhoneCalendarStore(context)
+		val prefs = SharedPhoneCalendarPrefs(context)
 		assertFalse(prefs.setupPromptDone())
 		prefs.markSetupPromptDone()
-		assertTrue(SharedPhoneCalendarStore(context).setupPromptDone())
+		assertTrue(SharedPhoneCalendarPrefs(context).setupPromptDone())
 	}
 
 	@Test
 	fun `a refused permission is remembered so a later refusal reads as permanent`() {
-		val prefs = SharedPhoneCalendarStore(context)
+		val prefs = SharedPhoneCalendarPrefs(context)
 		assertFalse(prefs.askedForPermission())
 		prefs.markAskedForPermission()
-		assertTrue(SharedPhoneCalendarStore(context).askedForPermission())
+		assertTrue(SharedPhoneCalendarPrefs(context).askedForPermission())
 	}
 }

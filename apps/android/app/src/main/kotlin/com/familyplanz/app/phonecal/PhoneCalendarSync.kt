@@ -4,6 +4,7 @@ import com.familyplanz.app.data.ApiResult
 import com.familyplanz.app.data.EventDto
 import com.familyplanz.app.data.ImportCommitRequest
 import com.familyplanz.app.data.ImportFileDto
+import com.familyplanz.app.data.ImportPreviewDto
 import com.familyplanz.app.data.ImportPreviewRequest
 import com.familyplanz.app.data.ImportSource
 import kotlinx.serialization.json.JsonObject
@@ -45,23 +46,29 @@ class PhoneCalendarSync(
 	private suspend fun importBatch(batch: List<DeviceEvent>, fpCalendarId: String): SyncReport {
 		val ics = IcsWriter.write(batch, now())
 		val file = ImportFileDto(IMPORT_FILE_NAME, Base64.getEncoder().encodeToString(ics.toByteArray(Charsets.UTF_8)))
-		val preview = when (val r = importer.preview(ImportPreviewRequest(fpCalendarId, listOf(file)))) {
-			is ApiResult.Ok -> r.value
-			is ApiResult.Err -> return SyncReport(errors = listOf(r.error.message))
+		return when (val preview = importer.preview(ImportPreviewRequest(fpCalendarId, listOf(file)))) {
+			is ApiResult.Err -> SyncReport(errors = listOf(preview.error.message))
+			is ApiResult.Ok -> commitPicked(batch, fpCalendarId, preview.value)
 		}
+	}
+
+	/** Commits the rows the preview did not flag as already in FamilyPlanz; the rest count as skipped. */
+	private suspend fun commitPicked(batch: List<DeviceEvent>, fpCalendarId: String, preview: ImportPreviewDto): SyncReport {
 		val wanted = preview.defaultSelection.toSet()
 		val picked = preview.items.filter { keyOf(it) in wanted }
 		if (picked.isEmpty()) return SyncReport(skipped = batch.size)
-		val commit = when (val r = importer.commit(ImportCommitRequest(fpCalendarId, picked))) {
-			is ApiResult.Ok -> r.value
-			is ApiResult.Err -> return SyncReport(errors = listOf(r.error.message))
+		return when (val r = importer.commit(ImportCommitRequest(fpCalendarId, picked))) {
+			is ApiResult.Err -> SyncReport(errors = listOf(r.error.message))
+			is ApiResult.Ok -> {
+				val commit = r.value
+				store.recordImported(ImportPlanner.matchCommitted(batch, commit.importedEvents))
+				SyncReport(
+					written = commit.imported,
+					skipped = batch.size - commit.imported - commit.failed.size,
+					errors = commit.failed.map { "Couldn't add \u201c$it\u201d to FamilyPlanz." },
+				)
+			}
 		}
-		store.recordImported(ImportPlanner.matchCommitted(batch, commit.importedEvents))
-		return SyncReport(
-			written = commit.imported,
-			skipped = batch.size - commit.imported - commit.failed.size,
-			errors = commit.failed.map { "Couldn't add “$it” to FamilyPlanz." },
-		)
 	}
 
 	/** FamilyPlanz events in [from]..[to] into phone calendar [targetCalendarId] (null = the app's own local calendar). */

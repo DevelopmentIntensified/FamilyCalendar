@@ -101,7 +101,8 @@ class PhoneCalendarSyncTest {
 		val camp = EventDto(id = "camp", title = "Camp", start = "2026-12-20T15:00:00Z", end = "2026-12-22T15:00:00Z")
 		val events = FamilyPlanzEvents { from, to ->
 			asked += from to to
-			ApiResult.Ok(listOf(camp, camp.copy(start = "2026-12-21T15:00:00Z"), EventDto(id = "piano", title = "Piano", start = "2027-01-04T22:00:00Z")))
+			val piano = EventDto(id = "piano", title = "Piano", start = "2027-01-04T22:00:00Z")
+			ApiResult.Ok(listOf(camp, camp.copy(start = "2026-12-21T15:00:00Z"), piano))
 		}
 		val store = MemorySyncMapStore()
 		val sync = PhoneCalendarSync(phone, store, FakeImportServer(), events, zone)
@@ -216,7 +217,8 @@ internal class FakeImportServer(
 			}
 		}
 		val fresh = items.filter { it["duplicate"] != JsonPrimitive(true) }.map { it["key"]!!.jsonPrimitive.content }
-		return ApiResult.Ok(ImportPreviewDto(calendarId = request.calendarId, items = items, duplicates = items.size - fresh.size, defaultSelection = fresh))
+		val preview = ImportPreviewDto(request.calendarId, items = items, duplicates = items.size - fresh.size, defaultSelection = fresh)
+		return ApiResult.Ok(preview)
 	}
 
 	override suspend fun commit(request: ImportCommitRequest): ApiResult<ImportCommitDto> {
