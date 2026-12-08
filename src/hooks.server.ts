@@ -37,6 +37,26 @@ function isAdminRoute(pathname: string): boolean {
 	return matchesRoute(pathname, adminProtectedRoutes);
 }
 
+/**
+ * 401 for the Bearer surface. RFC 6750 §3: a request with no credentials gets
+ * a bare challenge; a rejected token gets `error="invalid_token"`. MCP clients
+ * (docs/mcp.md) key off this header.
+ */
+function bearerUnauthorized(invalidToken: boolean): Response {
+	const challenge = invalidToken
+		? 'Bearer realm="FamilyPlanz", error="invalid_token"'
+		: 'Bearer realm="FamilyPlanz"';
+	return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+		status: 401,
+		headers: { 'content-type': 'application/json', 'www-authenticate': challenge }
+	});
+}
+
+/** The MCP endpoint (docs/mcp.md) is token-only: no cookie session, ever. */
+function isMcpPath(pathname: string): boolean {
+	return pathname === '/api/mcp' || pathname.startsWith('/api/mcp/');
+}
+
 const sessionHandle: Handle = async ({ event, resolve }) => {
 	// Personal API tokens (TaskFocus): `Authorization: Bearer` on /api/*
 	// authenticates as the token owner with no session. Invalid token →
@@ -46,16 +66,12 @@ const sessionHandle: Handle = async ({ event, resolve }) => {
 		const auth = event.request.headers.get('authorization');
 		if (auth?.startsWith('Bearer ')) {
 			const user = await getUserForApiToken(auth.slice('Bearer '.length).trim());
-			if (!user) {
-				return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-					status: 401,
-					headers: { 'content-type': 'application/json' }
-				});
-			}
+			if (!user) return bearerUnauthorized(true);
 			event.locals.user = user;
 			event.locals.session = null;
 			return resolve(event);
 		}
+		if (isMcpPath(event.url.pathname)) return bearerUnauthorized(false);
 	}
 
 	const cookieValue = event.cookies.get(sessionCookieName);
