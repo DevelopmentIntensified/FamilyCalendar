@@ -31,3 +31,4 @@ Short rollup of active work. The full history up to 2026-11-11 is in [archive/ST
 - [#293](issues/293-phone-focus-sessions.md) Phone focus sessions: Android lane L3.
 - [#294](issues/294-android-shell-theme.md) Android shell/theme: owner review of screenshots.
 - [#309](issues/309-android-event-form-controls.md) Android event form controls: location suggestions.
+- [#323](issues/323-android-phone-calendar-sync.md) Phone calendar sync (Settings › Phone calendar import/export): on-device check still open.
