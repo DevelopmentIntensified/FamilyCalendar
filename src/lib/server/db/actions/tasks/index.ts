@@ -20,7 +20,7 @@ export {
 	syncRecurringCursors
 } from './cursor';
 export { normalizeTags } from './tags';
-export { isFamilyMember, canMutateTask } from './auth';
+export { isFamilyMember, canMutateTask, getMutableTask } from './auth';
 export {
 	createTask,
 	updateTask,

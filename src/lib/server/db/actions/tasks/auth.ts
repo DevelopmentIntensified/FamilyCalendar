@@ -3,8 +3,7 @@
 
 import { and, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { familyMembers, type Task } from '$lib/server/db/schema';
-
+import { familyMembers, tasks, type Task } from '$lib/server/db/schema';
 
 /**
  * Single family-membership seam: existence of a familyMembers row grants
@@ -43,4 +42,15 @@ export async function canMutateTask(task: Task, userId: string): Promise<boolean
 	const assigned = task.assignedTo === userId;
 	if (assigned) return true;
 	return isFamilyMember(userId, task.familyId);
+}
+
+/**
+ * The task row when `userId` may mutate it, else undefined (unknown id and
+ * no-rights are indistinguishable, like the REST 404). Lets a caller decide
+ * BEFORE a toggle (MCP complete_task is idempotent: it never un-completes).
+ */
+export async function getMutableTask(id: string, userId: string): Promise<Task | undefined> {
+	const [task] = await db.select().from(tasks).where(eq(tasks.id, id));
+	if (!task) return undefined;
+	return (await canMutateTask(task, userId)) ? task : undefined;
 }
