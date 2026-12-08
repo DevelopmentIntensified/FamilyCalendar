@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.familyplanz.app.BuildConfig
+import com.familyplanz.app.phonecal.PhoneCalendarSlot
 import com.familyplanz.app.ui.nav.AppNav
 import com.familyplanz.app.ui.nav.AppRoute
 import com.familyplanz.app.ui.shell.LocalAppModules
@@ -61,6 +62,7 @@ fun AccountRoute(vm: AccountViewModel, nav: AppNav, baseUrl: String = BuildConfi
 			onExport = { saveExport.launch(exportFileName(LocalDate.now())) },
 		),
 		menu = { ShellMenuButton(nav) },
+		phoneCalendar = { PhoneCalendarSlot() },
 	)
 }
 

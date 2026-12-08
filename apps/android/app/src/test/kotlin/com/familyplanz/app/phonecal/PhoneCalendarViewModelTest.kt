@@ -30,7 +30,8 @@ class PhoneCalendarViewModelTest {
 		events += DeviceEvent(1, 10, "Dentist", ms("2026-12-09T15:00:00Z"), ms("2026-12-09T16:00:00Z"), false)
 	}
 	private val server = FakeImportServer()
-	private val fpEvents = FamilyPlanzEvents { _, _ -> ApiResult.Ok(listOf(EventDto(id = "e", title = "Swim", start = "2026-12-10T15:00:00Z"))) }
+	private val swim = EventDto(id = "e", title = "Swim", start = "2026-12-10T15:00:00Z")
+	private val fpEvents = FamilyPlanzEvents { _, _ -> ApiResult.Ok(listOf(swim)) }
 	private val vm = PhoneCalendarViewModel(
 		sync = PhoneCalendarSync(phone, MemorySyncMapStore(), server, fpEvents, zone),
 		phone = phone,

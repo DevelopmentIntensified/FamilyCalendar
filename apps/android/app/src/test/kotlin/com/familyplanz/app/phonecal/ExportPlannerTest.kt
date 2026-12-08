@@ -21,7 +21,10 @@ class ExportPlannerTest {
 			location = "Field 3", description = "Bring water",
 		)
 		val row = ExportMapper.toRow(dto, chicago)!!
-		assertEquals(PhoneEventRow("e1", "Soccer", ms("2026-12-08T15:00:00Z"), ms("2026-12-08T16:30:00Z"), false, "Field 3", "Bring water", "America/Chicago"), row)
+		val expected = PhoneEventRow(
+			"e1", "Soccer", ms("2026-12-08T15:00:00Z"), ms("2026-12-08T16:30:00Z"), false, "Field 3", "Bring water", "America/Chicago",
+		)
+		assertEquals(expected, row)
 	}
 
 	@Test

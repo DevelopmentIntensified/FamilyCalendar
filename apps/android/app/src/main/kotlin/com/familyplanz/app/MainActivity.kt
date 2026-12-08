@@ -8,12 +8,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import com.familyplanz.app.data.DataStoreTokenStore
+import com.familyplanz.app.phonecal.PhoneCalendarSetupSlot
 import com.familyplanz.app.push.ActivityNotifier
 import com.familyplanz.app.push.PushGraph
 import com.familyplanz.app.reminders.Reminders
 import com.familyplanz.app.sync.BackgroundRefresh
 import com.familyplanz.app.ui.FamilyPlanzHost
 import com.familyplanz.app.ui.ReminderPermissionSlot
+import com.familyplanz.app.ui.account.AccountSection
 import com.familyplanz.app.ui.nav.AppNav
 import com.familyplanz.app.ui.nav.AppRoute
 import com.familyplanz.app.ui.nav.DeepLinks
@@ -54,7 +56,11 @@ class MainActivity : ComponentActivity() {
 				// A push link's `#fragment` (`/account#calendar`) is the section its lane opens on.
 				val nav = rememberAppNav(routing.route, AppModules.DEEP_LINKS, arg = routing.arg)
 				this.nav = nav
-				FamilyPlanzHost(modules, nav) { ReminderPermissionSlot() }
+				FamilyPlanzHost(modules, nav) {
+					ReminderPermissionSlot()
+					// Shown once after sign-in; yes → calendar access, then Settings → Phone calendar.
+					PhoneCalendarSetupSlot { nav.open(AppRoute.ACCOUNT, AccountSection.PHONE_CALENDAR.hash) }
+				}
 			}
 		}
 	}
