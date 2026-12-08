@@ -198,6 +198,70 @@ describe('hooks Bearer auth (TaskFocus API tokens)', () => {
 		expect(mockedLookup).not.toHaveBeenCalled();
 		expect(event.locals.user).toBeNull();
 	});
+
+	it('adds an RFC 6750 WWW-Authenticate challenge to a bad-token 401', async () => {
+		mockedLookup.mockResolvedValue(null);
+		const event = makeEvent({ pathname: '/api/tasks', auth: 'Bearer fp_bad' });
+
+		const res = await handleEvent(event);
+
+		expect(res.headers.get('www-authenticate')).toBe(
+			'Bearer realm="FamilyPlanz", error="invalid_token"'
+		);
+	});
+});
+
+describe('hooks /api/mcp (token-only endpoint)', () => {
+	it('rejects a request with no token: 401 + Bearer challenge, never resolves', async () => {
+		const event = makeEvent({ pathname: '/api/mcp', method: 'POST' });
+
+		const res = await handleEvent(event);
+
+		expect(res.status).toBe(401);
+		expect(res.headers.get('www-authenticate')).toBe('Bearer realm="FamilyPlanz"');
+		expect(await res.json()).toEqual({ error: 'Unauthorized' });
+		expect(resolveFn).not.toHaveBeenCalled();
+	});
+
+	it('rejects a bad token: 401 + invalid_token challenge', async () => {
+		mockedLookup.mockResolvedValue(null);
+		const event = makeEvent({ pathname: '/api/mcp', method: 'POST', auth: 'Bearer fp_bad' });
+
+		const res = await handleEvent(event);
+
+		expect(res.status).toBe(401);
+		expect(res.headers.get('www-authenticate')).toContain('error="invalid_token"');
+		expect(resolveFn).not.toHaveBeenCalled();
+	});
+
+	it('does not accept a browser session cookie in place of a token', async () => {
+		const cookies = makeCookieJar({ [sessionCookieName]: 'tok1.sig' });
+		const event = makeEvent({ pathname: '/api/mcp', method: 'POST', cookies });
+
+		const res = await handleEvent(event);
+
+		expect(res.status).toBe(401);
+		expect(resolveFn).not.toHaveBeenCalled();
+	});
+
+	it('also guards sub-paths and a non-Bearer scheme', async () => {
+		const event = makeEvent({ pathname: '/api/mcp/', method: 'POST', auth: 'Basic abc' });
+
+		const res = await handleEvent(event);
+
+		expect(res.status).toBe(401);
+		expect(res.headers.get('www-authenticate')).toBe('Bearer realm="FamilyPlanz"');
+	});
+
+	it('resolves a valid token as the token owner', async () => {
+		mockedLookup.mockResolvedValue({ id: 'user-1' } as never);
+		const event = makeEvent({ pathname: '/api/mcp', method: 'POST', auth: 'Bearer fp_good' });
+
+		const res = await handleEvent(event);
+
+		expect(await res.text()).toBe('ok:user-1');
+		expect(event.locals.session).toBeNull();
+	});
 });
 
 describe('hooks cookie path (session seam)', () => {

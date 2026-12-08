@@ -79,6 +79,7 @@
     "vitest": "^3.0.0"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@ngneat/falso": "^7.3.0",
     "@oslojs/crypto": "^1.0.1",
     "@oslojs/encoding": "^1.1.0",
@@ -97,6 +98,7 @@
     "resend": "^4.1.2",
     "tailwind-extended-shadows": "^0.4.1",
     "tesseract.js": "6.0.1",
-    "web-push": "^3.6.7"
+    "web-push": "^3.6.7",
+    "zod": "^4.6.7"
   }
 }

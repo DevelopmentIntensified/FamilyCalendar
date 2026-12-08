@@ -53,7 +53,12 @@ vi.mock('$lib/server/db', () => ({
 	}
 }));
 
-import { toggleTaskComplete, toggleTaskCompleteFamily, isFamilyMember } from './index';
+import {
+	toggleTaskComplete,
+	toggleTaskCompleteFamily,
+	isFamilyMember,
+	getMutableTask
+} from './index';
 
 /** Base row for a one-off family Task under test. */
 type TaskRow = {
@@ -113,6 +118,27 @@ describe('isFamilyMember (the single membership seam)', () => {
 	it('returns false when no membership row exists', async () => {
 		state.queue = [[]];
 		expect(await isFamilyMember('user-x', 'fam-1')).toBe(false);
+	});
+});
+
+describe('getMutableTask (read-before-write through canMutateTask)', () => {
+	it('returns the row for a family member', async () => {
+		const task = makeFamilyTask();
+		state.queue = [[task], [{ familyId: 'fam-1' }]];
+
+		expect(await getMutableTask('t1', 'user-a')).toEqual(task);
+	});
+
+	it('returns undefined for a non-member (no leak of the row)', async () => {
+		state.queue = [[makeFamilyTask()], []];
+
+		expect(await getMutableTask('t1', 'user-x')).toBeUndefined();
+	});
+
+	it('returns undefined for an unknown id', async () => {
+		state.queue = [[]];
+
+		expect(await getMutableTask('missing', 'user-a')).toBeUndefined();
 	});
 });
 
