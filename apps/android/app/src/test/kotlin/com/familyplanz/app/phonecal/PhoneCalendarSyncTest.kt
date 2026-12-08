@@ -148,14 +148,16 @@ class PhoneCalendarSyncTest {
 }
 
 /** An in-memory calendar provider. */
-private class FakeGateway(private val refuseInserts: Boolean = false) : DeviceCalendarGateway {
+internal class FakeGateway(private val refuseInserts: Boolean = false) : DeviceCalendarGateway {
 	val events = mutableListOf<DeviceEvent>()
 	/** phone event id → (calendar id, row). */
 	val rows = mutableMapOf<Long, Pair<Long, PhoneEventRow>>()
 	var lastQuery: Triple<Set<Long>, Long, Long>? = null
 	private var nextId = 1000L
 
-	override fun calendars() = listOf(DeviceCalendar(10, "Personal", "me@example.com", "com.google", true))
+	var calendarList = listOf(DeviceCalendar(10, "Personal", "me@example.com", "com.google", true))
+
+	override fun calendars() = calendarList
 
 	override fun instances(calendarIds: Set<Long>, fromMillis: Long, toMillis: Long): List<DeviceEvent> {
 		lastQuery = Triple(calendarIds, fromMillis, toMillis)
@@ -186,7 +188,7 @@ private class FakeGateway(private val refuseInserts: Boolean = false) : DeviceCa
 }
 
 /** The server's import flow, reduced: SUMMARY + DTSTART parsing and the title|start dedupe. */
-private class FakeImportServer(
+internal class FakeImportServer(
 	existing: Set<String> = emptySet(),
 	private val refuse: ApiError? = null,
 ) : ImportSource {
