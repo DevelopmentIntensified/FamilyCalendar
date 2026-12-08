@@ -5,7 +5,7 @@ import { rateLimit } from '$lib/server/utils/rateLimit';
 import { createMcpServer } from './tools';
 
 /**
- * POST /api/mcp — FamilyPlanz MCP server (docs/mcp.md), Streamable HTTP
+ * POST /api/mcp — FamilyPlanz MCP server (docs/guides/mcp.md), Streamable HTTP
  * transport in stateless JSON mode: one McpServer + transport per request,
  * nothing held between requests, so it runs on Vercel serverless.
  *

@@ -40,7 +40,7 @@ function isAdminRoute(pathname: string): boolean {
 /**
  * 401 for the Bearer surface. RFC 6750 §3: a request with no credentials gets
  * a bare challenge; a rejected token gets `error="invalid_token"`. MCP clients
- * (docs/mcp.md) key off this header.
+ * (docs/guides/mcp.md) key off this header.
  */
 function bearerUnauthorized(invalidToken: boolean): Response {
 	const challenge = invalidToken
@@ -52,7 +52,7 @@ function bearerUnauthorized(invalidToken: boolean): Response {
 	});
 }
 
-/** The MCP endpoint (docs/mcp.md) is token-only: no cookie session, ever. */
+/** The MCP endpoint (docs/guides/mcp.md) is token-only: no cookie session, ever. */
 function isMcpPath(pathname: string): boolean {
 	return pathname === '/api/mcp' || pathname.startsWith('/api/mcp/');
 }

@@ -25,7 +25,7 @@ import * as mealsRoute from '../meals/+server';
 import * as dashboardRoute from '../dashboard/+server';
 
 /**
- * FamilyPlanz MCP tools (docs/mcp.md). Every tool is a thin adapter over the
+ * FamilyPlanz MCP tools (docs/guides/mcp.md). Every tool is a thin adapter over the
  * matching /api/* REST handler, run in-process as the token owner through
  * callRoute — same validation, same permission checks, same side effects
  * (notifications, family mirroring, phone nudges). Zod here only shapes the
