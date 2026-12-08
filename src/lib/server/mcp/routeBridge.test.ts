@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { json, error, type RequestHandler } from '@sveltejs/kit';
 import { callRoute } from './routeBridge';
 
+// SAFETY: test double — callRoute only forwards the user into locals.
 const user = { id: 'user-1' } as NonNullable<App.Locals['user']>;
 
 describe('callRoute (MCP → REST handler bridge)', () => {

@@ -1,4 +1,4 @@
-import { isHttpError, type RequestEvent, type RequestHandler } from '@sveltejs/kit';
+import { isHttpError } from '@sveltejs/kit';
 
 /**
  * MCP → REST bridge. Every MCP tool is a thin adapter over an existing
@@ -7,6 +7,12 @@ import { isHttpError, type RequestEvent, type RequestHandler } from '@sveltejs/k
  * validation, the same permission checks (getAccessibleCalendarIds,
  * canMutateTask, eventAccessFilter, ...), the same notifications.
  */
+
+/**
+ * Any route's handler. Each `+server.ts` types its event with its own route
+ * id + params; `never` makes every one of them assignable here.
+ */
+export type RouteHandler = (event: never) => Response | Promise<Response>;
 
 export type RouteCall = {
 	user: NonNullable<App.Locals['user']>;
@@ -17,7 +23,7 @@ export type RouteCall = {
 	path: string | string[];
 	params?: Record<string, string>;
 	query?: Record<string, string | undefined>;
-	body?: Record<string, unknown>;
+	body?: JsonBody;
 };
 
 export type RouteResult = { status: number; body: JsonValue };
@@ -30,8 +36,11 @@ export type JsonValue =
 	| JsonValue[]
 	| { [key: string]: JsonValue };
 
+/** A JSON object body; undefined members are dropped by JSON.stringify. */
+export type JsonBody = { [key: string]: JsonValue | undefined };
+
 function buildPath(path: string | string[]): string {
-	if (typeof path === 'string') return path;
+	if (!Array.isArray(path)) return path;
 	const [base, ...ids] = path;
 	return [base, ...ids.map((id) => encodeURIComponent(id))].join('/');
 }
@@ -57,7 +66,7 @@ const inertCookies = {
 	serialize: () => ''
 };
 
-export async function callRoute(handler: RequestHandler, call: RouteCall): Promise<RouteResult> {
+export async function callRoute(handler: RouteHandler, call: RouteCall): Promise<RouteResult> {
 	const url = new URL(buildPath(call.path), call.origin);
 	for (const [key, value] of Object.entries(call.query ?? {})) {
 		if (value !== undefined) url.searchParams.set(key, value);
@@ -87,7 +96,7 @@ export async function callRoute(handler: RequestHandler, call: RouteCall): Promi
 	try {
 		// SAFETY: the event carries every field the /api handlers read
 		// (request, url, params, locals); the rest are inert stand-ins.
-		const res = await handler(event as unknown as RequestEvent);
+		const res = await handler(event as never);
 		return { status: res.status, body: await readBody(res) };
 	} catch (thrown) {
 		if (isHttpError(thrown)) {
