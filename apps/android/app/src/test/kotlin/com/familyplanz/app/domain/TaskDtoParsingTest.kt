@@ -43,4 +43,12 @@ class TaskDtoParsingTest {
 		val dto = ApiFactory.json.decodeFromString<TaskDto>("""{"id":"t5","title":"x","priority":"urgent"}""")
 		assertEquals(TaskPriority.NORMAL, TaskMapper.fromDto(dto).priority)
 	}
+
+	@Test
+	fun `inactive reads true when set and false when absent (#345)`() {
+		val parked = """{"id":"t5","title":"x","inactive":true}"""
+		val absent = """{"id":"t6","title":"x"}"""
+		assertEquals(true, TaskMapper.fromDto(ApiFactory.json.decodeFromString<TaskDto>(parked)).inactive)
+		assertEquals(false, TaskMapper.fromDto(ApiFactory.json.decodeFromString<TaskDto>(absent)).inactive)
+	}
 }

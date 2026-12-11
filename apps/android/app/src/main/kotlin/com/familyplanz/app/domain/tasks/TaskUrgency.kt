@@ -152,6 +152,9 @@ fun sortTasks(a: Task, b: Task, key: TaskSortKey, clock: TaskClock): Int = when 
 fun sortFlatTasks(a: Task, b: Task, key: TaskSortKey, clock: TaskClock): Int {
 	val done = a.completed.compareTo(b.completed)
 	if (done != 0) return done
+	// #345: parked work sinks below every active task, however late it is.
+	val parked = a.inactive.compareTo(b.inactive)
+	if (parked != 0) return parked
 	if (key == TaskSortKey.URGENCY) return compareUrgency(a, b, clock)
 	val primary = sortTasks(a, b, key, clock)
 	return if (primary != 0) primary else compareTitles(a.title, b.title)
