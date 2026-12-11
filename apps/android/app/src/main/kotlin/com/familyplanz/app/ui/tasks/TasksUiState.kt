@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package com.familyplanz.app.ui.tasks
 
 import com.familyplanz.app.data.TaskDto
@@ -29,6 +31,10 @@ sealed interface TasksUiState {
 		val editing: Task? = null,
 		/** Rows with a write in flight (the row disables its controls). */
 		val busy: Set<String> = emptySet(),
+		/** #346 multi-select mode (long-press or "Select"). */
+		val selecting: Boolean = false,
+		/** #346 the picked task ids. */
+		val selected: Set<String> = emptySet(),
 	) : TasksUiState
 
 	data class Failed(val reason: String) : TasksUiState
@@ -67,3 +73,15 @@ internal fun TasksUiState.withCreateError(message: String?): TasksUiState =
 
 internal fun TasksUiState.withEditing(task: Task?): TasksUiState =
 	if (this is TasksUiState.Ready) copy(editing = task) else this
+
+/** #346 enter/leave select mode; leaving always clears the picks. */
+internal fun TasksUiState.withSelecting(on: Boolean): TasksUiState =
+	if (this is TasksUiState.Ready) copy(selecting = on, selected = if (on) selected else emptySet()) else this
+
+internal fun TasksUiState.withSelectionToggled(id: String): TasksUiState {
+	if (this !is TasksUiState.Ready) return this
+	return copy(selecting = true, selected = if (id in selected) selected - id else selected + id)
+}
+
+internal fun TasksUiState.withAllSelected(ids: List<String>): TasksUiState =
+	if (this is TasksUiState.Ready) copy(selecting = true, selected = ids.toSet()) else this
