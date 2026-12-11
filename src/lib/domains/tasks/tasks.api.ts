@@ -57,7 +57,20 @@ export function createTasksApi(client = createApiClient()) {
 				command === 'stop' ? { command } : { command, taskId }
 			),
 		listUnabsorbedSessions: (): Promise<ApiResult<TaskFocusSessionList>> =>
-			client.request('GET', '/api/taskfocus/sessions?unabsorbed=1')
+			client.request('GET', '/api/taskfocus/sessions?unabsorbed=1'),
+		/** #336: the web times focus itself (an open session, like the phone's). */
+		startFocusSession: (
+			taskId: string,
+			startedAt: string
+		): Promise<ApiResult<{ session: FocusSessionWire }>> =>
+			client.request('POST', '/api/taskfocus/sessions', { taskId, startedAt }),
+		endFocusSession: (
+			sessionId: string,
+			endedAt: string
+		): Promise<ApiResult<{ session: FocusSessionWire }>> =>
+			client.request('PATCH', `/api/taskfocus/sessions/${encodeURIComponent(sessionId)}`, {
+				endedAt
+			})
 	};
 }
 

@@ -109,6 +109,8 @@ export class TasksPageState {
 	 * the tapped row flips now, the team re-read drops it after the settle.
 	 */
 	private focusOverride = $state<{ id: string; startedAt: string | null } | null>(null);
+	/** TaskId → the web session's optimistic state until the re-read lands (#336). */
+	private sessionOverride = $state<Record<string, { startedAt: string | null; id: string | null }>>({});
 	/** TaskId → optimistic inactive flag while a park/reactivate is in flight (#334). */
 	private inactiveOverride = $state<Record<string, boolean>>({});
 
@@ -200,6 +202,8 @@ export class TasksPageState {
 			let next = row;
 			if (override && row.id === override.id) next = { ...next, focusStartedAt: override.startedAt };
 			if (row.id in parked) next = { ...next, inactive: parked[row.id] };
+			const live = this.sessionOverride[row.id];
+			if (live) next = { ...next, phoneFocusStartedAt: live.startedAt, phoneFocusSessionId: live.id };
 			return next;
 		});
 	});
@@ -364,6 +368,8 @@ export class TasksPageState {
 		recentCompletions: readonly TaskRecentCompletion[] = []
 	): void {
 		this.serverRows = [...sections.myTasks].map(normalizeDueShapes);
+		// The re-read carries the session overlay itself (#336).
+		this.sessionOverride = {};
 		this.recentCompletions = [...recentCompletions];
 		this.pendingAssignments = [...sections.pendingAssignments];
 		this.requestedByMe = [...sections.requestedByMe];
@@ -622,23 +628,85 @@ export class TasksPageState {
 		return Number.isNaN(at) ? null : new Date(at).toISOString();
 	}
 
+	private failFocus(result: { status: number; error: string }): void {
+		this.error =
+			result.status === 404 || result.status === 405
+				? "This server can't start focus yet."
+				: result.error;
+	}
+
+	private setSession(taskId: string, startedAt: string | null, id: string | null): void {
+		this.sessionOverride = { ...this.sessionOverride, [taskId]: { startedAt, id } };
+	}
+
+	/** Stop one running web/phone session; false when the server refused. */
+	private async stopSession(row: TaskPageRow): Promise<boolean> {
+		const id = row.phoneFocusSessionId;
+		if (!id) return true;
+		const result = await this.api.endFocusSession(id, this.clock().toISOString());
+		if (!result.ok) {
+			this.failFocus(result);
+			return false;
+		}
+		this.setSession(row.id, null, null);
+		return true;
+	}
+
 	/**
-	 * One tap starts the desktop clock on this Task; while it runs the same
-	 * control stops it. Minutes are never written here — the clock owns them
-	 * and the re-read after the settle brings them back.
+	 * #336: the row's focus control times focus HERE — an open focus session on
+	 * the server (the phone's #293 channel), so it works with no desktop running
+	 * and survives a reload. A desktop-run focus still stops through the desktop.
+	 * One session at a time: starting another first stops the running one.
 	 */
 	async toggleFocus(task: TaskPageRow): Promise<void> {
 		if (this.focusBusyId) return;
-		const stop = this.focusStartedAtOf(task) !== null;
+		const row = this.taskById(task.id) ?? task;
+		if (!row.phoneFocusStartedAt && this.focusStartedAtOf(row) !== null) {
+			await this.desktopCommand(row, true);
+			return;
+		}
+		this.focusBusyId = row.id;
+		this.error = '';
+		try {
+			if (row.phoneFocusStartedAt) {
+				if (!(await this.stopSession(row))) return;
+				this.toasts.success(`Stopped focus on "${row.title}".`);
+				await this.refresh();
+				return;
+			}
+			const running = this.allRows.find((other) => other.id !== row.id && other.phoneFocusStartedAt);
+			if (running && !(await this.stopSession(running))) return;
+			const startedAt = this.clock().toISOString();
+			const result = await this.api.startFocusSession(row.id, startedAt);
+			if (!result.ok) {
+				this.failFocus(result);
+				return;
+			}
+			this.setSession(row.id, result.data.session.startedAt ?? startedAt, result.data.session.id);
+			this.toasts.success(`Focusing on "${row.title}" — tap stop when you are done.`);
+			await this.refresh();
+		} finally {
+			this.focusBusyId = null;
+		}
+	}
+
+	/** The TaskFocus desktop channel (#079): ask the desktop to start this Task. */
+	async focusOnDesktop(task: TaskPageRow): Promise<void> {
+		await this.desktopCommand(task, false);
+	}
+
+	/**
+	 * Minutes are never written here — the desktop clock owns them and the
+	 * re-read after the settle brings them back.
+	 */
+	private async desktopCommand(task: TaskPageRow, stop: boolean): Promise<void> {
+		if (this.focusBusyId) return;
 		this.focusBusyId = task.id;
 		this.error = '';
 		const result = await this.api.focusCommand(stop ? 'stop' : 'start', stop ? undefined : task.id);
 		this.focusBusyId = null;
 		if (!result.ok) {
-			this.error =
-				result.status === 404 || result.status === 405
-					? "This server can't start focus yet."
-					: result.error;
+			this.failFocus(result);
 			return;
 		}
 		this.toasts.success(

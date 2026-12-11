@@ -71,6 +71,8 @@ export function focusStartedAtValue(raw: unknown): TaskFocusStartedAtParse {
 
 /** One phone session as the overlay reads it (the store's unabsorbed rows). */
 export type TaskPhoneFocusRow = {
+	/** The session id; optional so pre-#336 callers still type-check. */
+	readonly id?: string;
 	readonly taskId: string;
 	readonly startedAt: Date;
 	readonly endedAt: Date | null;
@@ -81,6 +83,8 @@ export type TaskPhoneFocusRow = {
 export type TaskPhoneFocus = {
 	readonly phoneFocusMinutes: number;
 	readonly phoneFocusStartedAt: Date | null;
+	/** #336: the open session's id (the web stops it by id); never on the GET wire. */
+	readonly phoneFocusSessionId: string | null;
 };
 
 /**
@@ -94,6 +98,7 @@ export function summarizePhoneFocus(
 ): Map<string, TaskPhoneFocus> {
 	const ms = new Map<string, number>();
 	const open = new Map<string, Date>();
+	const openId = new Map<string, string | null>();
 	for (const row of rows) {
 		if (row.absorbedAt) continue;
 		if (row.endedAt) {
@@ -101,14 +106,18 @@ export function summarizePhoneFocus(
 			ms.set(row.taskId, (ms.get(row.taskId) ?? 0) + duration);
 		} else {
 			const previous = open.get(row.taskId);
-			if (!previous || row.startedAt < previous) open.set(row.taskId, row.startedAt);
+			if (!previous || row.startedAt < previous) {
+				open.set(row.taskId, row.startedAt);
+				openId.set(row.taskId, row.id ?? null);
+			}
 		}
 	}
 	const out = new Map<string, TaskPhoneFocus>();
 	for (const taskId of new Set([...ms.keys(), ...open.keys()])) {
 		out.set(taskId, {
 			phoneFocusMinutes: Math.floor((ms.get(taskId) ?? 0) / 60000),
-			phoneFocusStartedAt: open.get(taskId) ?? null
+			phoneFocusStartedAt: open.get(taskId) ?? null,
+			phoneFocusSessionId: openId.get(taskId) ?? null
 		});
 	}
 	return out;

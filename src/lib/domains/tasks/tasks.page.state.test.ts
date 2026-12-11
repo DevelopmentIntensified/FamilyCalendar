@@ -54,6 +54,8 @@ function fakeApi(overrides: Partial<TasksApi> = {}): TasksApi {
 		removeCategory: unexpected,
 		focusCommand: unexpected,
 		listUnabsorbedSessions: unexpected,
+		startFocusSession: unexpected,
+		endFocusSession: unexpected,
 		...overrides
 	};
 }
@@ -276,20 +278,80 @@ describe('TasksPageState — skip', () => {
 	});
 });
 
-describe('TasksPageState — focus', () => {
+describe('TasksPageState — focus (#336: the web times focus itself)', () => {
+	const session = (overrides: Partial<{ id: string; taskId: string; startedAt: string; endedAt: string | null }> = {}) => ({
+		id: 's1',
+		taskId: 't1',
+		startedAt: NOW.toISOString(),
+		endedAt: null,
+		source: 'phone',
+		absorbedAt: null,
+		createdAt: NOW.toISOString(),
+		...overrides
+	});
+
+	it('starts a focus session here — no desktop needed — and the row stays focusing after the re-read', async () => {
+		const startFocusSession = vi.fn(async () => ({ ok: true as const, data: { session: session() } }));
+		const { state, toasts, refresh } = buildState({
+			api: fakeApi({ startFocusSession }),
+			rows: [{ id: 't1', title: 'Read' }]
+		});
+		await state.toggleFocus(state.openTasks[0]);
+		expect(startFocusSession).toHaveBeenCalledWith('t1', NOW.toISOString());
+		expect(state.allRows[0]?.phoneFocusStartedAt).toBe(NOW.toISOString());
+		expect(state.allRows[0]?.phoneFocusSessionId).toBe('s1');
+		expect(refresh).toHaveBeenCalledOnce();
+		expect(toasts.items[0]?.text).toBe('Focusing on "Read" — tap stop when you are done.');
+	});
+
+	it('stops the running session with its id and the time', async () => {
+		const endFocusSession = vi.fn(async () => ({
+			ok: true as const,
+			data: { session: session({ endedAt: NOW.toISOString() }) }
+		}));
+		const { state, toasts } = buildState({
+			api: fakeApi({ endFocusSession }),
+			rows: [{ id: 't1', title: 'Read', phoneFocusStartedAt: AT, phoneFocusSessionId: 's9' }]
+		});
+		await state.toggleFocus(state.openTasks[0]);
+		expect(endFocusSession).toHaveBeenCalledWith('s9', NOW.toISOString());
+		expect(state.allRows[0]?.phoneFocusStartedAt).toBeNull();
+		expect(toasts.items[0]?.text).toBe('Stopped focus on "Read".');
+	});
+
+	it('stops the other running task first: one session at a time', async () => {
+		const calls: string[] = [];
+		const endFocusSession = vi.fn(async (id: string) => {
+			calls.push(`end ${id}`);
+			return { ok: true as const, data: { session: session({ id, endedAt: NOW.toISOString() }) } };
+		});
+		const startFocusSession = vi.fn(async (taskId: string) => {
+			calls.push(`start ${taskId}`);
+			return { ok: true as const, data: { session: session({ id: 's2', taskId }) } };
+		});
+		const { state } = buildState({
+			api: fakeApi({ endFocusSession, startFocusSession }),
+			rows: [
+				{ id: 'other', phoneFocusStartedAt: AT, phoneFocusSessionId: 's1' },
+				{ id: 't1' }
+			]
+		});
+		await state.toggleFocus(state.openTasks.find((row) => row.id === 't1')!);
+		expect(calls).toEqual(['end s1', 'start t1']);
+	});
+
 	it('says the server cannot focus yet on a 404', async () => {
 		const { state } = buildState({
 			api: fakeApi({
-				focusCommand: vi.fn(async () => ({ ok: false as const, status: 404, error: 'Not found' }))
+				startFocusSession: vi.fn(async () => ({ ok: false as const, status: 404, error: 'Not found' }))
 			}),
 			rows: [{ id: 't1' }]
 		});
-		const task = state.openTasks[0];
-		await state.toggleFocus(task);
+		await state.toggleFocus(state.openTasks[0]);
 		expect(state.error).toBe("This server can't start focus yet.");
 	});
 
-	it('flips the row, toasts, and drops the override after the settle', async () => {
+	it('still asks the desktop on request, and the settle re-reads', async () => {
 		const { queue, schedule } = manualScheduler();
 		const focusCommand = vi.fn(async () => ({ ok: true as const, data: undefined }));
 		const { state, toasts, refresh } = buildState({
@@ -297,18 +359,16 @@ describe('TasksPageState — focus', () => {
 			rows: [{ id: 't1' }],
 			schedule
 		});
-		const task = state.openTasks[0];
-		await state.toggleFocus(task);
+		await state.focusOnDesktop(state.openTasks[0]);
 		expect(focusCommand).toHaveBeenCalledWith('start', 't1');
 		expect(toasts.items[0]?.text).toBe('Asked TaskFocus to start focus.');
 		expect(state.allRows[0]?.focusStartedAt).toBe(NOW.toISOString());
 		expect(queue[0]?.ms).toBe(4_000);
 		queue[0]?.fn();
 		await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
-		await vi.waitFor(() => expect(state.allRows[0]?.focusStartedAt).toBeNull());
 	});
 
-	it('a second tap sends stop with no task id', async () => {
+	it('a tap on a desktop-focused row sends the desktop stop', async () => {
 		const focusCommand = vi.fn(async () => ({ ok: true as const, data: undefined }));
 		const { state, toasts } = buildState({
 			api: fakeApi({ focusCommand }),

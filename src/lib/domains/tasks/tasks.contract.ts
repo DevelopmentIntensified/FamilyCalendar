@@ -780,6 +780,10 @@ export type TaskPageRow = {
 	readonly eventStart: string | null;
 	/** Parked: not done, not deleted, sinks below active rows (#334). Absent = active. */
 	readonly inactive?: boolean;
+	/** #336: the caller's own (web/phone) focus — closed minutes, the open start and its id. */
+	readonly phoneFocusMinutes?: number;
+	readonly phoneFocusStartedAt?: string | null;
+	readonly phoneFocusSessionId?: string | null;
 };
 
 /** One member of the viewer's family roster, as the group layout supplies it. */

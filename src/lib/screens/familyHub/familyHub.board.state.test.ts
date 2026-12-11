@@ -45,6 +45,8 @@ function fakeApi(overrides: Partial<TasksApi> = {}): TasksApi {
 		removeCategory: unexpected,
 		focusCommand: unexpected,
 		listUnabsorbedSessions: unexpected,
+		startFocusSession: unexpected,
+		endFocusSession: unexpected,
 		...overrides
 	};
 }
