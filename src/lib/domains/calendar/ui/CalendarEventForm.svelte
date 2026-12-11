@@ -107,12 +107,13 @@
 	}
 </script>
 
-<form
-	id="event-form"
-	onsubmit={submit}
-	class="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-	data-testid="event-form"
->
+<!--
+	Not a scroller: the Sheet body scrolls. A second overflow-y-auto +
+	overscroll-contain box here had no bounded height, so it never scrolled
+	and its `contain` swallowed every touch swipe the body needed (mobile could
+	not reach the time fields).
+-->
+<form id="event-form" onsubmit={submit} data-testid="event-form">
 	<div class="space-y-3 p-5">
 		{@render lead?.()}
 		{#if !isEdit}
@@ -195,7 +196,7 @@
 		<CalendarEventDeleteConfirm
 			isRecurringOccurrence={form.isRecurringOccurrence}
 			{attachedTaskCount}
-			deleting={deleting}
+			{deleting}
 			ondeleteoccurrence={() => ondeletescope('this')}
 			ondeleteseries={() => ondeletescope('all')}
 			ondeletesingle={() => ondeletescope('all')}

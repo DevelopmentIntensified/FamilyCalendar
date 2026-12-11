@@ -84,3 +84,34 @@ describe('CalendarEventModal startInEdit (QA: "Edit Event" link opened the read-
 		expect(screen.queryByTestId('event-form')).toBeNull();
 	});
 });
+
+/**
+ * Owner, Android Chrome: "I can't scroll down to see the time" in Create New
+ * Event. The form was a second `overflow-y-auto overscroll-contain` box inside
+ * the sheet's scrolling body. Its height was never bounded (the body is not a
+ * flex column), so it could not scroll itself, and `overscroll-behavior:
+ * contain` stopped a touch swipe from chaining up to the body that could.
+ * The sheet body is the only scroller: the form must not be one.
+ */
+describe('CalendarEventModal scrolling (touch could not reach the time fields)', () => {
+	function expectSingleScroller(formEl: HTMLElement) {
+		for (const name of ['overflow-y-auto', 'overflow-auto', 'overscroll-contain']) {
+			expect(formEl.classList.contains(name), `form must not carry ${name}`).toBe(false);
+		}
+		const body = formEl.closest('.overflow-y-auto');
+		expect(body, 'the form sits in the sheet body scroller').not.toBeNull();
+		expect(body!.classList.contains('min-h-0')).toBe(true);
+		expect(body!.classList.contains('flex-1')).toBe(true);
+		expect(body!.parentElement!.closest('.overflow-y-auto'), 'one scroller, not nested').toBeNull();
+	}
+
+	it('the create form scrolls with the sheet body, not on its own', async () => {
+		render(CalendarEventModal, { props: { ...base(), event: null } });
+		expectSingleScroller(await screen.findByTestId('event-form'));
+	});
+
+	it('the edit form scrolls with the sheet body, not on its own', async () => {
+		render(CalendarEventModal, { props: { ...base(), event, startInEdit: true } });
+		expectSingleScroller(await screen.findByTestId('event-form'));
+	});
+});

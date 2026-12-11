@@ -21,17 +21,18 @@
 	handled the key (`defaultPrevented`), so a confirm inside a sheet cancels
 	without closing the sheet too.
 
+	The body is the sheet's one scroller (dvh-capped panel, min-h-0 body); the
+	panel pads the bottom safe area so the footer clears the gesture bar. A
+	child must not wrap itself in another `overflow-y-auto overscroll-contain`
+	box: unbounded, it never scrolls, and `contain` eats the touch swipe the
+	body needs (Create New Event, owner on Android).
+
 	Doc: src/lib/kernel/README.md
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { trapFocus } from './trapFocus';
-	import {
-		createSheetSwipe,
-		endSheetSwipe,
-		moveSheetSwipe,
-		startSheetSwipe
-	} from './sheetSwipe';
+	import { createSheetSwipe, endSheetSwipe, moveSheetSwipe, startSheetSwipe } from './sheetSwipe';
 
 	interface Props {
 		open: boolean;
@@ -106,7 +107,7 @@
 		></button>
 
 		<div
-			class="relative flex max-h-[92dvh] w-full max-w-lg transform flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-2xl"
+			class="relative flex max-h-[92dvh] w-full max-w-lg transform flex-col overflow-hidden rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl sm:max-h-[90vh] sm:rounded-2xl sm:pb-0"
 			style="transform: translateY({swipe.offset}px); transition: transform {swipe.transition
 				? '150ms ease-out'
 				: '0ms'}; touch-action: pan-y;"

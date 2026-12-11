@@ -65,7 +65,9 @@ describe('Sheet', () => {
 	});
 
 	it('renders the footer snippet inside the panel', () => {
-		const footer = createRawSnippet(() => ({ render: () => '<button type="button">Save</button>' }));
+		const footer = createRawSnippet(() => ({
+			render: () => '<button type="button">Save</button>'
+		}));
 		render(Sheet, { props: { open: true, onclose: vi.fn(), title: 'Settings', children, footer } });
 		expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
 	});
@@ -182,10 +184,7 @@ describe('Sheet', () => {
 		const backdrops = (container: HTMLElement) =>
 			container.querySelectorAll('[data-testid$="-backdrop"]');
 		expect(backdrops(first.container)).toHaveLength(1);
-		expect(backdrops(first.container)[0]).toHaveAttribute(
-			'data-testid',
-			'settings-sheet-backdrop'
-		);
+		expect(backdrops(first.container)[0]).toHaveAttribute('data-testid', 'settings-sheet-backdrop');
 		expect(backdrops(second.container)).toHaveLength(1);
 		expect(backdrops(second.container)[0]).toHaveAttribute('data-testid', 'day-sheet-backdrop');
 	});
@@ -235,5 +234,22 @@ describe('Sheet', () => {
 
 		await rerender({ open: true, onclose, title: 'Day', variant: 'bottom', children });
 		expect(panelStyle()).toContain('translateY(0px)');
+	});
+
+	// Owner, Android Chrome: the create form could not be scrolled to its last
+	// fields. The body is the one scroller (bounded by the panel's dvh cap and
+	// min-h-0) and the panel clears the gesture bar, so the footer never sits on
+	// the last field.
+	it('scrolls its body inside a dvh-bounded panel that clears the safe area', () => {
+		render(Sheet, {
+			props: { open: true, onclose: vi.fn(), title: 'Day', variant: 'bottom', children }
+		});
+		const panel = screen.getByRole('dialog');
+		expect(panel.className).toContain('max-h-[92dvh]');
+		expect(panel.className).toContain('pb-[env(safe-area-inset-bottom)]');
+		const body = screen.getByText('Sheet body').parentElement!;
+		expect(body.className).toContain('overflow-y-auto');
+		expect(body.className).toContain('min-h-0');
+		expect(body.className).toContain('flex-1');
 	});
 });
