@@ -28,6 +28,29 @@ function summary(overrides: Partial<ShellUserSummary> = {}): ShellUserSummary {
 const GUEST_EMAIL = 'guest-abc@anonymous.placeholder.invalid';
 
 describe('ShellProfileMenu', () => {
+	it('offers a guest a Log in link without logging out first (#334)', () => {
+		render(ShellProfileMenu, {
+			props: {
+				user: summary({ email: GUEST_EMAIL }),
+				reportBugHref: '/report-bug',
+				onNavigate: () => {},
+				onLogoutSubmit: () => {}
+			}
+		});
+		expect(screen.getByRole('link', { name: /log in/i })).toHaveAttribute('href', '/login');
+		cleanup();
+
+		render(ShellProfileMenu, {
+			props: {
+				user: summary(),
+				reportBugHref: '/report-bug',
+				onNavigate: () => {},
+				onLogoutSubmit: () => {}
+			}
+		});
+		expect(screen.queryByRole('link', { name: /log in/i })).toBeNull();
+	});
+
 	it('never shows a guest the placeholder email and gates admin links', () => {
 		render(ShellProfileMenu, {
 			props: {

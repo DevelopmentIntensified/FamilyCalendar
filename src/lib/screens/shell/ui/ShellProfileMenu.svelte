@@ -16,7 +16,7 @@
 -->
 <script lang="ts">
 	import { slide } from 'svelte/transition';
-	import { isRegisteredAccount } from '$lib/domains/identity';
+	import { isAnonymousAccount, isRegisteredAccount } from '$lib/domains/identity';
 	import { trapFocus } from '$lib/kernel/ui/trapFocus';
 	import type { ShellUserSummary } from '../shell.contract';
 
@@ -45,6 +45,12 @@
 			</p>
 			<p class="truncate text-xs text-slate-500">{user.email}</p>
 		</div>
+	{/if}
+	<!-- #334: a guest logs in without logging out; /merge-guest offers the merge after. -->
+	{#if isAnonymousAccount(user)}
+		<a href="/login" onclick={onNavigate} class="block px-4 py-2 text-sm font-medium text-primary-700 hover:bg-slate-50"
+			>Log in to my account</a
+		>
 	{/if}
 	{#if user?.isAdmin}
 		<a
