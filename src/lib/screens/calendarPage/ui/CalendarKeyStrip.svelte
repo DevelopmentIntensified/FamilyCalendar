@@ -107,6 +107,10 @@
 					</p>
 				</div>
 			{/each}
+			<p class="text-[13px] leading-6 text-slate-700">
+				<b>Busy days show one mark per item</b> on a phone — the same shapes and colours, with
+				<b>+N</b> for any that do not fit. Tap the day to see them all.
+			</p>
 			<p class="border-t border-slate-200 pt-2.5 text-[13px] leading-6 text-slate-700">
 				<b>Colour = which calendar, and nothing else.</b> Same shape, three calendars:
 				{#each SAME_CALENDARS as name, i (name)}
