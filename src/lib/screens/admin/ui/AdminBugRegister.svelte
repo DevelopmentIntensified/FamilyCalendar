@@ -9,7 +9,7 @@
 	row in the register and in the export text without a reload (issue 262),
 	so no `enhance`/`invalidateAll` is needed.
 
-	The bulk bar (issue 334): "Resolve all open (N)" asks first through
+	The bulk bar (issue 340): "Resolve all open (N)" asks first through
 	kernel/ui's `ConfirmAction`, naming the count; "Resolve selected (K)"
 	appears once a card is ticked. Both are one call, optimistic, and end in a
 	toast with Undo.

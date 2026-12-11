@@ -1,4 +1,4 @@
-# 334 — Admin: resolve all open bug reports at once
+# 340 — Admin: resolve all open bug reports at once
 
 Status: done
 
