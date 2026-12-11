@@ -170,38 +170,52 @@ private fun parseRecurrence(title: String, today: LocalDate): Recurrence =
 		?: matchCadence(title)?.let { Recurrence(it.cadence.unit.frequency, it.cadence.every, null, title.cut(it.range)) }
 		?: Recurrence(null, null, null, title)
 
-/** First date phrase that resolves: next-weekday → month+day → relative → bare word. */
-@Suppress("ReturnCount")
-private fun resolveDate(title: String, today: LocalDate): Pair<LocalDate, IntRange>? {
-	NEXT_WEEKDAY_RE.find(title)?.let { return nextWeekday(today, it.groupValues[1]) to it.range }
-	MONTH_DATE_RE.find(title)?.let { md ->
-		val month = MONTH_INDEX.getValue(md.groupValues[1].lowercase())
-		val year = md.groupValues[3].takeIf { it.isNotEmpty() }?.toInt()
-		val due = resolveMonthDay(today, month, md.groupValues[2].toInt(), year) ?: today
-		return due to md.range
-	}
-	MONTH_DAY_RE.find(title)?.let { dom ->
-		val day = dom.groupValues[1].toInt()
-		if (day in 1..31) return dayOfMonth(today, day) to dom.range
-	}
-	RELATIVE_RE.find(title)?.let { rel ->
-		val amount = rel.groupValues[1]
-		if (rel.groupValues[2].isNotEmpty()) {
-			val n = if (amount.equals("a", true) || amount.equals("an", true)) 1L else amount.toLong()
-			return shift(today, n, rel.groupValues[2]) to rel.range
-		}
-		if (rel.groupValues[3].isNotEmpty()) return shift(today, 1, rel.groupValues[3]) to rel.range
-	}
-	DATE_RE.find(title)?.let { bare ->
-		val due = when (val token = bare.groupValues[1].lowercase()) {
-			"today" -> today
-			"tomorrow" -> today.plusDays(1)
-			else -> nextWeekday(today, token)
-		}
-		return due to bare.range
-	}
-	return null
+private typealias DateHit = Pair<LocalDate, IntRange>
+
+private fun nextWeekdayDate(title: String, today: LocalDate): DateHit? =
+	NEXT_WEEKDAY_RE.find(title)?.let { nextWeekday(today, it.groupValues[1]) to it.range }
+
+private fun monthNameDate(title: String, today: LocalDate): DateHit? = MONTH_DATE_RE.find(title)?.let { md ->
+	val month = MONTH_INDEX.getValue(md.groupValues[1].lowercase())
+	val year = md.groupValues[3].takeIf { it.isNotEmpty() }?.toInt()
+	(resolveMonthDay(today, month, md.groupValues[2].toInt(), year) ?: today) to md.range
 }
+
+private fun ordinalDate(title: String, today: LocalDate): DateHit? = MONTH_DAY_RE.find(title)?.let { dom ->
+	val day = dom.groupValues[1].toInt()
+	if (day in 1..31) dayOfMonth(today, day) to dom.range else null
+}
+
+private fun relativeDate(title: String, today: LocalDate): DateHit? = RELATIVE_RE.find(title)?.let { rel ->
+	val amount = rel.groupValues[1]
+	val unit = rel.groupValues[2]
+	val nextUnit = rel.groupValues[3]
+	when {
+		unit.isNotEmpty() -> {
+			val n = if (amount.equals("a", true) || amount.equals("an", true)) 1L else amount.toLong()
+			shift(today, n, unit) to rel.range
+		}
+		nextUnit.isNotEmpty() -> shift(today, 1, nextUnit) to rel.range
+		else -> null
+	}
+}
+
+private fun bareWordDate(title: String, today: LocalDate): DateHit? = DATE_RE.find(title)?.let { bare ->
+	val due = when (val token = bare.groupValues[1].lowercase()) {
+		"today" -> today
+		"tomorrow" -> today.plusDays(1)
+		else -> nextWeekday(today, token)
+	}
+	due to bare.range
+}
+
+/** First date phrase that resolves: next-weekday → month+day → ordinal → relative → bare word. */
+private fun resolveDate(title: String, today: LocalDate): DateHit? =
+	nextWeekdayDate(title, today)
+		?: monthNameDate(title, today)
+		?: ordinalDate(title, today)
+		?: relativeDate(title, today)
+		?: bareWordDate(title, today)
 
 /** "the 15th": this month's unless passed (today stays today), else next month's; short months clamp. */
 private fun dayOfMonth(today: LocalDate, day: Int): LocalDate {
@@ -236,13 +250,17 @@ private fun wordPriority(phrase: String): TaskPriority {
 
 /** Bang token first, else a keyword; one source only. Returns (priority, stated, title without it). */
 private fun parsePriority(title: String): Triple<TaskPriority, Boolean, String> {
-	BANG_RE.find(title)?.let { bang ->
-		// Keep the leading whitespace so the words around the token stay apart.
-		val start = bang.range.first + bang.groupValues[1].length
-		return Triple(bangPriority(bang.groupValues[2]), true, title.removeRange(start, bang.range.last + 1))
+	val bang = BANG_RE.find(title)
+	val word = if (bang == null) PRIORITY_RE.find(title) else null
+	return when {
+		bang != null -> {
+			// Keep the leading whitespace so the words around the token stay apart.
+			val start = bang.range.first + bang.groupValues[1].length
+			Triple(bangPriority(bang.groupValues[2]), true, title.removeRange(start, bang.range.last + 1))
+		}
+		word != null -> Triple(wordPriority(word.value), true, title.cut(word.range))
+		else -> Triple(TaskPriority.NORMAL, false, title)
 	}
-	PRIORITY_RE.find(title)?.let { pm -> return Triple(wordPriority(pm.value), true, title.cut(pm.range)) }
-	return Triple(TaskPriority.NORMAL, false, title)
 }
 
 private data class AtHit(val userId: String?, val length: Int)
