@@ -8,8 +8,11 @@
 	The samples wear a real calendar colour, so "colour = which calendar" has
 	something true to point at.
 
-	Below md the floating + button sits over the strip's bottom-right corner,
-	so the strip pads right and bottom by the button's footprint (QA).
+	Below md the floating + button is fixed bottom-right. The strip used to pad
+	right and bottom by its footprint, which squeezed the claim into a narrow
+	column with the button parked on the card (owner QA, 2026-12). It is now a
+	plain full-width card; the page's bottom reserve (`CalendarPage` pb-24 + the
+	shell main's pb-28) lets it scroll fully clear of the button and tab bar.
 -->
 <script lang="ts">
 	import { chipSurfaceStyle, type ChipKind } from '$lib/domains/calendar/index';
@@ -64,7 +67,7 @@
 <section
 	data-testid="calendar-key"
 	aria-label="Key"
-	class="border-t border-slate-200 bg-slate-50/70 py-3 pb-24 pl-4 pr-24 md:pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pr-4"
+	class="border-t border-slate-200 bg-slate-50/70 px-4 py-3"
 >
 	<button
 		type="button"

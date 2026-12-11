@@ -111,3 +111,43 @@ describe('CalendarToolbar one coherent bar', () => {
 		expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
 	});
 });
+
+describe('CalendarToolbar view switch icons', () => {
+	const VIEWS = ['Month', 'Week', 'Day', 'List'] as const;
+
+	it('gives each view its own outlined icon in the toolbar icon style', async () => {
+		await toolbar();
+		const shapes = new Set<string>();
+		for (const name of VIEWS) {
+			const button = screen.getByRole('button', { name });
+			const svg = button.querySelector('svg');
+			expect(svg, name).toBeTruthy();
+			expect(svg, name).toHaveAttribute('aria-hidden', 'true');
+			// Same family as the strip: outlined, currentColor, stroke 2.
+			expect(svg, name).toHaveAttribute('fill', 'none');
+			expect(svg, name).toHaveAttribute('stroke', 'currentColor');
+			expect(svg, name).toHaveAttribute('stroke-width', '2');
+			shapes.add(svg?.innerHTML ?? '');
+		}
+		expect(shapes.size).toBe(VIEWS.length);
+	});
+
+	it('names each view and marks only the active one pressed', async () => {
+		await toolbar();
+		for (const name of VIEWS) {
+			const button = screen.getByRole('button', { name });
+			expect(button, name).toHaveAttribute('title', `${name} view`);
+			expect(button, name).toHaveAttribute('aria-pressed', name === 'Month' ? 'true' : 'false');
+		}
+	});
+
+	it('stretches each view hit area to 44px tall without growing the 40px bar', async () => {
+		await toolbar();
+		for (const name of VIEWS) {
+			const button = screen.getByRole('button', { name });
+			// 32px button + 6px above and below = 44px; the group stays h-10.
+			expect(button.className, name).toMatch(/\bafter:-inset-y-1\.5\b/);
+			expect(button.className, name).toMatch(/\brelative\b/);
+		}
+	});
+});
