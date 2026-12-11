@@ -12,9 +12,11 @@ Source: prod bug report on `/calendar/tasks` — "tasks need inactive/active sta
 - Rules: an inactive open Task is never `overdue`/`today` (`taskUrgencyBucket` → `upnext`, so the Overdue chip leaves it), and `sortTaskRows` sinks it below every active open Task under every sort key, above done ones. The A columns leave it out; it sits in its own "Inactive" group (`taskInactiveRows`). Top 3 never picks it.
 - State: `TasksPageState.setInactive` — optimistic, PUT, toast with Undo, re-read; rolls back on refusal.
 
+- Android: `Task.inactive` / `TaskDto.inactive`, `TaskUpdatePatch.inactive`, parked rows bucket as Up next and sort below active work, the ⋯ menu's Set inactive / Set active (optimistic, rollback, toast), the Inactive group, the bulk bar's Inactive / Active (`TaskBulkEdits.kt`, `TaskOverviewTest`, `TaskBulkEditsTest`, `TaskOverviewUiTest`).
+
 ## Needs doing
 
-- Android: the same flag, action and sort.
+- Apply `sql/migrations/026-task-inactive.sql` to the preview (test) and prod databases. Until then the `tasks.inactive` column is missing and task reads fail on that DB.
 
 Assumptions: inactive leaves the Overdue/Today counts; other screens (dashboard Top 3, board) follow `taskUrgencyBucket` and so treat it as not urgent too.
 

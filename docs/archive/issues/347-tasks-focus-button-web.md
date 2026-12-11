@@ -1,6 +1,6 @@
 # 347 — Tasks: the focus (play) button does nothing on the web
 
-Status: in-progress
+Status: done
 
 Source: prod bug report on `/calendar/tasks` — "Fix task focus to work when focus is clicked in family planz". Not fixed on `origin/test`.
 
@@ -16,8 +16,10 @@ Source: prod bug report on `/calendar/tasks` — "Fix task focus to work when fo
 - The page load paints `phoneFocusMinutes` / `phoneFocusStartedAt` / `phoneFocusSessionId` on the rows (`tasks.http.server.ts`; the overlay names the open session — `summarizePhoneFocus`). Test: `tasks.page.http.db.test.ts`.
 - The desktop path stays: `focusOnDesktop` (and a desktop-run focus still stops through the desktop).
 
+- Android: confirmed — the row's "Focus here" / "Stop" already uses the session channel (`PhoneFocusSessions` → `POST/PATCH /api/taskfocus/sessions`, #293); "Focus on desktop" moved into the row's ⋯ menu. No code change needed beyond the menu move.
+
 ## Needs doing
 
-- Android: confirm its row control uses the session channel (it should, per #293).
+- Nothing.
 
 Web UI done: the row's play/stop reads the session (`phoneFocusStartedAt` before the desktop's `focusStartedAt`), the focus chip adds web/phone minutes to the desktop's.

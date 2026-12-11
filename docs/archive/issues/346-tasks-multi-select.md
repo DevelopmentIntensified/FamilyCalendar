@@ -1,6 +1,6 @@
 # 346 — Tasks: multi-select and bulk edit
 
-Status: in-progress
+Status: done
 
 Source: prod bug report on `/calendar/tasks` — "Need multiple task select and edit with the new ui". Not on `origin/test`: no select mode, no bulk endpoint (only `DELETE /api/tasks/completed`).
 
@@ -8,9 +8,11 @@ Source: prod bug report on `/calendar/tasks` — "Need multiple task select and 
 
 - State: `TasksPageState` select mode (`toggleSelected`, `selectAllShown`, `exitSelect`) and bulk actions — `bulkPatch` (due, assignee, priority, category, inactive), `bulkComplete` (open ones only, optimistic), `bulkDelete`. One existing `PUT`/`DELETE /api/tasks/[id]` per task, so every per-task permission rule still applies; the toast names how many landed and which failed, and the failures stay selected.
 
+- Android: select mode (Select beside the count, ⋯ → Select, long press), per-row select checks, `TaskBulkBar` (Select all, ✓ Done, Inactive, Active, Due, Who, Priority, Category, Delete with confirm, Cancel) over `TaskBulkEdits` — one PUT/DELETE per task, partial failures stay selected and are named (`TaskBulkEditsTest`, `TaskOverviewUiTest`).
+
 ## Needs doing
 
-- Android: the same.
+- Nothing.
 
 Assumption: no new bulk endpoint — a family list is tens of tasks, the per-task route keeps one permission path, and Android reuses it unchanged.
 
