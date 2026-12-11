@@ -1,5 +1,5 @@
 import type { CDPSession, Page } from '@playwright/test';
-import { test, expect, loginWithSession } from '../testUtils';
+import { test, expect, createEvent, getUserCalendar, loginWithSession } from '../testUtils';
 
 /**
  * Owner, Android Chrome (~412px): "I can't scroll down to see the time or any
@@ -77,4 +77,57 @@ test('create sheet: a touch swipe scrolls the form to its last fields', async ({
 	const cancel = await sheet.getByRole('button', { name: 'Cancel' }).boundingBox();
 	if (!location || !cancel) throw new Error('location or footer missing');
 	expect(location.y + location.height).toBeLessThanOrEqual(cancel.y);
+});
+
+test('day sheet: each event is one large, padded tap target (legacy rows)', async ({
+	page,
+	testUser
+}) => {
+	const calendar = await getUserCalendar(testUser.uid);
+	const start = new Date();
+	start.setHours(9, 0, 0, 0);
+	const end = new Date(start);
+	end.setHours(10, 30, 0, 0);
+	await createEvent(
+		{
+			title: 'Saturday Long Run',
+			start: start.toISOString(),
+			end: end.toISOString(),
+			calendarId: calendar.id,
+			ownerId: testUser.uid
+		},
+		testUser.uid
+	);
+
+	await page.setViewportSize({ width: 412, height: 839 });
+	await loginWithSession(page, testUser.email);
+	await page.goto('/calendar');
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('button', { name: 'Month' }).click();
+	const pad = (n: number) => String(n).padStart(2, '0');
+	await page
+		.getByRole('button', {
+			name: `Open ${pad(start.getMonth() + 1)}-${pad(start.getDate())}-${start.getFullYear()}`
+		})
+		.click();
+
+	const sheet = page.getByRole('dialog', { name: 'Day actions' });
+	await expect(sheet).toBeVisible();
+	const row = sheet.getByTestId('day-sheet-events').getByRole('button').first();
+	await expect(row).toContainText('Saturday Long Run');
+	await expect(row).toContainText(/9:00\s?AM – 10:30\s?AM/);
+	await expect(row.getByRole('button')).toHaveCount(0);
+
+	const rowBox = await row.boundingBox();
+	if (!rowBox) throw new Error('event row not visible');
+	expect(rowBox.height).toBeGreaterThanOrEqual(44);
+	expect(rowBox.width).toBeGreaterThan(380);
+
+	// The date heading sits off the screen edge.
+	const heading = await sheet.getByRole('heading', { name: /\w+day, \w+ \d+/ }).boundingBox();
+	if (!heading) throw new Error('date heading not visible');
+	expect(heading.x).toBeGreaterThanOrEqual(12);
+
+	await row.click();
+	await expect(sheet).toBeHidden();
 });
