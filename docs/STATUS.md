@@ -9,6 +9,7 @@ Short rollup of active work. The full history up to 2026-11-11 is in [archive/ST
 - [#334](issues/334-guest-login-without-logout.md) done: a guest (Anonymous Account) can log in without logging out (Log in in menus, guest notice, /login copy; merge offered after via /merge-guest).
 - [#332](issues/332-test-site-regression-sweep.md) test.familyplanz.com regression sweep: crash, titles, series-edit data loss, QA + WCAG 2.2 AA fixes; owner decisions open.
 - [#333](issues/333-calendar-view-icons-key-fab.md) Calendar view-switch icons + Key strip clear of the + button (done).
+- [#340](issues/340-admin-resolve-all-bug-reports.md) Admin bug register: "Resolve all open" + resolve selected, with confirm and Undo (done; owner to confirm "tasks" meant bug reports).
 
 ## Performance (active tickets)
 

@@ -39,7 +39,9 @@ import {
 	listResolvedUnmatchedPhrases,
 	pruneClosedBugReports,
 	pruneResolvedUnmatchedPhrases,
+	reopenBugReportRows,
 	resolveBugReport,
+	resolveOpenBugReportRows,
 	resolveUnmatchedPhrase,
 	upsertUnmatchedPhrase
 } from './feedback.repo.server';
@@ -123,11 +125,7 @@ export async function reportUnmatchedPhrase(
  * One admin register as `{ open, resolved }`. The admin gate lives here, so a
  * screen or endpoint cannot forget it.
  */
-export function listFeedback(
-	ctx: Ctx,
-	actor: Actor,
-	kind: 'bug'
-): Promise<FeedbackBugRegister>;
+export function listFeedback(ctx: Ctx, actor: Actor, kind: 'bug'): Promise<FeedbackBugRegister>;
 export function listFeedback(
 	ctx: Ctx,
 	actor: Actor,
@@ -181,6 +179,31 @@ export async function resolveFeedback(
 			: await resolveUnmatchedPhrase(ctx.db, id, now);
 	if (!row) throw notFound(NOT_FOUND_MESSAGE[kind]);
 	return row;
+}
+
+/**
+ * Close open bug reports in one statement, stamped with `ctx.clock.now()`:
+ * every open report when `ids` is absent, otherwise only the listed ones that
+ * are still open. Admin only. Answers the ids actually closed, which is what
+ * the register's Undo hands back to `reopenBugReports`.
+ */
+export async function resolveOpenBugReports(
+	ctx: Ctx,
+	actor: Actor,
+	ids?: readonly string[]
+): Promise<{ ids: string[] }> {
+	if (!actor.isAdmin) throw forbidden();
+	return { ids: await resolveOpenBugReportRows(ctx.db, ids ?? null, ctx.clock.now()) };
+}
+
+/** Undo a bulk close: the listed resolved reports go back to open. Admin only. */
+export async function reopenBugReports(
+	ctx: Ctx,
+	actor: Actor,
+	ids: readonly string[]
+): Promise<{ ids: string[] }> {
+	if (!actor.isAdmin) throw forbidden();
+	return { ids: await reopenBugReportRows(ctx.db, ids, ctx.clock.now()) };
 }
 
 /**

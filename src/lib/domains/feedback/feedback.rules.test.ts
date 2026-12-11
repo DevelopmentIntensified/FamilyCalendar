@@ -8,17 +8,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { JsonValue } from '$lib/kernel/validation/validators';
-import type {
-	BugArea,
-	BugReportWithReporter,
-	UnmatchedPhraseView
-} from './feedback.contract';
+import type { BugArea, BugReportWithReporter, UnmatchedPhraseView } from './feedback.contract';
 import {
 	areaForPath,
 	BUG_AREA_LABEL,
 	BUG_AREAS,
 	bugAreaLabel,
 	bugAreaOf,
+	bugReportCountLabel,
 	bugReportDraft,
 	buildAutoBugReport,
 	groupUnmatchedPhrases,
@@ -26,6 +23,8 @@ import {
 	isPhraseOverCap,
 	isUnmatchedSource,
 	markBugReportResolved,
+	markBugReportsReopened,
+	markBugReportsResolved,
 	markUnmatchedPhraseResolved,
 	normalizePhrase,
 	unmatchedPhraseUpsert,
@@ -40,10 +39,7 @@ const ROW_AT = new Date('2026-11-01T09:00:00.000Z');
 /** The caller's `now` for the optimistic resolve rules. */
 const NOW = new Date('2026-11-21T09:00:00.000Z');
 
-function bugRow(
-	id: string,
-	overrides: Partial<BugReportWithReporter> = {}
-): BugReportWithReporter {
+function bugRow(id: string, overrides: Partial<BugReportWithReporter> = {}): BugReportWithReporter {
 	return {
 		id,
 		userId: null,
@@ -60,10 +56,7 @@ function bugRow(
 	};
 }
 
-function phraseRow(
-	id: string,
-	overrides: Partial<UnmatchedPhraseView> = {}
-): UnmatchedPhraseView {
+function phraseRow(id: string, overrides: Partial<UnmatchedPhraseView> = {}): UnmatchedPhraseView {
 	return {
 		id,
 		source: 'event_parse',
@@ -360,6 +353,69 @@ describe('markBugReportResolved', () => {
 	it('changes nothing for an id that is not open', () => {
 		const register = { open: [bugRow('a')], resolved: [] };
 		expect(markBugReportResolved(register, 'missing', NOW)).toBe(register);
+	});
+});
+
+describe('markBugReportsResolved', () => {
+	it('moves every listed open report to the top of resolved, in register order', () => {
+		const marked = markBugReportsResolved(
+			{
+				open: [bugRow('a'), bugRow('b'), bugRow('c')],
+				resolved: [bugRow('z', { status: 'resolved', resolvedAt: ROW_AT })]
+			},
+			['c', 'a', 'missing'],
+			NOW
+		);
+		expect(marked.open.map((row) => row.id)).toEqual(['b']);
+		expect(marked.resolved.map((row) => [row.id, row.status, row.resolvedAt])).toEqual([
+			['a', 'resolved', NOW],
+			['c', 'resolved', NOW],
+			['z', 'resolved', ROW_AT]
+		]);
+	});
+
+	it('changes nothing when no listed id is open', () => {
+		const register = { open: [bugRow('a')], resolved: [] };
+		expect(markBugReportsResolved(register, ['missing'], NOW)).toBe(register);
+	});
+});
+
+describe('markBugReportsReopened', () => {
+	it('moves the listed resolved reports back to open, newest first, without a resolvedAt', () => {
+		const older = new Date('2026-10-01T00:00:00.000Z');
+		const newer = new Date('2026-11-15T00:00:00.000Z');
+		const marked = markBugReportsReopened(
+			{
+				open: [bugRow('b')],
+				resolved: [
+					bugRow('a', { status: 'resolved', resolvedAt: NOW, createdAt: newer }),
+					bugRow('c', { status: 'resolved', resolvedAt: NOW, createdAt: older }),
+					bugRow('z', { status: 'resolved', resolvedAt: NOW })
+				]
+			},
+			['a', 'c']
+		);
+		expect(marked.open.map((row) => [row.id, row.status, row.resolvedAt])).toEqual([
+			['a', 'open', null],
+			['b', 'open', null],
+			['c', 'open', null]
+		]);
+		expect(marked.resolved.map((row) => row.id)).toEqual(['z']);
+	});
+
+	it('changes nothing when no listed id is resolved', () => {
+		const register = { open: [bugRow('a')], resolved: [] };
+		expect(markBugReportsReopened(register, ['a'])).toBe(register);
+	});
+});
+
+describe('bugReportCountLabel', () => {
+	it.each([
+		[0, '0 bug reports'],
+		[1, '1 bug report'],
+		[8, '8 bug reports']
+	])('%i → %s', (count, label) => {
+		expect(bugReportCountLabel(count)).toBe(label);
 	});
 });
 

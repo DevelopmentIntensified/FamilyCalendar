@@ -24,6 +24,8 @@ import { firstIssueMessage } from '$lib/kernel/validation/validators';
 import {
 	BugReportBody,
 	BugReportFormBody,
+	BugReportsReopenBody,
+	BugReportsResolveBody,
 	FeedbackResolveParams,
 	UnmatchedPhraseBody,
 	type BugReportFiledResponse,
@@ -31,6 +33,7 @@ import {
 	type BugReportResolvedResponse,
 	type BugReportWithReporter,
 	type BugReportWithReporterResponse,
+	type BugReportsBulkResponse,
 	type BugReportsRegisterResponse,
 	type PhraseReportedResponse,
 	type UnmatchedPhraseResolvedResponse,
@@ -44,8 +47,10 @@ import { BUG_AREAS } from './feedback.rules';
 import {
 	fileBugReport,
 	listFeedback,
+	reopenBugReports,
 	reportUnmatchedPhrase,
-	resolveFeedback
+	resolveFeedback,
+	resolveOpenBugReports
 } from './feedback.service.server';
 
 /** The zone both registers' export text is stamped in (legacy: server local, UTC). */
@@ -180,6 +185,31 @@ export const resolveBugReportEndpoint = endpoint({
 	handle: async ({ ctx, actor, params }) => {
 		const report = await resolveFeedback(ctx, actor, 'bug', params.id);
 		const response: BugReportResolvedResponse = { success: true, report: bugReportWire(report) };
+		return ok(response);
+	}
+});
+
+/**
+ * `POST /api/admin/bugs/resolve`: the register's "Resolve all open" and
+ * "Resolve selected". `200 {success, count, ids}` with the ids it closed.
+ */
+export const resolveBugReportsEndpoint = endpoint({
+	auth: 'admin',
+	body: BugReportsResolveBody,
+	handle: async ({ ctx, actor, body }) => {
+		const { ids } = await resolveOpenBugReports(ctx, actor, body.ids);
+		const response: BugReportsBulkResponse = { success: true, count: ids.length, ids };
+		return ok(response);
+	}
+});
+
+/** `POST /api/admin/bugs/reopen`: the bulk resolve's Undo, `200 {success, count, ids}`. */
+export const reopenBugReportsEndpoint = endpoint({
+	auth: 'admin',
+	body: BugReportsReopenBody,
+	handle: async ({ ctx, actor, body }) => {
+		const { ids } = await reopenBugReports(ctx, actor, body.ids);
+		const response: BugReportsBulkResponse = { success: true, count: ids.length, ids };
 		return ok(response);
 	}
 });

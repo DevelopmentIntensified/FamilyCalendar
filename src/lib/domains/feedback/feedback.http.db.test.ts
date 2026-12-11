@@ -21,6 +21,8 @@ import type { JsonValue } from '$lib/kernel/validation/validators';
 // changes (docs/rewrite/playbooks/characterize-endpoints.md).
 import { GET as getAdminBugs } from '../../../routes/api/admin/bugs/+server';
 import { POST as postResolveBugReport } from '../../../routes/api/admin/bugs/[id]/resolve/+server';
+import { POST as postReopenBugReports } from '../../../routes/api/admin/bugs/reopen/+server';
+import { POST as postResolveBugReports } from '../../../routes/api/admin/bugs/resolve/+server';
 import { GET as getAdminNlp } from '../../../routes/api/admin/nlp/+server';
 import { POST as postResolvePhrase } from '../../../routes/api/admin/nlp/[id]/resolve/+server';
 import { POST as postBugReport } from '../../../routes/api/bug-report/+server';
@@ -84,7 +86,9 @@ describe('POST /api/bug-report', () => {
 			headers: { 'x-real-ip': '10.1.0.1' },
 			body: { area: 'tasks', description: '  Row vanished ', url: '/calendar/tasks' }
 		});
-		const row = first(await testDb().select().from(bugReports).where(eq(bugReports.userId, user.id)));
+		const row = first(
+			await testDb().select().from(bugReports).where(eq(bugReports.userId, user.id))
+		);
 		expect(res.status).toBe(200);
 		expect(res.body).toEqual({ success: true, id: row.id });
 		expect({
@@ -115,7 +119,9 @@ describe('POST /api/bug-report', () => {
 			body: { area: 'other', description, url }
 		});
 		expect(res.status).toBe(200);
-		const row = first(await testDb().select().from(bugReports).where(eq(bugReports.userId, user.id)));
+		const row = first(
+			await testDb().select().from(bugReports).where(eq(bugReports.userId, user.id))
+		);
 		expect(row.description).toBe('x'.repeat(5000));
 		expect(row.url).toBe(url.slice(0, 2000));
 	});
@@ -668,6 +674,178 @@ describe('POST /api/admin/bugs/[id]/resolve', () => {
 		expect(row.resolvedAt ? row.resolvedAt.getTime() : 0).toBeGreaterThan(
 			Date.parse('2020-01-01T00:00:00.000Z')
 		);
+	});
+});
+
+describe('POST /api/admin/bugs/resolve (bulk)', () => {
+	async function seedReports() {
+		const reporter = await seedUser(testDb());
+		const rows = await testDb()
+			.insert(bugReports)
+			.values([
+				{ userId: reporter.id, area: 'tasks', description: 'Open one' },
+				{ userId: reporter.id, area: 'calendar', description: 'Open two' },
+				{ userId: reporter.id, area: 'other', description: 'Open three' },
+				{
+					area: 'tasks',
+					description: 'Closed long ago',
+					status: 'resolved',
+					resolvedAt: new Date('2020-01-01T00:00:00.000Z')
+				}
+			])
+			.returning();
+		const [a, b, c, closed] = rows;
+		if (!a || !b || !c || !closed) throw new Error('expected four seeded reports');
+		return { a, b, c, closed };
+	}
+
+	async function rowById(id: string) {
+		return first(await testDb().select().from(bugReports).where(eq(bugReports.id, id)));
+	}
+
+	it('resolves every open report when no ids are sent, and leaves closed ones alone', async () => {
+		const admin = await seedUser(testDb(), { roles: ['admin'] });
+		const { a, b, c, closed } = await seedReports();
+		const res = await invoke(postResolveBugReports, {
+			ctx: ctx(),
+			user: admin,
+			method: 'POST',
+			path: '/api/admin/bugs/resolve',
+			body: {}
+		});
+		expect(res.status).toBe(200);
+		expect(res.body).toEqual({
+			success: true,
+			count: 3,
+			ids: expect.arrayContaining([a.id, b.id, c.id])
+		});
+		for (const id of [a.id, b.id, c.id]) {
+			const row = await rowById(id);
+			expect(row.status).toBe('resolved');
+			expect(row.resolvedAt).toBeInstanceOf(Date);
+		}
+		const untouched = await rowById(closed.id);
+		expect(untouched.resolvedAt?.toISOString()).toBe('2020-01-01T00:00:00.000Z');
+	});
+
+	it('resolves only the listed reports that are still open', async () => {
+		const admin = await seedUser(testDb(), { roles: ['admin'] });
+		const { a, b, c, closed } = await seedReports();
+		const res = await invoke(postResolveBugReports, {
+			ctx: ctx(),
+			user: admin,
+			method: 'POST',
+			path: '/api/admin/bugs/resolve',
+			body: { ids: [a.id, closed.id, 'missing-report'] }
+		});
+		expect(res.status).toBe(200);
+		expect(res.body).toEqual({ success: true, count: 1, ids: [a.id] });
+		expect((await rowById(a.id)).status).toBe('resolved');
+		expect((await rowById(b.id)).resolvedAt).toBeNull();
+		expect((await rowById(c.id)).resolvedAt).toBeNull();
+		expect((await rowById(closed.id)).resolvedAt?.toISOString()).toBe('2020-01-01T00:00:00.000Z');
+	});
+
+	it('answers count 0 when nothing is open', async () => {
+		const admin = await seedUser(testDb(), { roles: ['admin'] });
+		const res = await invoke(postResolveBugReports, {
+			ctx: ctx(),
+			user: admin,
+			method: 'POST',
+			path: '/api/admin/bugs/resolve',
+			body: {}
+		});
+		expect(res).toMatchObject({ status: 200, body: { success: true, count: 0, ids: [] } });
+	});
+
+	it('answers 400 for ids that are not a list of strings', async () => {
+		const admin = await seedUser(testDb(), { roles: ['admin'] });
+		const res = await invoke(postResolveBugReports, {
+			ctx: ctx(),
+			user: admin,
+			method: 'POST',
+			path: '/api/admin/bugs/resolve',
+			body: { ids: 'everything' }
+		});
+		expect(res.status).toBe(400);
+	});
+
+	it('answers 401 when signed out and 403 for a non-admin, flipping nothing', async () => {
+		const stranger = await seedUser(testDb());
+		const { a } = await seedReports();
+		const signedOut = await invoke(postResolveBugReports, {
+			ctx: ctx(),
+			method: 'POST',
+			path: '/api/admin/bugs/resolve',
+			body: {}
+		});
+		expect(signedOut).toMatchObject({ status: 401, body: { error: 'Unauthorized' } });
+		const forbidden = await invoke(postResolveBugReports, {
+			ctx: ctx(),
+			user: stranger,
+			method: 'POST',
+			path: '/api/admin/bugs/resolve',
+			body: {}
+		});
+		expect(forbidden).toMatchObject({ status: 403, body: { error: 'Forbidden' } });
+		expect((await rowById(a.id)).resolvedAt).toBeNull();
+	});
+});
+
+describe('POST /api/admin/bugs/reopen (undo)', () => {
+	it('reopens the listed resolved reports and answers the count', async () => {
+		const admin = await seedUser(testDb(), { roles: ['admin'] });
+		const rows = await testDb()
+			.insert(bugReports)
+			.values([
+				{ area: 'tasks', description: 'Was resolved', status: 'resolved', resolvedAt: new Date() },
+				{ area: 'tasks', description: 'Still open' }
+			])
+			.returning();
+		const [done, open] = rows;
+		if (!done || !open) throw new Error('expected two seeded reports');
+		const res = await invoke(postReopenBugReports, {
+			ctx: ctx(),
+			user: admin,
+			method: 'POST',
+			path: '/api/admin/bugs/reopen',
+			body: { ids: [done.id, open.id] }
+		});
+		expect(res).toMatchObject({ status: 200, body: { success: true, count: 1, ids: [done.id] } });
+		const row = first(await testDb().select().from(bugReports).where(eq(bugReports.id, done.id)));
+		expect(row.status).toBe('open');
+		expect(row.resolvedAt).toBeNull();
+	});
+
+	it('answers 400 for an empty id list', async () => {
+		const admin = await seedUser(testDb(), { roles: ['admin'] });
+		const res = await invoke(postReopenBugReports, {
+			ctx: ctx(),
+			user: admin,
+			method: 'POST',
+			path: '/api/admin/bugs/reopen',
+			body: { ids: [] }
+		});
+		expect(res.status).toBe(400);
+	});
+
+	it('answers 401 when signed out and 403 for a non-admin', async () => {
+		const stranger = await seedUser(testDb());
+		const signedOut = await invoke(postReopenBugReports, {
+			ctx: ctx(),
+			method: 'POST',
+			path: '/api/admin/bugs/reopen',
+			body: { ids: ['x'] }
+		});
+		expect(signedOut).toMatchObject({ status: 401, body: { error: 'Unauthorized' } });
+		const forbidden = await invoke(postReopenBugReports, {
+			ctx: ctx(),
+			user: stranger,
+			method: 'POST',
+			path: '/api/admin/bugs/reopen',
+			body: { ids: ['x'] }
+		});
+		expect(forbidden).toMatchObject({ status: 403, body: { error: 'Forbidden' } });
 	});
 });
 
