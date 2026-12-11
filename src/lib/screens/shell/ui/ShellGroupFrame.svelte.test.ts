@@ -103,6 +103,24 @@ describe('ShellGroupFrame', () => {
 		expect(screen.getByText('Page body')).toBeInTheDocument();
 	});
 
+	it.each([
+		['normal', 30],
+		['urgent', 5]
+	])('%s guest countdown links an existing account to Log in (#334)', (_what, daysLeft) => {
+		render(ShellGroupFrame, {
+			props: {
+				variant: 'calendar',
+				scope: { user: guest(), year: 2026, daysLeft },
+				search: '',
+				ports: ports(),
+				children
+			}
+		});
+		const notice = screen.getByTestId('shell-notice-anonymous');
+		const login = Array.from(notice.querySelectorAll('a')).find((a) => /log in/i.test(a.text));
+		expect(login?.getAttribute('href')).toBe('/login');
+	});
+
 	it('renders the footer links and the server year on calendar only', () => {
 		render(ShellGroupFrame, {
 			props: {
