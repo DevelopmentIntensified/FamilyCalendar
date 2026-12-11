@@ -34,6 +34,7 @@ import {
 	type GroceryCreatedResponse,
 	type GroceryItemResponse,
 	type GroceryItemsResponse,
+	type GroceryKnownStoresResponse,
 	type GroceryOkResponse,
 	type GroceryStoreSuggestionResponse
 } from './groceries.contract';
@@ -42,6 +43,7 @@ import {
 	createGroceryItem,
 	deleteGroceryItem,
 	listGroceryItems,
+	listGroceryKnownStores,
 	listGroceryStoreColours,
 	loadGroceriesPage,
 	setGroceryStoreColour,
@@ -103,13 +105,19 @@ async function groceryJsonBody<S extends z.ZodType>(
 
 /**
  * `GET /api/groceries?scope=&suggest=&name=`: the open items of one scope, or
- * the remembered store when `?suggest` and `?name` ask for one.
+ * the remembered store when `?suggest` and `?name` ask for one, or the scope's
+ * used stores (store picker) when `?stores` is set.
  */
 export const listGroceryItemsEndpoint = endpoint({
 	auth: 'user',
 	query: GroceryListQuery,
 	failMessage: 'Failed to fetch groceries',
 	handle: async ({ ctx, actor, query }) => {
+		if (query.stores) {
+			const stores = await listGroceryKnownStores(ctx, actor, { scope: query.scope });
+			const response: GroceryKnownStoresResponse = { stores };
+			return ok(response);
+		}
 		const name = grocerySuggestionName(query);
 		if (name !== null) {
 			const store = await suggestGroceryStore(ctx, actor, { scope: query.scope, name });

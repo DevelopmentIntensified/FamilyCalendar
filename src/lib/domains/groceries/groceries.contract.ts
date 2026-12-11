@@ -58,14 +58,16 @@ export const GROCERY_COLOUR_REFUSED_MESSAGE = 'That store or colour cannot take 
 // --- `/api/groceries` (GET) -------------------------------------------------
 
 /**
- * `GET /api/groceries?scope=&suggest=&name=`. `scope` is required; `suggest`
- * and `name` are plain strings and their truthiness decides the read (see
- * `grocerySuggestionName`), so they stay permissive here.
+ * `GET /api/groceries?scope=&suggest=&name=` (or `&stores=1`). `scope` is
+ * required; `suggest`, `name` and `stores` are plain strings and their
+ * truthiness decides the read (see `grocerySuggestionName`; a truthy `stores`
+ * answers the scope's previously used stores), so they stay permissive here.
  */
 export const GroceryListQuery = z.object({
 	scope: oneOf(GROCERY_API_SCOPES, GROCERY_SCOPE_MESSAGE),
 	suggest: z.string().optional(),
-	name: z.string().optional()
+	name: z.string().optional(),
+	stores: z.string().optional()
 });
 export type GroceryListQuery = z.infer<typeof GroceryListQuery>;
 
@@ -188,6 +190,10 @@ export type GroceryItemsResponse = z.infer<typeof GroceryItemsResponse>;
 export const GroceryStoreSuggestionResponse = z.object({ store: z.string().nullable() });
 export type GroceryStoreSuggestionResponse = z.infer<typeof GroceryStoreSuggestionResponse>;
 
+/** `GET /api/groceries?scope=&stores=1`: the scope's used stores, most used first. */
+export const GroceryKnownStoresResponse = z.object({ stores: z.array(z.string()) });
+export type GroceryKnownStoresResponse = z.infer<typeof GroceryKnownStoresResponse>;
+
 /** `POST /api/groceries` → 201 with the created row. */
 export const GroceryCreatedResponse = z.object({ item: GroceryItemResponse });
 export type GroceryCreatedResponse = z.infer<typeof GroceryCreatedResponse>;
@@ -249,4 +255,10 @@ export type GroceriesPageData = {
 	readonly userId: string;
 	readonly familyId: string | null;
 	readonly colours: StoreColourRow[];
+	/**
+	 * Every store either list has used (Store Memory + items, checked-off ones
+	 * included), most used first — the store picker's options. Optional so a
+	 * page model built without history still type-checks; the loader always sets it.
+	 */
+	readonly knownStores?: readonly string[];
 };

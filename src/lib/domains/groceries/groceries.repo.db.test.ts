@@ -33,6 +33,7 @@ import {
 	insertGroceryMemory,
 	listGroceryColourRows,
 	listGroceryMemoryRows,
+	listGroceryStoreUses,
 	listOpenGroceryItems,
 	moveGroceryItem,
 	removeGroceryItem,
@@ -664,4 +665,60 @@ describe('deleteGroceryColour', () => {
 		expect(await deleteGroceryColour(db, h.mine, 'aldi')).toBe(0);
 		expect(await deleteGroceryColour(db, h.family, 'lidl')).toBe(0);
 	});
+});
+
+describe('listGroceryStoreUses', () => {
+	rollbackTest(
+		'reads Store Memory counts and every item store (checked too) of one scope only',
+		async (db) => {
+			const h = await seedHousehold(db);
+			await seedGroceryMemory(db, {
+				userId: h.user.id,
+				familyId: h.familyId,
+				store: 'Costco',
+				count: 4
+			});
+			await seedGroceryMemory(db, {
+				userId: h.user.id,
+				familyId: h.familyId,
+				nameKey: 'eggs',
+				store: 'Aldi'
+			});
+			await seedGroceryItem(db, {
+				userId: h.user.id,
+				familyId: h.familyId,
+				stores: ['Lidl', 'Aldi']
+			});
+			await seedGroceryItem(db, {
+				userId: h.user.id,
+				familyId: h.familyId,
+				stores: ['Kroger'],
+				checkedAt: '2026-10-01T00:00:00Z'
+			});
+			await seedGroceryItem(db, { userId: h.user.id, familyId: h.familyId, stores: [] });
+			// Out of scope: my personal list, another family, another person's Mine.
+			await seedGroceryMemory(db, { userId: h.user.id, store: 'Mine Shop' });
+			await seedGroceryItem(db, { userId: h.user.id, stores: ['Mine Item Shop'] });
+			await seedGroceryMemory(db, {
+				userId: h.other.id,
+				familyId: h.otherFamilyId,
+				store: 'Theirs'
+			});
+			await seedGroceryItem(db, { userId: h.other.id, stores: ['Other Mine'] });
+
+			const uses = await listGroceryStoreUses(db, h.family);
+			expect([...uses].sort((a, b) => a.store.localeCompare(b.store) || a.count - b.count)).toEqual(
+				[
+					{ store: 'Aldi', count: 1 },
+					{ store: 'Aldi', count: 1 },
+					{ store: 'Costco', count: 4 },
+					{ store: 'Kroger', count: 1 },
+					{ store: 'Lidl', count: 1 }
+				]
+			);
+
+			const mine = await listGroceryStoreUses(db, h.mine);
+			expect(mine.map((use) => use.store).sort()).toEqual(['Mine Item Shop', 'Mine Shop']);
+		}
+	);
 });

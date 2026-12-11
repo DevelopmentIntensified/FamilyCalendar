@@ -176,6 +176,16 @@ describe('GrocerySideRail', () => {
 		expect(options).toEqual(['Aldi', 'Lidl']);
 	});
 
+	it('offers previously used stores too, not only the open list’s (prod: nothing to choose)', () => {
+		const { state } = makeState([], { mine: [], family: [], knownStores: ['Costco', 'Lidl'] });
+		render(GrocerySideRail, { props: { state } });
+
+		const options = [...document.querySelectorAll<HTMLOptionElement>('#known-stores option')].map(
+			(option) => option.value
+		);
+		expect(options).toEqual(['Costco', 'Lidl']);
+	});
+
 	it('writes the error region when a write is refused', () => {
 		const { state } = makeState();
 		state.error = "Couldn't remove that — check your connection and try again.";

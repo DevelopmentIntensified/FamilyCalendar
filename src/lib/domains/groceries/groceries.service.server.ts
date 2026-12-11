@@ -58,6 +58,7 @@ import {
 	insertGroceryMemory,
 	listGroceryColourRows,
 	listGroceryMemoryRows,
+	listGroceryStoreUses,
 	listOpenGroceryItems,
 	moveGroceryItem as moveGroceryItemRow,
 	removeGroceryItem as removeGroceryItemRow,
@@ -66,6 +67,7 @@ import {
 	upsertGroceryColour
 } from './groceries.repo.server';
 import type { GroceryListScope, GroceryScope } from './groceries.scope.rules';
+import { rankGroceryStores } from './groceries.stores.rules';
 
 // --- Scope ------------------------------------------------------------------
 
@@ -151,6 +153,20 @@ export async function suggestGroceryStore(
 	const nameKey = normalizeGroceryName(input.name);
 	if (!nameKey) return null;
 	return mostFrequentGroceryStore(await listGroceryMemoryRows(ctx.db, scope, nameKey));
+}
+
+/**
+ * `GET /api/groceries?stores=1`: every store the scope has used (Store Memory
+ * and items, checked-off ones included), most used first — the store picker's
+ * options, so a shop stays pickable after its last item is checked off.
+ */
+export async function listGroceryKnownStores(
+	ctx: Ctx,
+	actor: Actor,
+	input: { readonly scope: GroceryListScope }
+): Promise<string[]> {
+	const scope = await groceryScopeFor(ctx, actor, input.scope, GROCERY_SCOPE_MESSAGE);
+	return rankGroceryStores(await listGroceryStoreUses(ctx.db, scope));
 }
 
 /** What the add door accepts: quick-add text plus an optional store list. */
@@ -330,7 +346,14 @@ export async function loadGroceriesPage(
 			return fallback;
 		}
 	};
-	const [mine, family, colours] = await Promise.all([
+	const knownStoresLeg = async (): Promise<string[]> => {
+		const family = familyId
+			? await listGroceryStoreUses(ctx.db, { userId: actor.id, familyId })
+			: [];
+		const mine = await listGroceryStoreUses(ctx.db, { userId: actor.id, familyId: null });
+		return rankGroceryStores([...family, ...mine]);
+	};
+	const [mine, family, colours, knownStores] = await Promise.all([
 		leg<GroceryItemRow[]>(
 			() => listOpenGroceryItems(ctx.db, { userId: actor.id, familyId: null }),
 			[]
@@ -338,7 +361,8 @@ export async function loadGroceriesPage(
 		familyId
 			? leg<GroceryItemRow[]>(() => listOpenGroceryItems(ctx.db, { userId: actor.id, familyId }), [])
 			: Promise.resolve<GroceryItemRow[]>([]),
-		leg<StoreColourRow[]>(() => listGroceryColourRows(ctx.db, { userId: actor.id, familyId }), [])
+		leg<StoreColourRow[]>(() => listGroceryColourRows(ctx.db, { userId: actor.id, familyId }), []),
+		leg<string[]>(knownStoresLeg, [])
 	]);
-	return { mine, family, hasFamily: !!familyId, userId: actor.id, familyId, colours };
+	return { mine, family, hasFamily: !!familyId, userId: actor.id, familyId, colours, knownStores };
 }
