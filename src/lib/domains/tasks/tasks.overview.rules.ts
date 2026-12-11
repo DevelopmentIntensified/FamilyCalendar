@@ -6,6 +6,7 @@
  */
 
 import type { TaskPageRow, TaskRosterMember } from './tasks.contract';
+import { TASK_CHIPS, type TaskChip, type TaskOwnerView } from './tasks.list.rules';
 
 const DAY_MS = 86_400_000;
 
@@ -117,6 +118,15 @@ export const TASK_DUE_FILTERS: readonly {
 	{ value: 'none', label: 'No date' }
 ];
 
+/**
+ * The Filters panel's due options (toolbar tidy-up): Overdue and Today sit on
+ * the status row already, so the panel offers only the windows that add
+ * something. `matchesTaskDue` still reads every value.
+ */
+export const TASK_PANEL_DUE_FILTERS = TASK_DUE_FILTERS.filter(
+	(filter) => filter.value !== 'overdue' && filter.value !== 'today'
+);
+
 export function matchesTaskDue(row: TaskPageRow, filter: TaskDueFilter, now: Date): boolean {
 	if (filter === 'any') return true;
 	const offset = taskDayOffset(row.dueDate, now);
@@ -127,6 +137,24 @@ export function matchesTaskDue(row: TaskPageRow, filter: TaskDueFilter, now: Dat
 	if (filter === 'tomorrow') return offset === 1;
 	if (filter === 'week') return offset >= 0 && offset <= 7;
 	return offset > 7;
+}
+
+/**
+ * The Filters panel's category options: the managed categories, plus any a
+ * task wears that the list no longer manages (case-insensitive, A–Z), so a
+ * worn category is always filterable.
+ */
+export function taskFilterCategories(
+	managed: readonly string[],
+	rows: readonly TaskPageRow[]
+): string[] {
+	const byKey = new Map<string, string>();
+	for (const name of [...managed, ...rows.map((row) => row.category ?? '')]) {
+		const trimmed = name.trim();
+		const key = trimmed.toLowerCase();
+		if (trimmed && !byKey.has(key)) byKey.set(key, trimmed);
+	}
+	return [...byKey.values()].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
 }
 
 /** `all`, a category name (case/space-insensitive), or '' for uncategorized. */
@@ -229,4 +257,53 @@ export function taskWhoOf(
 				me: false
 			}
 		: null;
+}
+
+/** The control row's people chip: the owner view, or the picked member. */
+export function taskPeopleLabel(
+	view: TaskOwnerView,
+	member: string | null,
+	people: readonly TaskPerson[]
+): string {
+	if (member !== null) return people.find((person) => person.id === member)?.name ?? 'Anyone';
+	if (view === 'mine') return 'Mine';
+	if (view === 'created') return 'Created by me';
+	return 'Anyone';
+}
+
+/** Which panel filter a summary chip clears. */
+export type TaskFilterKey = 'search' | 'tag' | 'category' | 'due' | 'scope';
+
+export type TaskFilterSummaryChip = { readonly key: TaskFilterKey; readonly label: string };
+
+/**
+ * The one line of removable chips under the status row: every Filters-panel
+ * axis off its default, in panel order. People and status show on their own
+ * controls, sort is an order (not a filter), so neither appears here. Its
+ * length is the Filters button's badge.
+ */
+export function taskFilterSummary(filters: {
+	readonly categoryFilter: string;
+	readonly dueFilter: TaskDueFilter;
+	readonly chip: TaskChip;
+	readonly searchQuery: string;
+	readonly tagFilter: string;
+}): TaskFilterSummaryChip[] {
+	const chips: TaskFilterSummaryChip[] = [];
+	const query = filters.searchQuery.trim();
+	if (query) chips.push({ key: 'search', label: `“${query}”` });
+	const tag = filters.tagFilter.trim().replace(/^#/, '');
+	if (tag) chips.push({ key: 'tag', label: `#${tag}` });
+	if (filters.categoryFilter !== 'all') {
+		chips.push({ key: 'category', label: filters.categoryFilter || 'Uncategorized' });
+	}
+	if (filters.dueFilter !== 'any') {
+		const due = TASK_DUE_FILTERS.find((filter) => filter.value === filters.dueFilter);
+		chips.push({ key: 'due', label: due?.label ?? filters.dueFilter });
+	}
+	if (filters.chip !== 'all') {
+		const scope = TASK_CHIPS.find((chip) => chip.value === filters.chip);
+		chips.push({ key: 'scope', label: scope?.label ?? filters.chip });
+	}
+	return chips;
 }

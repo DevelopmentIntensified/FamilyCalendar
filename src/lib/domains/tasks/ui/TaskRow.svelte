@@ -183,7 +183,7 @@
 			onclick={() => onEdit?.()}
 			disabled={!onEdit || selecting}
 			class="block w-full break-words text-left text-sm {look === 'card'
-				? 'font-semibold'
+				? 'line-clamp-2 font-semibold'
 				: 'font-medium'} {done
 				? 'text-slate-400 line-through'
 				: task.inactive

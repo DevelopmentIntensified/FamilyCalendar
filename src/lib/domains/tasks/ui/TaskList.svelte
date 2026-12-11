@@ -3,7 +3,7 @@
 	most right now"), then Today / Upcoming / Later columns (one stack on a
 	phone, three side by side from `lg`), each with its "N open" count and its
 	own empty state. Inactive Tasks (#345) sink into their own group below; the
-	select mode's bulk bar (#346) docks at the bottom; "completed this week" and
+	select mode's bulk bar (#346) docks at the bottom (its "Select" toggle sits in the toolbar's control row); "completed this week" and
 	"Clear completed" close the list.
 
 	Behaviour is the state class's (`TasksPageState`); this file is layout.
@@ -74,28 +74,15 @@
 	/>
 {/snippet}
 
-<div class="mt-4 flex items-center justify-between gap-2">
-	<p data-testid="task-filter-count" aria-live="polite" class="text-xs tabular-nums text-slate-500">
-		{page.queryActive
-			? `${page.matched.length} of ${page.openTasks.length + page.completedTasks.length} match “${page.searchQuery.trim()}”`
-			: `${page.matched.length} ${page.matched.length === 1 ? 'task' : 'tasks'}`}
-	</p>
-	{#if page.matched.length > 0}
-		<button
-			type="button"
-			onclick={() => (page.selecting ? page.exitSelect() : page.enterSelect())}
-			aria-pressed={page.selecting}
-			class="min-h-8 rounded-full border px-3 text-xs font-semibold transition-colors {page.selecting
-				? 'border-primary bg-primary text-white'
-				: 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'}"
-		>
-			{page.selecting ? 'Done selecting' : 'Select'}
-		</button>
-	{/if}
-</div>
+<!-- The visible count lives once, in the header card; this line only announces changes. -->
+<p data-testid="task-filter-count" aria-live="polite" class="sr-only">
+	{page.queryActive
+		? `${page.matched.length} of ${page.openTasks.length + page.completedTasks.length} match “${page.searchQuery.trim()}”`
+		: `Showing ${page.matched.length} ${page.matched.length === 1 ? 'task' : 'tasks'}`}
+</p>
 
 {#if page.matched.length === 0}
-	<div class="mt-3">
+	<div class="mt-4">
 		{#if page.anyFilterActive}
 			{@render emptyState(
 				'Nothing to do',
@@ -108,7 +95,7 @@
 	</div>
 {:else}
 	{#if showTop}
-		<section class="mt-3" aria-labelledby="top3-h">
+		<section class="mt-4" aria-labelledby="top3-h">
 			<h2 id="top3-h" class="mb-2 text-sm font-bold text-slate-900">
 				Top 3 <span class="font-normal text-slate-500">· what matters most right now</span>
 			</h2>

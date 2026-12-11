@@ -686,6 +686,28 @@ describe('TasksPageState — the C filters (#344, #348)', () => {
 		expect(state.matched).toHaveLength(5);
 	});
 
+	it('summarises the panel filters and clears one summary chip at a time (tidy-up)', () => {
+		const { state } = buildState({ rows });
+		expect(state.filterSummary).toEqual([]);
+		state.setCategoryFilter('Home');
+		state.setDueFilter('week');
+		state.setChip('public');
+		state.setMember('u2');
+		expect(state.filterSummary.map((chip) => chip.key)).toEqual(['category', 'due', 'scope']);
+		state.clearFilter('category');
+		expect(state.categoryFilter).toBe('all');
+		state.clearFilter('due');
+		expect(state.dueFilter).toBe('any');
+		state.clearFilter('scope');
+		expect(state.chip).toBe('all');
+		state.setSearchQuery('milk');
+		state.setTagFilter('gro');
+		state.clearFilter('search');
+		state.clearFilter('tag');
+		expect(state.filterSummary).toEqual([]);
+		expect(state.member).toBe('u2');
+	});
+
 	it('lays the shown rows into prototype A columns and a Top 3', () => {
 		const { state } = buildState({ rows });
 		expect(state.columns.map((column) => column.items.map((row) => row.id))).toEqual([

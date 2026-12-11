@@ -1,7 +1,7 @@
 <!--
 	The `/calendar/tasks` page body: builds the two state classes from the load
 	data and lays out the approved A+C page (#344) — C's top (header, quick-add,
-	filter chips) over A's list (Top 3, Today / Upcoming / Later). Layout only — behaviour lives in
+	control row, status chips, Filters panel) over A's list (Top 3, Today / Upcoming / Later). Layout only — behaviour lives in
 	`tasks.page.state.svelte.ts` and `tasks.quickadd.state.svelte.ts`.
 
 	The kernel Toaster is mounted here (the calendar layout still renders the
@@ -18,7 +18,7 @@
 	import TaskCategoryManager from './TaskCategoryManager.svelte';
 	import TaskFilters from './TaskFilters.svelte';
 	import TaskList from './TaskList.svelte';
-	import { taskPeople } from '../tasks.overview.rules';
+	import { taskFilterCategories, taskPeople } from '../tasks.overview.rules';
 	import TaskQuickAdd from './TaskQuickAdd.svelte';
 
 	interface Props {
@@ -59,6 +59,9 @@
 	});
 
 	const warnings = $derived(page.warnings);
+	const filterCategories = $derived(
+		taskFilterCategories(categoryNames, [...page.openTasks, ...page.completedTasks])
+	);
 
 	// A re-read hands the Screen new load data; the state classes adopt it.
 	let seenSections = data.taskLists;
@@ -105,7 +108,7 @@
 			hasFamily={!!data.familyId}
 		/>
 
-		<TaskFilters state={page} {people} categories={categoryNames} />
+		<TaskFilters state={page} {people} categories={filterCategories} />
 
 		{#if page.error}
 			<div

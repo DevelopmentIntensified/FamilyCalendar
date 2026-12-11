@@ -116,40 +116,121 @@ describe('TasksScreen — C top', () => {
 		expect(screen.getByRole('button', { name: /Priority: High/ })).toBeTruthy();
 	});
 
-	it('offers people, status, category and due chips; the rest behind Filters', async () => {
+	it('keeps the controls to one row: people menu, Select and Filters (tidy-up)', () => {
 		renderScreen();
-		const people = screen.getByRole('group', { name: 'Filter by family member' });
-		for (const label of ['Anyone', 'Mine', 'Created by me', 'Maya']) {
-			expect(within(people).getByRole('button', { name: new RegExp(label) })).toBeTruthy();
+		const row = screen.getByTestId('task-control-row');
+		const people = within(row).getByRole('button', { name: /Anyone/ });
+		expect(people.getAttribute('aria-haspopup')).toBe('menu');
+		expect(people.getAttribute('aria-expanded')).toBe('false');
+		expect(within(row).getByRole('button', { name: 'Select' })).toBeTruthy();
+		expect(within(row).getByRole('button', { name: /^Filters/ })).toBeTruthy();
+		// No chip strips for people, category or due on the page itself.
+		expect(screen.queryByRole('group', { name: 'Filter by family member' })).toBeNull();
+		expect(screen.queryByRole('group', { name: 'Filter by category' })).toBeNull();
+		expect(screen.queryByRole('group', { name: 'Filter by due date' })).toBeNull();
+		// The status row stays: the primary filter.
+		const status = screen.getByRole('group', { name: 'Filter tasks by time' });
+		for (const label of ['All', 'Overdue', 'Today', 'Up next', 'Done']) {
+			expect(within(status).getByRole('button', { name: new RegExp(`^${label}`) })).toBeTruthy();
 		}
-		expect(screen.getByRole('group', { name: 'Filter tasks by time' })).toBeTruthy();
-		expect(
-			within(screen.getByRole('group', { name: 'Filter by category' })).getByRole('button', {
-				name: 'School'
-			})
-		).toBeTruthy();
-		expect(
-			within(screen.getByRole('group', { name: 'Filter by due date' })).getByRole('button', {
-				name: 'This week'
-			})
-		).toBeTruthy();
-		expect(screen.queryByRole('searchbox', { name: 'Search tasks' })).toBeNull();
-		await fireEvent.click(within(people).getByRole('button', { name: /Filters/ }));
-		expect(screen.getByRole('searchbox', { name: 'Search tasks' })).toBeTruthy();
-		expect(screen.getByRole('combobox', { name: 'Sort tasks' })).toBeTruthy();
+		expect(screen.queryByTestId('filter-summary')).toBeNull();
 	});
 
-	it('narrows the list by category and offers Reset filters', async () => {
+	it('filters the list from the people menu and returns focus to its chip', async () => {
 		renderScreen();
+		const chip = screen.getByRole('button', { name: /Anyone/ });
+		await fireEvent.click(chip);
+		expect(chip.getAttribute('aria-expanded')).toBe('true');
+		const menu = screen.getByRole('menu', { name: 'Show tasks for' });
+		const items = within(menu).getAllByRole('menuitemradio');
+		expect(items).toHaveLength(4);
+		for (const name of ['Anyone', 'Mine', 'Created by me', 'Maya']) {
+			expect(within(menu).getByRole('menuitemradio', { name })).toBeTruthy();
+		}
+		expect(items[0].textContent).toContain('👪');
+		expect(items[0].getAttribute('aria-checked')).toBe('true');
+		await fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Maya' }));
+		expect(screen.queryByRole('menu')).toBeNull();
+		expect(screen.queryByText('Sign the permission slip')).toBeNull();
+		expect(screen.getAllByText('Clean out the garage').length).toBeGreaterThan(0);
+		const picked = within(screen.getByTestId('task-control-row')).getByRole('button', {
+			name: /Maya/
+		});
+		expect(document.activeElement).toBe(picked);
+		await fireEvent.click(picked);
+		await fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+		expect(screen.queryByRole('menu')).toBeNull();
+		expect(document.activeElement).toBe(picked);
+	});
+
+	it('moves through the people menu with the arrow keys', async () => {
+		renderScreen();
+		await fireEvent.click(screen.getByRole('button', { name: /Anyone/ }));
+		const menu = screen.getByRole('menu');
+		const focused = () => document.activeElement?.textContent ?? '';
+		expect(focused()).toContain('Anyone');
+		await fireEvent.keyDown(menu, { key: 'ArrowDown' });
+		expect(focused()).toContain('Mine');
+		await fireEvent.keyDown(menu, { key: 'End' });
+		expect(focused()).toContain('Maya');
+		await fireEvent.keyDown(menu, { key: 'ArrowDown' });
+		expect(focused()).toContain('Anyone');
+	});
+
+	it('holds category, due, search, #tag, scope and sort in the Filters panel', async () => {
+		renderScreen();
+		await fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+		const panel = screen.getByRole('dialog', { name: 'Filters' });
+		expect(within(panel).getByRole('searchbox', { name: 'Search tasks' })).toBeTruthy();
+		expect(within(panel).getByRole('textbox', { name: 'Filter tasks by tag' })).toBeTruthy();
+		expect(within(panel).getByRole('combobox', { name: 'Sort tasks' })).toBeTruthy();
+		expect(within(panel).getByRole('group', { name: 'Filter tasks by scope' })).toBeTruthy();
+		const categories = within(panel).getByRole('group', { name: 'Filter by category' });
+		for (const label of ['All', 'School', 'Home', 'Uncategorized']) {
+			expect(within(categories).getByRole('button', { name: label })).toBeTruthy();
+		}
+		const due = within(panel).getByRole('group', { name: 'Filter by due date' });
+		expect(
+			within(due)
+				.getAllByRole('button')
+				.map((button) => button.textContent?.trim())
+		).toEqual(['Any date', 'Tomorrow', 'This week', 'Later', 'No date']);
+	});
+
+	it('applies category and due from the panel, then shows removable summary chips', async () => {
+		renderScreen();
+		const filters = screen.getByRole('button', { name: /^Filters/ });
+		await fireEvent.click(filters);
+		const panel = screen.getByRole('dialog', { name: 'Filters' });
 		await fireEvent.click(
-			within(screen.getByRole('group', { name: 'Filter by category' })).getByRole('button', {
+			within(within(panel).getByRole('group', { name: 'Filter by category' })).getByRole('button', {
 				name: 'School'
 			})
 		);
-		expect(screen.queryByText('Sign the permission slip')).toBeNull();
+		await fireEvent.click(
+			within(within(panel).getByRole('group', { name: 'Filter by due date' })).getByRole('button', {
+				name: 'No date'
+			})
+		);
+		expect(screen.queryByText('Return library books')).toBeNull();
+		await fireEvent.click(within(panel).getByRole('button', { name: /^Show/ }));
+		expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull();
+		expect(document.activeElement).toBe(filters);
+		expect(filters.textContent).toMatch(/Filters\s*·\s*2/);
+
+		const summary = screen.getByTestId('filter-summary');
+		await fireEvent.click(within(summary).getByRole('button', { name: 'Remove filter: No date' }));
 		expect(screen.getAllByText('Return library books').length).toBeGreaterThan(0);
-		await fireEvent.click(screen.getAllByRole('button', { name: 'Reset filters' })[0]);
+		expect(screen.queryByText('Sign the permission slip')).toBeNull();
+		await fireEvent.click(within(summary).getByRole('button', { name: 'Reset filters' }));
+		expect(screen.queryByTestId('filter-summary')).toBeNull();
 		expect(screen.getAllByText('Sign the permission slip').length).toBeGreaterThan(0);
+	});
+
+	it('shows the task count once, in the header card', () => {
+		renderScreen();
+		expect(screen.getAllByText(/tasks? open/)).toHaveLength(1);
+		expect(screen.queryByText(/^\d+ tasks?$/)).toBeNull();
 	});
 });
 
@@ -168,6 +249,16 @@ describe('TasksScreen — A list', () => {
 			'Sign the permission slip',
 			'Unload the dishwasher'
 		]);
+	});
+
+	it('gives a Top 3 title the width: two lines, then an ellipsis — never cut to a few words', () => {
+		const long = 'Take out the recycling — the big blue bin by the garage door';
+		renderScreen(fakeApi(), [{ title: long, dueDate: day(0), priority: 'high' }]);
+		const top = screen.getByTestId('top-three');
+		const title = within(top).getByRole('button', { name: long });
+		expect(title.textContent?.trim()).toBe(long);
+		expect(title.className).toContain('line-clamp-2');
+		expect(title.className).not.toContain('truncate');
 	});
 
 	it("files rows into Today / Upcoming / Later with A's hints and open counts", () => {
@@ -212,7 +303,9 @@ describe('TasksScreen — A list', () => {
 
 	it('enters select mode and shows the bulk bar (#346)', async () => {
 		renderScreen();
-		await fireEvent.click(screen.getByRole('button', { name: 'Select' }));
+		await fireEvent.click(
+			within(screen.getByTestId('task-control-row')).getByRole('button', { name: 'Select' })
+		);
 		const box = screen.getByRole('checkbox', { name: 'Select Sign the permission slip' });
 		await fireEvent.click(box);
 		const bar = screen.getByRole('region', { name: 'Bulk actions' });

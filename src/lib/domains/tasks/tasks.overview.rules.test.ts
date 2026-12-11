@@ -6,7 +6,11 @@ import {
 	taskDayOffset,
 	taskDueColumns,
 	taskDueLabel,
+	taskFilterCategories,
+	taskFilterSummary,
 	taskInactiveRows,
+	taskPeopleLabel,
+	TASK_PANEL_DUE_FILTERS,
 	taskPeople,
 	taskWhoOf,
 	taskTopThree
@@ -205,5 +209,93 @@ describe("taskWhoOf (the row's assignee marker)", () => {
 		expect(
 			taskWhoOf(buildTaskRow({ assignedTo: 'u9', assigneeFirstName: 'Gran' }), people, 'u1')?.name
 		).toBe('Gran');
+	});
+});
+
+describe('TASK_PANEL_DUE_FILTERS (the Filters panel, tidy-up)', () => {
+	it('drops Overdue and Today: the status row already carries them', () => {
+		expect(TASK_PANEL_DUE_FILTERS.map((f) => f.value)).toEqual([
+			'any',
+			'tomorrow',
+			'week',
+			'later',
+			'none'
+		]);
+	});
+});
+
+describe("taskPeopleLabel (the control row's people chip)", () => {
+	const people = taskPeople([{ userId: 'u2', firstName: 'Maya', lastName: 'R' }], 'u1');
+	it.each([
+		['any', null, 'Anyone'],
+		['mine', null, 'Mine'],
+		['created', null, 'Created by me'],
+		['any', 'u2', 'Maya'],
+		['any', 'u9', 'Anyone']
+	] as const)('view %s, member %s reads %s', (view, member, label) => {
+		expect(taskPeopleLabel(view, member, people)).toBe(label);
+	});
+});
+
+describe('taskFilterSummary (the removable chips under the status row)', () => {
+	const none = {
+		categoryFilter: 'all',
+		dueFilter: 'any',
+		chip: 'all',
+		searchQuery: '',
+		tagFilter: ''
+	} as const;
+
+	it('is empty when every panel filter is at its default', () => {
+		expect(taskFilterSummary(none)).toEqual([]);
+		expect(taskFilterSummary({ ...none, searchQuery: '   ', tagFilter: ' ' })).toEqual([]);
+	});
+
+	it('names each active panel filter once, in panel order', () => {
+		expect(
+			taskFilterSummary({
+				categoryFilter: 'Chores',
+				dueFilter: 'week',
+				chip: 'family',
+				searchQuery: ' milk ',
+				tagFilter: 'gro'
+			})
+		).toEqual([
+			{ key: 'search', label: '“milk”' },
+			{ key: 'tag', label: '#gro' },
+			{ key: 'category', label: 'Chores' },
+			{ key: 'due', label: 'This week' },
+			{ key: 'scope', label: 'Family' }
+		]);
+	});
+
+	it.each([
+		['', 'Uncategorized'],
+		['School', 'School']
+	])('category %j reads %s', (categoryFilter, label) => {
+		expect(taskFilterSummary({ ...none, categoryFilter })).toEqual([{ key: 'category', label }]);
+	});
+
+	it('still names a due window the panel no longer offers (Overdue), so it can be removed', () => {
+		expect(taskFilterSummary({ ...none, dueFilter: 'overdue' })).toEqual([
+			{ key: 'due', label: 'Overdue' }
+		]);
+	});
+});
+
+describe("taskFilterCategories (the panel's category options)", () => {
+	it('offers the managed categories plus any a task wears, once each, A–Z', () => {
+		const rows = [
+			buildTaskRow({ category: 'Home' }),
+			buildTaskRow({ category: ' chores ' }),
+			buildTaskRow({ category: 'school' }),
+			buildTaskRow({ category: null })
+		];
+		expect(taskFilterCategories(['School', 'Errands'], rows)).toEqual([
+			'chores',
+			'Errands',
+			'Home',
+			'School'
+		]);
 	});
 });

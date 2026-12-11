@@ -34,9 +34,11 @@ import {
 	matchesTaskDue,
 	matchesTaskMember,
 	taskDueColumns,
+	taskFilterSummary,
 	taskInactiveRows,
 	taskTopThree,
-	type TaskDueFilter
+	type TaskDueFilter,
+	type TaskFilterKey
 } from './tasks.overview.rules';
 import {
 	matchesTaskChip,
@@ -274,6 +276,17 @@ export class TasksPageState {
 			this.dueActive
 	);
 
+	/** The Filters panel's axes off their default: the summary chips and the badge count. */
+	filterSummary = $derived(
+		taskFilterSummary({
+			categoryFilter: this.categoryFilter,
+			dueFilter: this.dueFilter,
+			chip: this.chip,
+			searchQuery: this.searchQuery,
+			tagFilter: this.tagFilter
+		})
+	);
+
 	// --- Filters --------------------------------------------------------------
 
 	private passesFilters(row: TaskPageRow): boolean {
@@ -325,6 +338,15 @@ export class TasksPageState {
 		this.categoryFilter = 'all';
 		this.dueFilter = 'any';
 		this.setTagFilter('');
+	}
+
+	/** A summary chip's ×: that one panel axis back to its default. */
+	clearFilter(key: TaskFilterKey): void {
+		if (key === 'search') this.setSearchQuery('');
+		else if (key === 'tag') this.setTagFilter('');
+		else if (key === 'category') this.categoryFilter = 'all';
+		else if (key === 'due') this.dueFilter = 'any';
+		else this.chip = 'all';
 	}
 
 	setTimeFilter(filter: TaskTimeFilter): void {
