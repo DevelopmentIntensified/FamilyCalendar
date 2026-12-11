@@ -694,7 +694,8 @@ async function patchTaskFields(
 		recurrenceInterval,
 		focusMinutes: body.focusMinutes,
 		focusStartedAt: body.focusStartedAt,
-		category
+		category,
+		inactive: body.inactive
 	});
 
 	// The owner's patch is the plain fields plus visibility and the assignment

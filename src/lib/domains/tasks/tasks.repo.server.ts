@@ -69,6 +69,7 @@ const taskColumns = {
 	focusMinutes: tasks.focusMinutes,
 	focusStartedAt: tasks.focusStartedAt,
 	category: tasks.category,
+	inactive: tasks.inactive,
 	createdAt: tasks.createdAt
 } as const;
 

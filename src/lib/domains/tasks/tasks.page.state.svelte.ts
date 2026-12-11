@@ -33,6 +33,7 @@ import {
 	matchesTaskDue,
 	matchesTaskMember,
 	taskDueColumns,
+	taskInactiveRows,
 	taskTopThree,
 	type TaskDueFilter
 } from './tasks.overview.rules';
@@ -107,6 +108,8 @@ export class TasksPageState {
 	 * the tapped row flips now, the team re-read drops it after the settle.
 	 */
 	private focusOverride = $state<{ id: string; startedAt: string | null } | null>(null);
+	/** TaskId → optimistic inactive flag while a park/reactivate is in flight (#334). */
+	private inactiveOverride = $state<Record<string, boolean>>({});
 
 	chip = $state<TaskChip>('all');
 	view = $state<TaskOwnerView>('any');
@@ -187,10 +190,13 @@ export class TasksPageState {
 		const serverIds = new Set(this.serverRows.map((row) => row.id));
 		const merged = [...this.addedRows.filter((row) => !serverIds.has(row.id)), ...this.serverRows];
 		const override = this.focusOverride;
-		if (!override) return merged;
-		return merged.map((row) =>
-			row.id === override.id ? { ...row, focusStartedAt: override.startedAt } : row
-		);
+		const parked = this.inactiveOverride;
+		return merged.map((row) => {
+			let next = row;
+			if (override && row.id === override.id) next = { ...next, focusStartedAt: override.startedAt };
+			if (row.id in parked) next = { ...next, inactive: parked[row.id] };
+			return next;
+		});
 	});
 
 	private completedOf(row: TaskPageRow): boolean {
@@ -223,8 +229,9 @@ export class TasksPageState {
 	);
 	split = $derived(splitTasksByRecurrence(this.rows));
 	/** Prototype A: the Top 3 strip and the Today / Upcoming / Later columns. */
-	topThree = $derived(taskTopThree(this.rows, this.clock()));
-	columns = $derived(taskDueColumns(this.rows, this.clock()));
+	topThree = $derived.by(() => taskTopThree(this.rows, this.clock()));
+	columns = $derived.by(() => taskDueColumns(this.rows, this.clock()));
+	inactiveRows = $derived(taskInactiveRows(this.rows));
 	completedThisWeek = $derived(this.timeView.doneThisWeek);
 	/** The Assignments card: self-assignments dropped, "waiting" = pending only. */
 	assignments = $derived(taskAssignmentsCard(this.pendingAssignments, this.requestedByMe));
@@ -465,6 +472,41 @@ export class TasksPageState {
 		}
 		await this.refresh();
 		this.toasts.info(taskRecurringSkipText(result.data.task, this.clock()));
+	}
+
+	// --- Inactive (#334) -------------------------------------------------------
+
+	/** Park (or reactivate) one Task: optimistic flip, PUT, toast with Undo, re-read. */
+	async setInactive(taskId: string, inactive: boolean): Promise<void> {
+		const task = this.taskById(taskId);
+		if (!task) return;
+		this.error = '';
+		this.inactiveOverride = { ...this.inactiveOverride, [taskId]: inactive };
+		const result = await this.api.update(taskId, { inactive });
+		const drop = () => {
+			const next = { ...this.inactiveOverride };
+			delete next[taskId];
+			this.inactiveOverride = next;
+		};
+		if (!result.ok) {
+			drop();
+			this.error = result.error;
+			return;
+		}
+		const undo: ToastAction = {
+			label: 'Undo',
+			run: () => {
+				void this.setInactive(taskId, !inactive);
+			}
+		};
+		this.toasts.success(
+			inactive
+				? `"${task.title}" set inactive — it stays below your active tasks.`
+				: `"${task.title}" is active again.`,
+			undo
+		);
+		await this.refresh();
+		drop();
 	}
 
 	// --- TaskFocus ------------------------------------------------------------

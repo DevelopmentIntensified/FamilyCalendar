@@ -6,6 +6,7 @@ import {
 	taskDayOffset,
 	taskDueColumns,
 	taskDueLabel,
+	taskInactiveRows,
 	taskTopThree
 } from './tasks.overview.rules';
 import { buildTaskRow } from './tasks.ui.fixtures';
@@ -99,12 +100,20 @@ describe('taskDueColumns (prototype A)', () => {
 		]);
 	});
 
+	it('leaves open inactive rows out of the columns: they sink into their own group (#334)', () => {
+		const rows = [
+			buildTaskRow({ id: 'parked', dueDate: day(-9), inactive: true }),
+			buildTaskRow({ id: 'today', dueDate: day(0) })
+		];
+		expect(taskDueColumns(rows, NOW)[0].items.map((row) => row.id)).toEqual(['today']);
+		expect(taskInactiveRows(rows).map((row) => row.id)).toEqual(['parked']);
+	});
+
 	it('counts only open, active rows as open', () => {
 		const columns = taskDueColumns(
 			[
 				buildTaskRow({ id: 'a', dueDate: day(0) }),
-				buildTaskRow({ id: 'b', dueDate: day(0), completedAt: day(0) }),
-				buildTaskRow({ id: 'c', dueDate: day(0), inactive: true })
+				buildTaskRow({ id: 'b', dueDate: day(0), completedAt: day(0) })
 			],
 			NOW
 		);

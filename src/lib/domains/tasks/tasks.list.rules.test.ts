@@ -438,3 +438,36 @@ describe('taskAssignmentsCard — self-assignments are not assignments', () => {
 		expect(taskAssignmentsCard([], [row('sent', ME, 'u-sam', 'accepted')]).visible).toBe(true);
 	});
 });
+
+/** #334: an inactive Task is parked — never urgent, sorted below every active one. */
+describe('inactive tasks (#334)', () => {
+	const now = new Date(2026, 8, 15, 12, 0, 0, 0);
+	const late = new Date(2026, 8, 1, 23, 59).toISOString();
+	const later = new Date(2026, 8, 30, 23, 59).toISOString();
+
+	it('never counts as overdue or today', () => {
+		expect(taskUrgencyBucket({ title: 'x', dueDate: late, completedAt: null, inactive: true }, now)).toBe(
+			'upnext'
+		);
+	});
+
+	it('sorts below every active open task under any key, above the done ones', () => {
+		const parked = buildTaskRow({ id: 'parked', dueDate: late, inactive: true, priority: 'high', title: 'A' });
+		const active = buildTaskRow({ id: 'active', dueDate: later, priority: 'low', title: 'Z' });
+		const done = buildTaskRow({ id: 'done', completedAt: late, title: 'B' });
+		for (const key of ['urgency', 'due', 'priority', 'created', 'title'] as const) {
+			const sorted = [done, parked, active].sort((a, b) => sortTaskRows(a, b, key, now));
+			expect(sorted.map((row) => row.id), key).toEqual(['active', 'parked', 'done']);
+		}
+	});
+
+	it('leaves the Overdue chip count', () => {
+		const view = taskTimeFilterView({
+			rows: [buildTaskRow({ id: 'parked', dueDate: late, inactive: true })],
+			recurringCompletions: [],
+			filter: 'all',
+			now
+		});
+		expect(view.counts.overdue).toBe(0);
+	});
+});

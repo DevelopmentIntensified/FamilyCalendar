@@ -126,10 +126,13 @@ export type TaskUrgencyRow = {
 	readonly title: string;
 	readonly dueDate: string | null;
 	readonly completedAt: string | null;
+	/** #334: a parked Task is never urgent. */
+	readonly inactive?: boolean;
 };
 
 export function taskUrgencyBucket(task: TaskUrgencyRow, now: Date = systemClock.now()): TaskUrgencyBucket {
 	if (task.completedAt) return 'done';
+	if (task.inactive) return 'upnext';
 	if (isTaskOverdue(task.dueDate, now)) return 'overdue';
 	if (isTaskDueToday(task.dueDate, now)) return 'today';
 	return 'upnext';
@@ -191,6 +194,10 @@ export function sortTaskRows(
 	const doneA = a.completedAt ? 1 : 0;
 	const doneB = b.completedAt ? 1 : 0;
 	if (doneA !== doneB) return doneA - doneB;
+	// #334: parked Tasks sink below every active one, however late.
+	const parkedA = a.inactive ? 1 : 0;
+	const parkedB = b.inactive ? 1 : 0;
+	if (parkedA !== parkedB) return parkedA - parkedB;
 	if (key === 'urgency') return compareTaskUrgency(a, b, now);
 	if (key === 'priority') {
 		return priorityRank(a.priority) - priorityRank(b.priority) || titleOrder(a, b);
@@ -453,6 +460,7 @@ export function taskRowFromWire(wire: TaskWire | TaskWithTagsWire): TaskPageRow 
 		focusMinutes: wire.focusMinutes,
 		focusStartedAt: wire.focusStartedAt,
 		category: wire.category,
+		inactive: wire.inactive ?? false,
 		createdAt: wire.createdAt,
 		tags,
 		assigneeFirstName: null,

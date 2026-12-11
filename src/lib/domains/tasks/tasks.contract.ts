@@ -386,6 +386,11 @@ export const TaskUpdateBody = z.object({
 		ctx.addIssue({ code: 'custom', message: TASK_COMPLETED_AT_DIRECT, input: value });
 		return z.NEVER;
 	}),
+	/** #334: park (true) or reactivate (false); anything else leaves it. */
+	inactive: z
+		.unknown()
+		.optional()
+		.transform((value): boolean | undefined => (typeof value === 'boolean' ? value : undefined)),
 	tags: z.unknown().optional()
 });
 export type TaskUpdateBody = z.infer<typeof TaskUpdateBody>;
@@ -553,6 +558,8 @@ export const TaskWire = z.object({
 	focusMinutes: z.number().int().nullable(),
 	focusStartedAt: isoInstant().nullable(),
 	category: z.string().nullable(),
+	/** #334: parked. Optional on the wire so older rows/clients parse. */
+	inactive: z.boolean().optional(),
 	createdAt: isoInstant()
 });
 export type TaskWire = z.infer<typeof TaskWire>;

@@ -626,3 +626,40 @@ describe('TasksPageState — one-off completion undo (prototype toast)', () => {
 		expect(update).toHaveBeenLastCalledWith('t1', { toggleComplete: true });
 	});
 });
+
+describe('TasksPageState — inactive (#334)', () => {
+	it('parks a task at once, PUTs inactive, toasts with Undo, then re-reads', async () => {
+		const gate = Promise.withResolvers<void>();
+		const update = vi.fn(async () => {
+			await gate.promise;
+			return { ok: true as const, data: { success: true as const, task: wireTask({ inactive: true }) } };
+		});
+		const { state, toasts, refresh } = buildState({ api: fakeApi({ update }), rows: [{ id: 't1', title: 'Mow' }] });
+		const done = state.setInactive('t1', true);
+		expect(state.allRows[0].inactive).toBe(true);
+		gate.resolve();
+		await done;
+		expect(update).toHaveBeenCalledWith('t1', { inactive: true });
+		expect(refresh).toHaveBeenCalledOnce();
+		expect(toasts.items[0]).toMatchObject({
+			kind: 'success',
+			text: '"Mow" set inactive — it stays below your active tasks.',
+			action: { label: 'Undo' }
+		});
+	});
+
+	it('rolls back and explains when refused', async () => {
+		const update = vi.fn(async () => ({ ok: false as const, status: 403, error: 'Not yours' }));
+		const { state } = buildState({ api: fakeApi({ update }), rows: [{ id: 't1' }] });
+		await state.setInactive('t1', true);
+		expect(state.allRows[0].inactive).toBeFalsy();
+		expect(state.error).toBe('Not yours');
+	});
+
+	it('reactivates with its own toast', async () => {
+		const update = vi.fn(async () => ({ ok: true as const, data: { success: true as const, task: wireTask() } }));
+		const { state, toasts } = buildState({ api: fakeApi({ update }), rows: [{ id: 't1', title: 'Mow', inactive: true }] });
+		await state.setInactive('t1', false);
+		expect(toasts.items[0]).toMatchObject({ text: '"Mow" is active again.' });
+	});
+});

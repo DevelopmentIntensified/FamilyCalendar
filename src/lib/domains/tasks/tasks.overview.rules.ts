@@ -84,12 +84,21 @@ function columnOf(offset: number | null): TaskDueColumnKey {
 	return offset <= 0 ? 'today' : 'upcoming';
 }
 
-/** Prototype A's three columns; each keeps the input (sorted) order. */
+const isParked = (row: TaskPageRow) => !!row.inactive && !row.completedAt;
+
+/** Prototype A's three columns; each keeps the input (sorted) order. Parked rows sit out (#334). */
 export function taskDueColumns(rows: readonly TaskPageRow[], now: Date): TaskDueColumn[] {
 	return COLUMNS.map((column) => {
-		const items = rows.filter((row) => columnOf(taskDayOffset(row.dueDate, now)) === column.key);
+		const items = rows.filter(
+			(row) => !isParked(row) && columnOf(taskDayOffset(row.dueDate, now)) === column.key
+		);
 		return { ...column, items, open: items.filter(isTaskActiveOpen).length };
 	});
+}
+
+/** The open inactive rows: the list's own group below the columns (#334). */
+export function taskInactiveRows(rows: readonly TaskPageRow[]): TaskPageRow[] {
+	return rows.filter(isParked);
 }
 
 /** The due filter (bug report: "filter by due"). */
