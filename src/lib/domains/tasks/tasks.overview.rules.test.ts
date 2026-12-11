@@ -7,6 +7,8 @@ import {
 	taskDueColumns,
 	taskDueLabel,
 	taskInactiveRows,
+	taskPeople,
+	taskWhoOf,
 	taskTopThree
 } from './tasks.overview.rules';
 import { buildTaskRow } from './tasks.ui.fixtures';
@@ -65,7 +67,11 @@ describe('taskTopThree (prototype A)', () => {
 			buildTaskRow({ id: 'undated-high', priority: 'high' }),
 			buildTaskRow({ id: 'done', dueDate: day(-4), completedAt: day(-1) })
 		];
-		expect(taskTopThree(rows, NOW).map((row) => row.id)).toEqual(['late', 'today-high', 'undated-high']);
+		expect(taskTopThree(rows, NOW).map((row) => row.id)).toEqual([
+			'late',
+			'today-high',
+			'undated-high'
+		]);
 	});
 
 	it('is empty when nothing is pressing', () => {
@@ -88,7 +94,9 @@ describe('taskDueColumns (prototype A)', () => {
 			buildTaskRow({ id: 'none' })
 		];
 		const columns = taskDueColumns(rows, NOW);
-		expect(columns.map((column) => [column.key, column.title, column.items.map((row) => row.id)])).toEqual([
+		expect(
+			columns.map((column) => [column.key, column.title, column.items.map((row) => row.id)])
+		).toEqual([
 			['today', 'Today', ['late', 'today']],
 			['upcoming', 'Upcoming', ['tomorrow', 'week']],
 			['later', 'Later', ['far', 'none']]
@@ -100,7 +108,7 @@ describe('taskDueColumns (prototype A)', () => {
 		]);
 	});
 
-	it('leaves open inactive rows out of the columns: they sink into their own group (#334)', () => {
+	it('leaves open inactive rows out of the columns: they sink into their own group (#345)', () => {
 		const rows = [
 			buildTaskRow({ id: 'parked', dueDate: day(-9), inactive: true }),
 			buildTaskRow({ id: 'today', dueDate: day(0) })
@@ -163,5 +171,39 @@ describe('matchesTaskMember', () => {
 		expect(matchesTaskMember(buildTaskRow({ assignedTo: 'u2' }), 'u2')).toBe(true);
 		expect(matchesTaskMember(buildTaskRow({ assignedTo: 'u3' }), 'u2')).toBe(false);
 		expect(matchesTaskMember(buildTaskRow({ assignedTo: null }), null)).toBe(true);
+	});
+});
+
+describe('taskPeople (the C chips and A avatars)', () => {
+	const roster = [
+		{ userId: 'u2', firstName: 'Maya', lastName: 'Rivera' },
+		{ userId: 'u1', firstName: 'Jon', lastName: 'Rivera' },
+		{ userId: 'u3', firstName: '', lastName: '' }
+	];
+
+	it('puts the viewer first as "You", then the family in roster order, each with a tone and an initial', () => {
+		const people = taskPeople(roster, 'u1');
+		expect(people.map((p) => [p.id, p.name, p.initial, p.me])).toEqual([
+			['u1', 'You', 'J', true],
+			['u2', 'Maya', 'M', false],
+			['u3', 'Member', '?', false]
+		]);
+		expect(new Set(people.map((p) => p.tone)).size).toBe(3);
+	});
+
+	it('still offers "You" with no family', () => {
+		expect(taskPeople([], 'u1').map((p) => p.name)).toEqual(['You']);
+	});
+});
+
+describe("taskWhoOf (the row's assignee marker)", () => {
+	const people = taskPeople([{ userId: 'u2', firstName: 'Maya', lastName: 'R' }], 'u1');
+	it('names the assignee, the family, or the viewer for their own unassigned task', () => {
+		expect(taskWhoOf(buildTaskRow({ assignedTo: 'u2' }), people, 'u1')?.name).toBe('Maya');
+		expect(taskWhoOf(buildTaskRow({ familyId: 'f1' }), people, 'u1')?.name).toBe('Family');
+		expect(taskWhoOf(buildTaskRow({ userId: 'u1' }), people, 'u1')?.name).toBe('You');
+		expect(
+			taskWhoOf(buildTaskRow({ assignedTo: 'u9', assigneeFirstName: 'Gran' }), people, 'u1')?.name
+		).toBe('Gran');
 	});
 });

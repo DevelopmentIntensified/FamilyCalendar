@@ -548,7 +548,7 @@ describe('phone focus sessions', () => {
 		expect(overlay.get(other.id)).toEqual({
 			phoneFocusMinutes: 0,
 			phoneFocusStartedAt: at('2026-03-01T11:00:00.000Z'),
-			// #336: the open session names itself so the web can stop it.
+			// #347: the open session names itself so the web can stop it.
 			phoneFocusSessionId: expect.any(String)
 		});
 		expect(overlay.size).toBe(2);

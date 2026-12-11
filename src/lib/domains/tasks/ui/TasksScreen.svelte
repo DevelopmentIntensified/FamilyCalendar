@@ -1,6 +1,7 @@
 <!--
 	The `/calendar/tasks` page body: builds the two state classes from the load
-	data and lays out the cards. Layout only — behaviour lives in
+	data and lays out the approved A+C page (#344) — C's top (header, quick-add,
+	filter chips) over A's list (Top 3, Today / Upcoming / Later). Layout only — behaviour lives in
 	`tasks.page.state.svelte.ts` and `tasks.quickadd.state.svelte.ts`.
 
 	The kernel Toaster is mounted here (the calendar layout still renders the
@@ -15,7 +16,9 @@
 	import { TaskQuickAddState } from '../tasks.quickadd.state.svelte';
 	import TaskAssignments from './TaskAssignments.svelte';
 	import TaskCategoryManager from './TaskCategoryManager.svelte';
+	import TaskFilters from './TaskFilters.svelte';
 	import TaskList from './TaskList.svelte';
+	import { taskPeople } from '../tasks.overview.rules';
 	import TaskQuickAdd from './TaskQuickAdd.svelte';
 
 	interface Props {
@@ -31,6 +34,7 @@
 	const toasts = createToasts();
 	const currentUserId = data.user?.id;
 	const categoryNames = $derived(data.taskCategories.map((category) => category.name));
+	const people = $derived(taskPeople(data.familyMembers, currentUserId));
 
 	const page = new TasksPageState({
 		api,
@@ -68,14 +72,16 @@
 </script>
 
 <div class="min-h-screen bg-slate-50">
-	<div class="mx-auto max-w-4xl px-3 py-4 pb-20 sm:px-4">
-		<!-- Header card (family-hub hero pattern). -->
+	<div class="mx-auto w-full max-w-6xl overflow-x-clip px-3 py-4 pb-40 sm:px-4">
+		<!-- The prototypes' shared header card. -->
 		<section
 			class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
 			aria-labelledby="tasks-heading"
 		>
 			<div class="min-w-0">
-				<h1 id="tasks-heading" class="text-xl font-bold text-slate-900">Tasks</h1>
+				<h1 id="tasks-heading" class="text-xl font-bold text-slate-900">
+					<span aria-hidden="true">👪</span> Tasks
+				</h1>
 				<p class="mt-0.5 text-xs text-slate-500">
 					{page.openTasks.length}
 					{page.openTasks.length === 1 ? 'task' : 'tasks'} open · {page.completedTasks.length} completed
@@ -92,7 +98,14 @@
 			</div>
 		{/if}
 
-		<TaskQuickAdd state={quickAdd} categories={categoryNames} />
+		<TaskQuickAdd
+			state={quickAdd}
+			categories={categoryNames}
+			{people}
+			hasFamily={!!data.familyId}
+		/>
+
+		<TaskFilters state={page} {people} categories={categoryNames} />
 
 		{#if page.error}
 			<div
@@ -111,7 +124,7 @@
 			</div>
 		{/if}
 
-		<TaskList state={page} {currentUserId} />
+		<TaskList state={page} {currentUserId} {people} categories={categoryNames} />
 
 		{#if page.assignments.visible}
 			<TaskAssignments state={page} />

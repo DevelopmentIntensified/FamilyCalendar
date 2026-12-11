@@ -344,7 +344,7 @@ describe('TaskListRowWire', () => {
 	});
 });
 
-/** #334: a Task can be parked — not done, not deleted, sinks below active ones. */
+/** #345: a Task can be parked — not done, not deleted, sinks below active ones. */
 describe('TaskUpdateBody — inactive', () => {
 	it('takes a boolean, leaves the column alone when absent or not a boolean', () => {
 		expect(TaskUpdateBody.parse({ inactive: true }).inactive).toBe(true);

@@ -129,7 +129,7 @@ describe('summarizePhoneFocus', () => {
 	});
 });
 
-describe('summarizePhoneFocus — the open session id (#336)', () => {
+describe('summarizePhoneFocus — the open session id (#347)', () => {
 	it('names the open session so the web can stop it', () => {
 		const out = summarizePhoneFocus([
 			{ id: 's1', taskId: 't1', startedAt: new Date('2026-09-15T10:00:00Z'), endedAt: null, absorbedAt: null }

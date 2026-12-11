@@ -278,8 +278,15 @@ describe('TasksPageState — skip', () => {
 	});
 });
 
-describe('TasksPageState — focus (#336: the web times focus itself)', () => {
-	const session = (overrides: Partial<{ id: string; taskId: string; startedAt: string; endedAt: string | null }> = {}) => ({
+describe('TasksPageState — focus (#347: the web times focus itself)', () => {
+	const session = (
+		overrides: Partial<{
+			id: string;
+			taskId: string;
+			startedAt: string;
+			endedAt: string | null;
+		}> = {}
+	) => ({
 		id: 's1',
 		taskId: 't1',
 		startedAt: NOW.toISOString(),
@@ -291,7 +298,10 @@ describe('TasksPageState — focus (#336: the web times focus itself)', () => {
 	});
 
 	it('starts a focus session here — no desktop needed — and the row stays focusing after the re-read', async () => {
-		const startFocusSession = vi.fn(async () => ({ ok: true as const, data: { session: session() } }));
+		const startFocusSession = vi.fn(async () => ({
+			ok: true as const,
+			data: { session: session() }
+		}));
 		const { state, toasts, refresh } = buildState({
 			api: fakeApi({ startFocusSession }),
 			rows: [{ id: 't1', title: 'Read' }]
@@ -331,10 +341,7 @@ describe('TasksPageState — focus (#336: the web times focus itself)', () => {
 		});
 		const { state } = buildState({
 			api: fakeApi({ endFocusSession, startFocusSession }),
-			rows: [
-				{ id: 'other', phoneFocusStartedAt: AT, phoneFocusSessionId: 's1' },
-				{ id: 't1' }
-			]
+			rows: [{ id: 'other', phoneFocusStartedAt: AT, phoneFocusSessionId: 's1' }, { id: 't1' }]
 		});
 		await state.toggleFocus(state.openTasks.find((row) => row.id === 't1')!);
 		expect(calls).toEqual(['end s1', 'start t1']);
@@ -343,7 +350,11 @@ describe('TasksPageState — focus (#336: the web times focus itself)', () => {
 	it('says the server cannot focus yet on a 404', async () => {
 		const { state } = buildState({
 			api: fakeApi({
-				startFocusSession: vi.fn(async () => ({ ok: false as const, status: 404, error: 'Not found' }))
+				startFocusSession: vi.fn(async () => ({
+					ok: false as const,
+					status: 404,
+					error: 'Not found'
+				}))
 			}),
 			rows: [{ id: 't1' }]
 		});
@@ -593,11 +604,21 @@ describe('TasksPageState — Assignments card', () => {
 		const { state } = buildState({
 			rows: [],
 			pendingAssignments: [
-				buildTaskRow({ id: 'inbox', userId: 'u-dad', assignedTo: 'u1', assignmentStatus: 'pending' })
+				buildTaskRow({
+					id: 'inbox',
+					userId: 'u-dad',
+					assignedTo: 'u1',
+					assignmentStatus: 'pending'
+				})
 			],
 			requestedByMe: [
 				buildTaskRow({ id: 'self', userId: 'u1', assignedTo: 'u1', assignmentStatus: 'accepted' }),
-				buildTaskRow({ id: 'sent', userId: 'u1', assignedTo: 'u-sam', assignmentStatus: 'accepted' })
+				buildTaskRow({
+					id: 'sent',
+					userId: 'u1',
+					assignedTo: 'u-sam',
+					assignmentStatus: 'accepted'
+				})
 			]
 		});
 		expect(state.assignments.toAccept.map((row) => row.id)).toEqual(['inbox']);
@@ -608,9 +629,15 @@ describe('TasksPageState — Assignments card', () => {
 
 const dayIso = (offset: number) => new Date(2026, 8, 15 + offset, 23, 59, 0, 0).toISOString();
 
-describe('TasksPageState — the C filters (#333, #337)', () => {
+describe('TasksPageState — the C filters (#344, #348)', () => {
 	const rows: Row[] = [
-		{ id: 'late', dueDate: dayIso(-2), category: 'School', assignedTo: 'u2', assignmentStatus: 'accepted' },
+		{
+			id: 'late',
+			dueDate: dayIso(-2),
+			category: 'School',
+			assignedTo: 'u2',
+			assignmentStatus: 'accepted'
+		},
 		{ id: 'today', dueDate: dayIso(0), category: 'Home' },
 		{ id: 'tomorrow', dueDate: dayIso(1), category: 'school' },
 		{ id: 'far', dueDate: dayIso(12) },
@@ -687,14 +714,20 @@ describe('TasksPageState — one-off completion undo (prototype toast)', () => {
 	});
 });
 
-describe('TasksPageState — inactive (#334)', () => {
+describe('TasksPageState — inactive (#345)', () => {
 	it('parks a task at once, PUTs inactive, toasts with Undo, then re-reads', async () => {
 		const gate = Promise.withResolvers<void>();
 		const update = vi.fn(async () => {
 			await gate.promise;
-			return { ok: true as const, data: { success: true as const, task: wireTask({ inactive: true }) } };
+			return {
+				ok: true as const,
+				data: { success: true as const, task: wireTask({ inactive: true }) }
+			};
 		});
-		const { state, toasts, refresh } = buildState({ api: fakeApi({ update }), rows: [{ id: 't1', title: 'Mow' }] });
+		const { state, toasts, refresh } = buildState({
+			api: fakeApi({ update }),
+			rows: [{ id: 't1', title: 'Mow' }]
+		});
 		const done = state.setInactive('t1', true);
 		expect(state.allRows[0].inactive).toBe(true);
 		gate.resolve();
@@ -717,19 +750,27 @@ describe('TasksPageState — inactive (#334)', () => {
 	});
 
 	it('reactivates with its own toast', async () => {
-		const update = vi.fn(async () => ({ ok: true as const, data: { success: true as const, task: wireTask() } }));
-		const { state, toasts } = buildState({ api: fakeApi({ update }), rows: [{ id: 't1', title: 'Mow', inactive: true }] });
+		const update = vi.fn(async () => ({
+			ok: true as const,
+			data: { success: true as const, task: wireTask() }
+		}));
+		const { state, toasts } = buildState({
+			api: fakeApi({ update }),
+			rows: [{ id: 't1', title: 'Mow', inactive: true }]
+		});
 		await state.setInactive('t1', false);
 		expect(toasts.items[0]).toMatchObject({ text: '"Mow" is active again.' });
 	});
 });
 
-describe('TasksPageState — multi-select (#335)', () => {
+describe('TasksPageState — multi-select (#346)', () => {
 	const okUpdate = () =>
 		vi.fn(async () => ({ ok: true as const, data: { success: true as const, task: wireTask() } }));
 
 	it('enters select mode, toggles ids, selects every shown row and clears', () => {
-		const { state } = buildState({ rows: [{ id: 'a' }, { id: 'b' }, { id: 'c', completedAt: AT }] });
+		const { state } = buildState({
+			rows: [{ id: 'a' }, { id: 'b' }, { id: 'c', completedAt: AT }]
+		});
 		state.toggleSelected('a');
 		expect(state.selecting).toBe(true);
 		expect(state.selectedIds).toEqual(['a']);
@@ -744,7 +785,10 @@ describe('TasksPageState — multi-select (#335)', () => {
 
 	it('patches every selected task with one PUT each, toasts the count and re-reads once', async () => {
 		const update = okUpdate();
-		const { state, toasts, refresh } = buildState({ api: fakeApi({ update }), rows: [{ id: 'a' }, { id: 'b' }] });
+		const { state, toasts, refresh } = buildState({
+			api: fakeApi({ update }),
+			rows: [{ id: 'a' }, { id: 'b' }]
+		});
 		state.toggleSelected('a');
 		state.toggleSelected('b');
 		await state.bulkPatch({ priority: 'high' }, 'Set priority to High');
@@ -763,12 +807,17 @@ describe('TasksPageState — multi-select (#335)', () => {
 		);
 		const { state, toasts } = buildState({
 			api: fakeApi({ update: update as unknown as TasksApi['update'] }),
-			rows: [{ id: 'a', title: 'Mow' }, { id: 'b', title: 'Rake' }]
+			rows: [
+				{ id: 'a', title: 'Mow' },
+				{ id: 'b', title: 'Rake' }
+			]
 		});
 		state.toggleSelected('a');
 		state.toggleSelected('b');
 		await state.bulkPatch({ inactive: true }, 'Set inactive');
-		expect(toasts.items).toEqual([{ kind: 'error', text: 'Set inactive — 1 of 2 done; failed: Rake.' }]);
+		expect(toasts.items).toEqual([
+			{ kind: 'error', text: 'Set inactive — 1 of 2 done; failed: Rake.' }
+		]);
 		expect(state.selectedIds).toEqual(['b']);
 	});
 
@@ -778,7 +827,10 @@ describe('TasksPageState — multi-select (#335)', () => {
 			await gate.promise;
 			return { ok: true as const, data: { success: true as const, task: wireTask() } };
 		});
-		const { state } = buildState({ api: fakeApi({ update }), rows: [{ id: 'a' }, { id: 'b', completedAt: AT }] });
+		const { state } = buildState({
+			api: fakeApi({ update }),
+			rows: [{ id: 'a' }, { id: 'b', completedAt: AT }]
+		});
 		state.toggleSelected('a');
 		state.toggleSelected('b');
 		const done = state.bulkComplete();
@@ -791,11 +843,30 @@ describe('TasksPageState — multi-select (#335)', () => {
 
 	it('deletes every selected task', async () => {
 		const remove = vi.fn(async () => ({ ok: true as const, data: { success: true as const } }));
-		const { state, toasts } = buildState({ api: fakeApi({ remove }), rows: [{ id: 'a' }, { id: 'b' }] });
+		const { state, toasts } = buildState({
+			api: fakeApi({ remove }),
+			rows: [{ id: 'a' }, { id: 'b' }]
+		});
 		state.toggleSelected('a');
 		state.toggleSelected('b');
 		await state.bulkDelete();
 		expect(remove).toHaveBeenCalledTimes(2);
 		expect(toasts.items).toEqual([{ kind: 'success', text: 'Deleted 2 tasks.' }]);
+	});
+});
+
+describe('TasksPageState — the optimistic flip shows on the row', () => {
+	it('stamps completedAt on the row while the toggle is in flight', async () => {
+		const gate = Promise.withResolvers<void>();
+		const update = vi.fn(async () => {
+			await gate.promise;
+			return { ok: false as const, status: 500, error: 'nope' };
+		});
+		const { state } = buildState({ api: fakeApi({ update }), rows: [{ id: 't1' }] });
+		const done = state.toggle('t1');
+		expect(state.allRows[0].completedAt).toBe(NOW.toISOString());
+		gate.resolve();
+		await done;
+		expect(state.allRows[0].completedAt).toBeNull();
 	});
 });

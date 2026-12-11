@@ -58,7 +58,7 @@ export function createTasksApi(client = createApiClient()) {
 			),
 		listUnabsorbedSessions: (): Promise<ApiResult<TaskFocusSessionList>> =>
 			client.request('GET', '/api/taskfocus/sessions?unabsorbed=1'),
-		/** #336: the web times focus itself (an open session, like the phone's). */
+		/** #347: the web times focus itself (an open session, like the phone's). */
 		startFocusSession: (
 			taskId: string,
 			startedAt: string

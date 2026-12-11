@@ -439,8 +439,8 @@ describe('taskAssignmentsCard — self-assignments are not assignments', () => {
 	});
 });
 
-/** #334: an inactive Task is parked — never urgent, sorted below every active one. */
-describe('inactive tasks (#334)', () => {
+/** #345: an inactive Task is parked — never urgent, sorted below every active one. */
+describe('inactive tasks (#345)', () => {
 	const now = new Date(2026, 8, 15, 12, 0, 0, 0);
 	const late = new Date(2026, 8, 1, 23, 59).toISOString();
 	const later = new Date(2026, 8, 30, 23, 59).toISOString();

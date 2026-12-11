@@ -178,7 +178,7 @@ export const tasksPageLoad = pageLoad({
 				loadWarnings.push('recent check-offs');
 				return [];
 			}),
-			// #336: the caller's own focus sessions, so the web can show and stop them.
+			// #347: the caller's own focus sessions, so the web can show and stop them.
 			getPhoneFocusOverlay(ctx, actor).catch((error: unknown) => {
 				ctx.log.warn('tasks_focus_overlay_failed', {
 					message: error instanceof Error ? error.message : String(error)

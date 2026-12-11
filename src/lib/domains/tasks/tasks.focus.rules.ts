@@ -71,7 +71,7 @@ export function focusStartedAtValue(raw: unknown): TaskFocusStartedAtParse {
 
 /** One phone session as the overlay reads it (the store's unabsorbed rows). */
 export type TaskPhoneFocusRow = {
-	/** The session id; optional so pre-#336 callers still type-check. */
+	/** The session id; optional so pre-#347 callers still type-check. */
 	readonly id?: string;
 	readonly taskId: string;
 	readonly startedAt: Date;
@@ -83,7 +83,7 @@ export type TaskPhoneFocusRow = {
 export type TaskPhoneFocus = {
 	readonly phoneFocusMinutes: number;
 	readonly phoneFocusStartedAt: Date | null;
-	/** #336: the open session's id (the web stops it by id); never on the GET wire. */
+	/** #347: the open session's id (the web stops it by id); never on the GET wire. */
 	readonly phoneFocusSessionId: string | null;
 };
 

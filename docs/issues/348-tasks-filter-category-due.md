@@ -1,4 +1,4 @@
-# 337 — Tasks: filter by category and by due
+# 348 — Tasks: filter by category and by due
 
 Status: in-progress
 
@@ -10,5 +10,6 @@ Source: prod bug report on `/calendar/tasks` — "Need to be able to filter by c
 
 ## Needs doing
 
-- Web chips in the C top section.
 - Android: the same two filters.
+
+Web UI done: category chips (All, each category, Uncategorized) and due chips (Any date, Overdue, Today, Tomorrow, This week, Later, No date) in the C top section (`ui/TaskFilters.svelte`).

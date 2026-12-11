@@ -1,4 +1,4 @@
-# 334 — Tasks: inactive (parked) status
+# 345 — Tasks: inactive (parked) status
 
 Status: in-progress
 
@@ -14,7 +14,8 @@ Source: prod bug report on `/calendar/tasks` — "tasks need inactive/active sta
 
 ## Needs doing
 
-- Web UI: per-row "Set inactive / Set active" and the Inactive group.
 - Android: the same flag, action and sort.
 
 Assumptions: inactive leaves the Overdue/Today counts; other screens (dashboard Top 3, board) follow `taskUrgencyBucket` and so treat it as not urgent too.
+
+Web UI done: the row's ⋯ menu "Set inactive / Set active", the collapsible "Inactive" group under the columns, the bulk bar's Inactive/Active.

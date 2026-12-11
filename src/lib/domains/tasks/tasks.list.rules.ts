@@ -126,7 +126,7 @@ export type TaskUrgencyRow = {
 	readonly title: string;
 	readonly dueDate: string | null;
 	readonly completedAt: string | null;
-	/** #334: a parked Task is never urgent. */
+	/** #345: a parked Task is never urgent. */
 	readonly inactive?: boolean;
 };
 
@@ -194,7 +194,7 @@ export function sortTaskRows(
 	const doneA = a.completedAt ? 1 : 0;
 	const doneB = b.completedAt ? 1 : 0;
 	if (doneA !== doneB) return doneA - doneB;
-	// #334: parked Tasks sink below every active one, however late.
+	// #345: parked Tasks sink below every active one, however late.
 	const parkedA = a.inactive ? 1 : 0;
 	const parkedB = b.inactive ? 1 : 0;
 	if (parkedA !== parkedB) return parkedA - parkedB;

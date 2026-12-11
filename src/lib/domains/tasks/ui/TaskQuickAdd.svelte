@@ -1,26 +1,35 @@
 <!--
-	The "New task" card: one textarea that parses what you type, a live preview of
-	what will be captured, the paste-a-list bulk branch (arm, then confirm), the
-	due shortcuts, the category/visibility extras and the smart-task templates
-	(the "?" tips, the extras and the templates are lazy chunks that load on open).
+	Prototype C's quick-add card (#344): a dashed "+" and one borderless line
+	that parses what you type (Enter adds — #332), a round Add button, and C's
+	chip row — Today / Tomorrow / Weekend, who it is for (You, each member,
+	Family), the priority cycle and ↻ Weekly. A chip is a fallback: the typed
+	phrase (`@maya`, `!high`, "every day", "friday") always wins.
 
-	Parsing owns the grammar; `TaskQuickAddState` owns the behaviour (parse,
-	bulk, submit, toasts); this file is the layout and the copy.
-	Legacy reference: `components/tasks/AddTaskCard.svelte`.
+	The real card's extras stay, in C's chip language: the live parse preview,
+	the paste-a-list bulk branch (arm, then confirm), the date picker, "More"
+	(category, visibility), the "?" tips and the smart-task templates (the
+	tips, the extras and the templates are lazy chunks that load on open).
+
+	Parsing owns the grammar; `TaskQuickAddState` owns the behaviour.
 -->
 <script lang="ts">
 	import MentionInput from '$lib/kernel/ui/MentionInput.svelte';
 	import Pill from '$lib/kernel/ui/Pill.svelte';
-	import type { TaskQuickAddState } from '../tasks.quickadd.state.svelte';
+	import { TASK_DUE_CHIPS, type TaskQuickAddState } from '../tasks.quickadd.state.svelte';
 	import { formatTaskDue, taskCadenceLabel } from '../tasks.display.rules';
+	import { TASK_FAMILY_PERSON, type TaskPerson } from '../tasks.overview.rules';
 
 	interface Props {
 		state: TaskQuickAddState;
 		/** The viewer's category names for the picker. */
 		categories: readonly string[];
+		/** The C avatars: the viewer first, then the family. */
+		people: readonly TaskPerson[];
+		/** The Family avatar needs a family. */
+		hasFamily: boolean;
 	}
 
-	let { state: quickAdd, categories }: Props = $props();
+	let { state: quickAdd, categories, people, hasFamily }: Props = $props();
 
 	let helpOpen = $state(false);
 
@@ -34,6 +43,23 @@
 	// The smart-task templates mount the first time their disclosure opens.
 	let smartOpened = $state(false);
 
+	const whoChips = $derived(
+		hasFamily ? [...people, TASK_FAMILY_PERSON] : people.filter((person) => person.me)
+	);
+	const priorityLook = $derived(
+		{
+			normal: { label: 'Normal', dot: 'bg-slate-300', text: 'text-slate-500' },
+			high: { label: 'High', dot: 'bg-amber-500', text: 'text-amber-700' },
+			low: { label: 'Low', dot: 'bg-sky-300', text: 'text-sky-700' }
+		}[quickAdd.priorityChip]
+	);
+	const chip = (on: boolean) =>
+		`min-h-8 rounded-full border px-2.5 text-xs font-medium ${
+			on
+				? 'border-primary-300 bg-primary-50 text-primary-700'
+				: 'border-slate-200 text-slate-500 hover:bg-slate-50'
+		}`;
+
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
 		void quickAdd.add();
@@ -41,54 +67,83 @@
 </script>
 
 <section
-	class="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-	aria-labelledby="add-task-heading"
+	class="mt-4 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"
+	aria-label="Quick add"
 >
-	<div class="flex items-center justify-between gap-2">
-		<div class="min-w-0">
-			<h2 id="add-task-heading" class="text-sm font-semibold text-slate-900">New task</h2>
-			<p class="text-xs text-slate-500">Type a task, or paste a list</p>
-		</div>
-		<!-- Quick-add shortcuts: the legacy help panel, kept beside its input. -->
-		<span class="relative inline-flex shrink-0 items-center">
-			<button
-				type="button"
-				onclick={() => (helpOpen = !helpOpen)}
-				aria-expanded={helpOpen}
-				aria-label="Quick-add shortcuts help"
-				title="Quick-add shortcuts"
-				class="flex h-11 w-11 items-center justify-center rounded-full text-base font-bold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-600"
+	<h2 class="sr-only">New task</h2>
+	<form onsubmit={submit} class="space-y-2">
+		<div class="flex items-center gap-2">
+			<span
+				class="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-dashed border-primary-300 text-primary"
+				aria-hidden="true">+</span
 			>
-				?
-			</button>
-			{#if helpOpen}
-				{#await import('./TaskQuickAddTips.svelte') then { default: TaskQuickAddTips }}
-					<TaskQuickAddTips />
-				{/await}
+			<div class="min-w-0 flex-1">
+				<MentionInput
+					value={quickAdd.title}
+					people={quickAdd.roster.map((member) => ({
+						id: member.userId,
+						firstName: member.firstName,
+						lastName: member.lastName
+					}))}
+					everyone={{
+						header: 'Family',
+						insert: '@family',
+						label: 'Everyone',
+						handle: '@family · the whole family',
+						glyph: '👪'
+					}}
+					onchange={(value) => quickAdd.setTitle(value)}
+					onsubmit={() => void quickAdd.add()}
+					placeholder="Buy milk tomorrow @maya…"
+					aria-label="New task"
+					class="block max-h-40 min-h-11 w-full bg-transparent py-2.5 text-base leading-6 text-slate-900 [field-sizing:content] placeholder:text-slate-400 focus:outline-none"
+				/>
+			</div>
+			<span class="relative inline-flex shrink-0 items-center">
+				<button
+					type="button"
+					onclick={() => (helpOpen = !helpOpen)}
+					aria-expanded={helpOpen}
+					aria-label="Quick-add shortcuts help"
+					title="Quick-add shortcuts"
+					class="grid h-9 w-9 place-items-center rounded-full text-sm font-bold text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+				>
+					?
+				</button>
+				{#if helpOpen}
+					{#await import('./TaskQuickAddTips.svelte') then { default: TaskQuickAddTips }}
+						<TaskQuickAddTips />
+					{/await}
+				{/if}
+			</span>
+			{#if quickAdd.bulkConfirming && quickAdd.isBulk}
+				<button
+					type="button"
+					onclick={() => quickAdd.cancelBulkConfirm()}
+					class="min-h-9 shrink-0 rounded-full px-3 text-xs font-medium text-slate-600 hover:bg-slate-100"
+				>
+					Back
+				</button>
 			{/if}
-		</span>
-	</div>
-
-	<form onsubmit={submit} class="mt-3 space-y-2">
-		<MentionInput
-			value={quickAdd.title}
-			people={quickAdd.roster.map((member) => ({
-				id: member.userId,
-				firstName: member.firstName,
-				lastName: member.lastName
-			}))}
-			everyone={{
-				header: 'Family',
-				insert: '@family',
-				label: 'Everyone',
-				handle: '@family · the whole family',
-				glyph: '👪'
-			}}
-			onchange={(value) => quickAdd.setTitle(value)}
-			onsubmit={() => void quickAdd.add()}
-			placeholder="Buy milk tomorrow @maya  ·  or paste a list"
-			aria-label="New task"
-		/>
+			<button
+				type="submit"
+				disabled={quickAdd.adding ||
+					quickAdd.bulkAdding ||
+					!quickAdd.title.trim() ||
+					(quickAdd.isBulk && !!quickAdd.bulkBlocked)}
+				class="min-h-9 shrink-0 rounded-full bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-30"
+			>
+				{quickAdd.bulkAdding
+					? `Adding… ${quickAdd.bulkDone}/${quickAdd.activeRows.length}`
+					: quickAdd.adding
+						? 'Adding…'
+						: quickAdd.isBulk
+							? quickAdd.bulkConfirming
+								? `Confirm ${quickAdd.activeRows.length}`
+								: `Add ${quickAdd.activeRows.length}`
+							: 'Add'}
+			</button>
+		</div>
 
 		{#if !quickAdd.isBulk && quickAdd.quick}
 			<p class="text-xs text-slate-500" aria-live="polite">
@@ -191,58 +246,74 @@
 			</ul>
 		{/if}
 
-		<div class="flex flex-wrap items-center gap-1.5">
-			{#each [{ days: 0, label: 'Today' }, { days: 1, label: 'Tomorrow' }, { days: 7, label: 'Next week' }] as shortcut (shortcut.label)}
+		<div
+			class="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2"
+			role="group"
+			aria-label="Task details"
+		>
+			{#each TASK_DUE_CHIPS as dueChip (dueChip.value)}
 				<button
 					type="button"
-					onclick={() => quickAdd.setQuickDate(shortcut.days)}
-					class="rounded-full px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
+					onclick={() => quickAdd.toggleDueChip(dueChip.value)}
+					aria-pressed={quickAdd.dueChip === dueChip.value}
+					class={chip(quickAdd.dueChip === dueChip.value)}>{dueChip.label}</button
 				>
-					{shortcut.label}
+			{/each}
+			<span class="mx-0.5 h-4 w-px bg-slate-200" aria-hidden="true"></span>
+			{#each whoChips as person (person.id)}
+				{@const value = person.me ? 'me' : person.id}
+				<button
+					type="button"
+					onclick={() => quickAdd.setWho(value)}
+					aria-pressed={quickAdd.who === value}
+					aria-label="For {person.name}"
+					title={person.name}
+					class="rounded-full p-0.5 {quickAdd.who === value
+						? 'ring-2 ring-primary ring-offset-1'
+						: 'opacity-60 hover:opacity-100'}"
+				>
+					<span
+						class="inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold {person.tone}"
+						aria-hidden="true">{person.initial}</span
+					>
 				</button>
 			{/each}
+			<span class="mx-0.5 h-4 w-px bg-slate-200" aria-hidden="true"></span>
+			<button
+				type="button"
+				onclick={() => quickAdd.cyclePriority()}
+				aria-label="Priority: {priorityLook.label} (tap to change)"
+				class="min-h-8 rounded-full border border-slate-200 px-2.5 text-xs font-medium hover:bg-slate-50 {priorityLook.text}"
+			>
+				<span class="mr-1 inline-block h-2 w-2 rounded-full {priorityLook.dot}" aria-hidden="true"
+				></span>{priorityLook.label}
+			</button>
+			<button
+				type="button"
+				onclick={() => quickAdd.toggleWeekly()}
+				aria-pressed={quickAdd.weekly}
+				class="min-h-8 rounded-full border px-2.5 text-xs font-medium {quickAdd.weekly
+					? 'border-purple-300 bg-purple-50 text-purple-700'
+					: 'border-slate-200 text-slate-500 hover:bg-slate-50'}">↻ Weekly</button
+			>
 			<input
 				type="date"
 				value={quickAdd.dueDate}
 				oninput={(event) => quickAdd.setDueDate(event.currentTarget.value)}
 				aria-label="Due date"
-				class="min-h-[32px] w-[9.5rem] rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-600 focus:border-primary-500 focus:outline-none"
+				class="min-h-8 w-[8.5rem] rounded-full border px-2.5 text-xs focus:border-primary-500 focus:outline-none {quickAdd.dueDate &&
+				!quickAdd.dueChip
+					? 'border-primary-300 bg-primary-50 text-primary-700'
+					: 'border-slate-200 text-slate-500'}"
 			/>
 			<button
 				type="button"
 				onclick={() => quickAdd.toggleShowMore()}
 				aria-expanded={quickAdd.showMore}
-				class="text-xs text-slate-500 hover:text-slate-600"
+				class={chip(quickAdd.showMore)}
 			>
 				{quickAdd.showMore ? 'Less' : 'More'}
 			</button>
-			<div class="ml-auto flex items-center gap-1.5">
-				{#if quickAdd.bulkConfirming && quickAdd.isBulk}
-					<button
-						type="button"
-						onclick={() => quickAdd.cancelBulkConfirm()}
-						class="min-h-[36px] rounded-lg px-3 text-xs font-medium text-slate-600 hover:bg-slate-100"
-					>
-						Back
-					</button>
-				{/if}
-				<button
-					type="submit"
-					disabled={quickAdd.adding ||
-						quickAdd.bulkAdding ||
-						!quickAdd.title.trim() ||
-						(quickAdd.isBulk && !!quickAdd.bulkBlocked)}
-					class="min-h-[36px] rounded-lg bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
-				>
-					{quickAdd.bulkAdding
-						? `Adding… ${quickAdd.bulkDone}/${quickAdd.activeRows.length}`
-						: quickAdd.isBulk
-							? quickAdd.bulkConfirming
-								? `Confirm ${quickAdd.activeRows.length}`
-								: `Add ${quickAdd.activeRows.length}`
-							: 'Add'}
-				</button>
-			</div>
 		</div>
 
 		{#if quickAdd.showMore}
@@ -265,13 +336,13 @@
 
 	<!-- Smart task templates -->
 	<details
-		class="group mt-3"
+		class="group mt-2"
 		ontoggle={(event) => {
 			if (event.currentTarget.open) smartOpened = true;
 		}}
 	>
 		<summary
-			class="flex w-fit cursor-pointer select-none items-center gap-1 rounded-full px-2 py-0.5 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-600"
+			class="flex min-h-8 w-fit cursor-pointer select-none items-center gap-1 rounded-full border border-slate-200 px-2.5 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-600"
 		>
 			<span>✨ Smart tasks</span>
 			<svg

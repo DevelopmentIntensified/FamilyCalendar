@@ -1,4 +1,4 @@
-# 336 — Tasks: the focus (play) button does nothing on the web
+# 347 — Tasks: the focus (play) button does nothing on the web
 
 Status: in-progress
 
@@ -18,5 +18,6 @@ Source: prod bug report on `/calendar/tasks` — "Fix task focus to work when fo
 
 ## Needs doing
 
-- Web row: the play/stop control reads the session; the focus chip adds web/phone minutes.
 - Android: confirm its row control uses the session channel (it should, per #293).
+
+Web UI done: the row's play/stop reads the session (`phoneFocusStartedAt` before the desktop's `focusStartedAt`), the focus chip adds web/phone minutes to the desktop's.

@@ -1,11 +1,11 @@
 /**
- * tasks overview rules — the approved A+C layout's pure parts (#333): the
+ * tasks overview rules — the approved A+C layout's pure parts (#344): the
  * day offset every marker reads, prototype A's due label, its Top 3 strip and
  * its Today / Upcoming / Later columns, plus the due, category and member
  * filters the C top section adds. Pure: `now` is passed in (R5).
  */
 
-import type { TaskPageRow } from './tasks.contract';
+import type { TaskPageRow, TaskRosterMember } from './tasks.contract';
 
 const DAY_MS = 86_400_000;
 
@@ -86,7 +86,7 @@ function columnOf(offset: number | null): TaskDueColumnKey {
 
 const isParked = (row: TaskPageRow) => !!row.inactive && !row.completedAt;
 
-/** Prototype A's three columns; each keeps the input (sorted) order. Parked rows sit out (#334). */
+/** Prototype A's three columns; each keeps the input (sorted) order. Parked rows sit out (#345). */
 export function taskDueColumns(rows: readonly TaskPageRow[], now: Date): TaskDueColumn[] {
 	return COLUMNS.map((column) => {
 		const items = rows.filter(
@@ -96,7 +96,7 @@ export function taskDueColumns(rows: readonly TaskPageRow[], now: Date): TaskDue
 	});
 }
 
-/** The open inactive rows: the list's own group below the columns (#334). */
+/** The open inactive rows: the list's own group below the columns (#345). */
 export function taskInactiveRows(rows: readonly TaskPageRow[]): TaskPageRow[] {
 	return rows.filter(isParked);
 }
@@ -104,7 +104,10 @@ export function taskInactiveRows(rows: readonly TaskPageRow[]): TaskPageRow[] {
 /** The due filter (bug report: "filter by due"). */
 export type TaskDueFilter = 'any' | 'overdue' | 'today' | 'tomorrow' | 'week' | 'later' | 'none';
 
-export const TASK_DUE_FILTERS: readonly { readonly value: TaskDueFilter; readonly label: string }[] = [
+export const TASK_DUE_FILTERS: readonly {
+	readonly value: TaskDueFilter;
+	readonly label: string;
+}[] = [
 	{ value: 'any', label: 'Any date' },
 	{ value: 'overdue', label: 'Overdue' },
 	{ value: 'today', label: 'Today' },
@@ -136,4 +139,94 @@ export function matchesTaskCategory(row: TaskPageRow, filter: string): boolean {
 /** The people chips: null narrows nothing, a userId keeps what is assigned to them. */
 export function matchesTaskMember(row: TaskPageRow, member: string | null): boolean {
 	return member === null || row.assignedTo === member;
+}
+
+/** One person chip / avatar (prototype C's chips, A's row markers). */
+export type TaskPerson = {
+	readonly id: string;
+	readonly name: string;
+	readonly initial: string;
+	/** Avatar classes: background + text. */
+	readonly tone: string;
+	readonly me: boolean;
+};
+
+/** The prototype's avatar palette, in order; it wraps for big families. */
+const AVATAR_TONES = [
+	'bg-sky-100 text-sky-700',
+	'bg-rose-100 text-rose-700',
+	'bg-violet-100 text-violet-700',
+	'bg-emerald-100 text-emerald-700',
+	'bg-teal-100 text-teal-700',
+	'bg-amber-100 text-amber-700',
+	'bg-indigo-100 text-indigo-700'
+];
+
+export const TASK_FAMILY_PERSON: TaskPerson = {
+	id: 'family',
+	name: 'Family',
+	initial: '👪',
+	tone: 'bg-slate-200 text-slate-700',
+	me: false
+};
+
+/** The viewer first ("You"), then the rest of the roster in its order. */
+export function taskPeople(
+	roster: readonly TaskRosterMember[],
+	currentUserId: string | undefined
+): TaskPerson[] {
+	const self = roster.find((member) => member.userId === currentUserId);
+	const others = roster.filter((member) => member.userId !== currentUserId);
+	const people: TaskPerson[] = [
+		{
+			id: currentUserId ?? 'me',
+			name: 'You',
+			initial: (self?.firstName?.[0] ?? 'Y').toUpperCase(),
+			tone: AVATAR_TONES[0],
+			me: true
+		}
+	];
+	others.forEach((member, i) => {
+		const first = member.firstName.trim();
+		people.push({
+			id: member.userId,
+			name: first || 'Member',
+			initial: (first[0] ?? '?').toUpperCase(),
+			tone: AVATAR_TONES[(i + 1) % AVATAR_TONES.length],
+			me: false
+		});
+	});
+	return people;
+}
+
+/** Who a row is for: the assignee, the family, or the viewer's own Task. */
+export function taskWhoOf(
+	row: TaskPageRow,
+	people: readonly TaskPerson[],
+	currentUserId: string | undefined
+): TaskPerson | null {
+	if (row.assignedTo) {
+		const known = people.find((person) => person.id === row.assignedTo);
+		if (known) return known;
+		const first = (row.assigneeFirstName ?? '').trim() || 'Member';
+		return {
+			id: row.assignedTo,
+			name: first,
+			initial: first[0].toUpperCase(),
+			tone: 'bg-slate-100 text-slate-600',
+			me: false
+		};
+	}
+	if (row.familyId) return TASK_FAMILY_PERSON;
+	if (row.userId === currentUserId) return people.find((person) => person.me) ?? null;
+	const creator = (row.creatorFirstName ?? '').trim();
+	return creator
+		? {
+				id: row.userId,
+				name: creator,
+				initial: creator[0].toUpperCase(),
+				tone: 'bg-slate-100 text-slate-600',
+				me: false
+			}
+		: null;
 }

@@ -109,9 +109,11 @@ export class TasksPageState {
 	 * the tapped row flips now, the team re-read drops it after the settle.
 	 */
 	private focusOverride = $state<{ id: string; startedAt: string | null } | null>(null);
-	/** TaskId → the web session's optimistic state until the re-read lands (#336). */
-	private sessionOverride = $state<Record<string, { startedAt: string | null; id: string | null }>>({});
-	/** TaskId → optimistic inactive flag while a park/reactivate is in flight (#334). */
+	/** TaskId → the web session's optimistic state until the re-read lands (#347). */
+	private sessionOverride = $state<Record<string, { startedAt: string | null; id: string | null }>>(
+		{}
+	);
+	/** TaskId → optimistic inactive flag while a park/reactivate is in flight (#345). */
 	private inactiveOverride = $state<Record<string, boolean>>({});
 
 	chip = $state<TaskChip>('all');
@@ -120,7 +122,7 @@ export class TasksPageState {
 	searchQuery = $state('');
 	sortBy = $state<TaskSortKey>('urgency');
 	tagFilter = $state('');
-	/** The C top's extra axes (#333/#337): who it is for, its category, its due window. */
+	/** The C top's extra axes (#344/#348): who it is for, its category, its due window. */
 	member = $state<string | null>(null);
 	categoryFilter = $state<string>('all');
 	dueFilter = $state<TaskDueFilter>('any');
@@ -131,7 +133,7 @@ export class TasksPageState {
 	editing = $state<TaskPageRow | null>(null);
 	editSaving = $state(false);
 	categories = $state<TaskCategoryItem[]>([]);
-	/** Multi-select (#335): on once a row is picked; the bulk bar acts on these ids. */
+	/** Multi-select (#346): on once a row is picked; the bulk bar acts on these ids. */
 	selecting = $state(false);
 	selectedIds = $state<string[]>([]);
 	bulkBusy = $state(false);
@@ -200,10 +202,20 @@ export class TasksPageState {
 		const parked = this.inactiveOverride;
 		return merged.map((row) => {
 			let next = row;
-			if (override && row.id === override.id) next = { ...next, focusStartedAt: override.startedAt };
+			if (override && row.id === override.id)
+				next = { ...next, focusStartedAt: override.startedAt };
 			if (row.id in parked) next = { ...next, inactive: parked[row.id] };
+			if (row.id in this.completedOverride) {
+				// The optimistic toggle shows on the row itself, not only in the split.
+				const completing = this.completedOverride[row.id];
+				next = {
+					...next,
+					completedAt: completing ? (row.completedAt ?? this.clock().toISOString()) : null
+				};
+			}
 			const live = this.sessionOverride[row.id];
-			if (live) next = { ...next, phoneFocusStartedAt: live.startedAt, phoneFocusSessionId: live.id };
+			if (live)
+				next = { ...next, phoneFocusStartedAt: live.startedAt, phoneFocusSessionId: live.id };
 			return next;
 		});
 	});
@@ -368,7 +380,7 @@ export class TasksPageState {
 		recentCompletions: readonly TaskRecentCompletion[] = []
 	): void {
 		this.serverRows = [...sections.myTasks].map(normalizeDueShapes);
-		// The re-read carries the session overlay itself (#336).
+		// The re-read carries the session overlay itself (#347).
 		this.sessionOverride = {};
 		this.recentCompletions = [...recentCompletions];
 		this.pendingAssignments = [...sections.pendingAssignments];
@@ -485,7 +497,7 @@ export class TasksPageState {
 		this.toasts.info(taskRecurringSkipText(result.data.task, this.clock()));
 	}
 
-	// --- Multi-select (#335) ----------------------------------------------------
+	// --- Multi-select (#346) ----------------------------------------------------
 
 	enterSelect(): void {
 		this.selecting = true;
@@ -583,7 +595,7 @@ export class TasksPageState {
 		await this.refresh();
 	}
 
-	// --- Inactive (#334) -------------------------------------------------------
+	// --- Inactive (#345) -------------------------------------------------------
 
 	/** Park (or reactivate) one Task: optimistic flip, PUT, toast with Undo, re-read. */
 	async setInactive(taskId: string, inactive: boolean): Promise<void> {
@@ -653,7 +665,7 @@ export class TasksPageState {
 	}
 
 	/**
-	 * #336: the row's focus control times focus HERE — an open focus session on
+	 * #347: the row's focus control times focus HERE — an open focus session on
 	 * the server (the phone's #293 channel), so it works with no desktop running
 	 * and survives a reload. A desktop-run focus still stops through the desktop.
 	 * One session at a time: starting another first stops the running one.
@@ -674,7 +686,9 @@ export class TasksPageState {
 				await this.refresh();
 				return;
 			}
-			const running = this.allRows.find((other) => other.id !== row.id && other.phoneFocusStartedAt);
+			const running = this.allRows.find(
+				(other) => other.id !== row.id && other.phoneFocusStartedAt
+			);
 			if (running && !(await this.stopSession(running))) return;
 			const startedAt = this.clock().toISOString();
 			const result = await this.api.startFocusSession(row.id, startedAt);

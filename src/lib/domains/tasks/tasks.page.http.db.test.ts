@@ -1,5 +1,5 @@
 /**
- * The `/calendar/tasks` page load (#336): the caller's own focus sessions are
+ * The `/calendar/tasks` page load (#347): the caller's own focus sessions are
  * painted on the list rows — the open session's start and id (so the web can
  * stop it) and the closed, unabsorbed minutes — like `GET /api/tasks` does for
  * the phone. Without this the web focus button had nothing to show or stop.
@@ -14,7 +14,7 @@ import { load as loadTasksPage } from '../../../routes/(calendar)/calendar/tasks
 
 type LoadedRow = { id: string; phoneFocusStartedAt?: string | null; phoneFocusSessionId?: string | null; phoneFocusMinutes?: number };
 
-describe('tasks page load — focus overlay (#336)', () => {
+describe('tasks page load — focus overlay (#347)', () => {
 	beforeEach(truncateAll);
 
 	it('paints the open session and the closed minutes on the caller’s rows', async () => {

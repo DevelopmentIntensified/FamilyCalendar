@@ -139,7 +139,7 @@ export const tasks = pgTable('tasks', {
 	// desktop-side). Null = uncategorized. <= 80 chars, trimmed; setting one
 	// auto-adds it to the caller's taskCategories list (024).
 	category: text('category'),
-	// Inactive (#334): parked — not completed, not deleted. Sinks below active
+	// Inactive (#345): parked — not completed, not deleted. Sinks below active
 	// rows and leaves the overdue counts (026).
 	inactive: boolean('inactive').notNull().default(false),
 	createdAt: timestamp('created_at').defaultNow().notNull()
