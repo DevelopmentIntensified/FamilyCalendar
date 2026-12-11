@@ -287,17 +287,35 @@ describe('GroceriesListState — quick-add', () => {
 	});
 });
 
-describe('GroceriesListState — the store field’s known stores (prod report: no stores to choose)', () => {
+describe('GroceriesListState — the store picker (prod reports: no stores to choose; combobox)', () => {
 	it('offers the stores the family used before, not only the ones on the open list', () => {
 		const { state } = makeState({
 			data: pageData({ mine: [], family: [], knownStores: ['Costco', 'Trader Joe’s'] })
 		});
 		expect(state.knownStores).toEqual(['Costco', 'Trader Joe’s']);
+		expect(state.storeOptions.matches).toEqual(['Costco', 'Trader Joe’s']);
 	});
 
 	it('puts history first, then stores only the open list knows', () => {
 		const { state } = makeState({ data: pageData({ knownStores: ['Costco', 'aldi'] }) });
 		expect(state.knownStores).toEqual(['Costco', 'aldi', 'Lidl']);
+	});
+
+	it('type-ahead narrows to the typed segment and offers Add for a new shop', () => {
+		const { state } = makeState({ data: pageData({ knownStores: ['Costco', 'Aldi'] }) });
+		state.setStoreInput('co');
+		expect(state.storeOptions.matches).toEqual(['Costco']);
+		expect(state.storeOptions.add).toBe('co');
+		state.setStoreInput('Kroger');
+		expect(state.storeOptions.matches).toEqual([]);
+		expect(state.storeOptions.add).toBe('Kroger');
+	});
+
+	it('picking an option replaces only the segment being typed', () => {
+		const { state } = makeState({ data: pageData({ knownStores: ['Costco', 'Aldi'] }) });
+		state.setStoreInput('Costco, al');
+		state.pickStore('Aldi');
+		expect(state.storeInput).toBe('Costco, Aldi');
 	});
 
 	it('keeps a store it just added pickable after that item leaves the list', async () => {

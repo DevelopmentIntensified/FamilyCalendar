@@ -29,6 +29,8 @@ data class GroceriesUiState(
 	val mine: List<GroceryItemDto> = emptyList(),
 	val family: List<GroceryItemDto> = emptyList(),
 	val colours: List<StoreColourRow> = emptyList(),
+	/** Stores used before (server-ranked, both scopes) plus any this session wrote: the store picker's history. */
+	val history: List<String> = emptyList(),
 	val overrides: Map<String, String> = emptyMap(),
 	val filter: GroceryScopeFilter = GroceryScopeFilter.ALL,
 	val form: GroceryForm = GroceryForm(),
@@ -48,6 +50,15 @@ data class GroceriesUiState(
 	val hasFamily: Boolean get() = viewer.familyId != null
 
 	val allItems: List<GroceryItemDto> get() = family + mine
+
+	/** The store picker's options source: history first, then shops only the open list knows. */
+	val knownStores: List<String> get() = mergeStores(history, allItems.flatMap { it.stores })
+
+	/** What the add form's store field offers for what is typed in it. */
+	val storeOptions: StoreOptions get() = storeOptions(knownStores, form.storeInput)
+
+	/** What the inline store editor offers for what is typed in it. */
+	val editStoreOptions: StoreOptions get() = storeOptions(knownStores, editStores)
 
 	/** What the list shows: scope filter, then search, then the optimistic hides. */
 	val items: List<GroceryItemDto>

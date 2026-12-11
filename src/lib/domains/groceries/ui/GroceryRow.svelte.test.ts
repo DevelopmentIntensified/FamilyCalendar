@@ -138,13 +138,27 @@ describe('GroceryRow', () => {
 		renderRow(entry({ id: 'm1', stores: ['Aldi', 'Costco'] }), calls);
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Edit stores for Milk' }));
-		const input = screen.getByRole('textbox', { name: 'Stores for Milk' });
+		const input = screen.getByRole('combobox', { name: 'Stores for Milk' });
 		expect(input).toHaveValue('Aldi, Costco');
 
 		await fireEvent.input(input, { target: { value: 'Tescos, tescos' } });
 		await fireEvent.click(screen.getByRole('button', { name: 'Save stores for Milk' }));
 
 		expect(calls).toEqual(['change m1 stores']);
+	});
+
+	it('offers known stores in the inline editor and appends the pick', async () => {
+		const state = renderRow(entry({ id: 'm1', stores: ['Aldi'] }));
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Edit stores for Milk' }));
+		const input = screen.getByRole('combobox', { name: 'Stores for Milk' });
+		await fireEvent.focus(input);
+		await fireEvent.input(input, { target: { value: 'Aldi, ' } });
+		const offered = screen.getAllByRole('option').map((option) => option.textContent?.trim());
+		expect(offered).not.toContain('Aldi');
+		await fireEvent.mouseDown(screen.getByRole('option', { name: offered[0] }));
+
+		expect(state.editStores).toBe(`Aldi, ${offered[0]}`);
 	});
 
 	it('cancels the store editor without writing', async () => {
@@ -154,7 +168,7 @@ describe('GroceryRow', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Edit stores for Milk' }));
 		await fireEvent.click(screen.getByRole('button', { name: 'Cancel editing Milk' }));
 
-		expect(screen.queryByRole('textbox', { name: 'Stores for Milk' })).toBeNull();
+		expect(screen.queryByRole('combobox', { name: 'Stores for Milk' })).toBeNull();
 		expect(calls).toEqual([]);
 	});
 

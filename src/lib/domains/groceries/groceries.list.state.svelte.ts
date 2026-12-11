@@ -60,7 +60,12 @@ import {
 	type GroceryScope,
 	type GroceryScopeFilter
 } from './groceries.scope.rules';
-import { mergeGroceryStores } from './groceries.stores.rules';
+import {
+	groceryStoreInputWith,
+	groceryStoreOptions,
+	mergeGroceryStores,
+	type GroceryStoreOptions
+} from './groceries.stores.rules';
 
 /** One row checked off this session: the row and the list it must go back to. */
 export type GroceryCheckedEntry = {
@@ -154,6 +159,14 @@ export class GroceriesListState {
 	pageStores = $derived(groceryStoreNames(this.allItems));
 	/** The store picker's options: history first, then stores only the open list knows. */
 	knownStores = $derived(mergeGroceryStores(this.historyStores, this.pageStores));
+	/** What the add form's store field offers for what is typed in it. */
+	storeOptions = $derived<GroceryStoreOptions>(
+		groceryStoreOptions(this.knownStores, this.storeInput)
+	);
+	/** What the inline store editor offers for what is typed in it. */
+	editStoreOptions = $derived<GroceryStoreOptions>(
+		groceryStoreOptions(this.knownStores, this.editStores)
+	);
 	/** The card's shops: "Any store" is the absence of one, never a shop. */
 	colourStores = $derived(groceryColourStores(this.pageStores));
 	/** Shops forced onto one swatch — disclosed, never hidden. */
@@ -250,6 +263,16 @@ export class GroceriesListState {
 
 	useSuggestion(): void {
 		if (this.suggested) this.storeInput = this.suggested;
+	}
+
+	/** Pick a store option (known or "Add …") for the segment being typed. */
+	pickStore(store: string): void {
+		this.storeInput = groceryStoreInputWith(this.storeInput, store);
+	}
+
+	/** Pick a store option in the inline store editor. */
+	pickEditStore(store: string): void {
+		this.editStores = groceryStoreInputWith(this.editStores, store);
 	}
 
 	/** Remember stores this session wrote, so they stay pickable. */
