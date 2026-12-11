@@ -12,6 +12,9 @@ Short rollup of active work. The full history up to 2026-11-11 is in [archive/ST
 - [#340](issues/340-admin-resolve-all-bug-reports.md) Admin bug register: "Resolve all open" + resolve selected, with confirm and Undo (done; owner to confirm "tasks" meant bug reports).
 - [#336](archive/issues/336-create-sheet-touch-scroll.md) Create New Event sheet scrolls on mobile touch again (nested form scroller removed) — done 2026-12-11.
 - [#337](archive/issues/337-day-sheet-legacy-rows.md) Day actions sheet: legacy event rows restored, larger tap targets, padded heading — done 2026-12-11.
+- [#341](issues/341-grocery-store-field-no-options.md) Grocery store field offers the family's previously used stores, not only open items' (done).
+- [#342](issues/342-grocery-colour-500-prod.md) Grocery family colour 500 on prod: fixed on test by fd7ea7e, ships with the next merge to main (done).
+- [#343](issues/343-grocery-store-combobox.md) Grocery store field is a type-ahead drop-down with "Add new", web + Android (done).
 
 ## Performance (active tickets)
 

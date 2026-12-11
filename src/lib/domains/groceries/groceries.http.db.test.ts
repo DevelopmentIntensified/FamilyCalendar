@@ -269,6 +269,47 @@ describe('GET /api/groceries', () => {
 		expect(res.body).toEqual({ store: null });
 	});
 
+	it('answers {stores} for a stores read: the scope’s used stores, most used first', async () => {
+		const user = await seedUser(testDb());
+		const familyId = await seedFamily('Home');
+		await addMember(user.id, familyId);
+		await seedMemory({ userId: user.id, familyId, nameKey: 'milk', store: 'Costco', count: 4 });
+		await seedMemory({ userId: user.id, familyId, nameKey: 'eggs', store: 'aldi', count: 1 });
+		await seedItem({ userId: user.id, familyId, name: 'Bread', stores: ['Aldi', 'Lidl'] });
+		await seedItem({
+			userId: user.id,
+			familyId,
+			name: 'Jam',
+			stores: ['Aldi'],
+			checkedAt: '2026-02-01T00:00:00Z'
+		});
+		await seedItem({ userId: user.id, name: 'Secret', stores: ['Mine Only'] });
+
+		const res = await invoke(getGroceries, {
+			ctx: ctx(),
+			user,
+			path: '/api/groceries',
+			query: { scope: 'family', stores: '1' }
+		});
+
+		expect(res.status).toBe(200);
+		expect(res.body).toEqual({ stores: ['Costco', 'Aldi', 'Lidl'] });
+	});
+
+	it('answers {stores: []} for a stores read with no history', async () => {
+		const user = await seedUser(testDb());
+
+		const res = await invoke(getGroceries, {
+			ctx: ctx(),
+			user,
+			path: '/api/groceries',
+			query: { scope: 'mine', stores: '1' }
+		});
+
+		expect(res.status).toBe(200);
+		expect(res.body).toEqual({ stores: [] });
+	});
+
 	it('ignores ?name without ?suggest, and ?suggest without ?name', async () => {
 		const user = await seedUser(testDb());
 

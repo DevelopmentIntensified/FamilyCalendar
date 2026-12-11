@@ -17,6 +17,7 @@
 	import { cleanGroceryStores } from '../groceries.items.rules';
 	import type { GroceriesListState } from '../groceries.list.state.svelte';
 	import { groceryScopeOf } from '../groceries.scope.rules';
+	import GroceryStorePicker from './GroceryStorePicker.svelte';
 
 	interface Props {
 		state: GroceriesListState;
@@ -120,13 +121,17 @@
 		<div
 			class="mt-2 flex w-full min-w-0 flex-wrap items-center gap-2 border-t border-slate-100 pt-2 text-xs"
 		>
-			<input
-				class="min-w-0 flex-1 basis-32 rounded border border-slate-300 bg-white px-2 py-1 text-slate-700 focus:border-primary-500 focus:outline-none"
-				placeholder="stores, comma-separated"
-				value={state.editStores}
-				oninput={(event) => state.setEditStores(event.currentTarget.value)}
-				aria-label="Stores for {item.name}"
-			/>
+			<div class="min-w-0 flex-1 basis-32">
+				<GroceryStorePicker
+					inputClass="w-full rounded border border-slate-300 bg-white px-2 py-1 text-slate-700 focus:border-primary-500 focus:outline-none"
+					placeholder="stores, comma-separated"
+					value={state.editStores}
+					options={state.editStoreOptions}
+					label="Stores for {item.name}"
+					oninput={(next) => state.setEditStores(next)}
+					onpick={(store) => state.pickEditStore(store)}
+				/>
+			</div>
 			<button
 				class="font-semibold underline"
 				aria-label="Save stores for {item.name}"

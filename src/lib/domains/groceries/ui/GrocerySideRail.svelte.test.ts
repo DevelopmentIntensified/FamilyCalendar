@@ -3,7 +3,7 @@
  * (and the add form following the filter), the "No family yet…" line, the
  * search box with its hint and clear button, the quick-add form with the
  * explicit "Add to" scope, the Store Memory suggestion chip, the
- * `known-stores` datalist and the inline error region.
+ * store picker (previously used stores + Add) and the inline error region.
  *
  * Doc: ../README.md#invariants
  */
@@ -166,14 +166,30 @@ describe('GrocerySideRail', () => {
 		expect(screen.getByRole('combobox', { name: 'Stores for this item' })).toHaveValue('Aldi');
 	});
 
-	it('offers the shops already on the lists as datalist options', () => {
-		const { state } = makeState();
+	it('lists previously used stores in the store field, the open list’s shops after them', async () => {
+		const { state } = makeState([], { knownStores: ['Costco'] });
 		render(GrocerySideRail, { props: { state } });
 
-		const options = [...document.querySelectorAll<HTMLOptionElement>('#known-stores option')].map(
-			(option) => option.value
+		await fireEvent.focus(screen.getByRole('combobox', { name: 'Stores for this item' }));
+
+		const listbox = screen.getByRole('listbox', { name: 'Stores for this item options' });
+		const options = [...listbox.querySelectorAll('[role="option"]')].map((option) =>
+			option.textContent?.trim()
 		);
-		expect(options).toEqual(['Aldi', 'Lidl']);
+		expect(options).toEqual(['Costco', 'Aldi', 'Lidl']);
+	});
+
+	it('offers Add for a new store and puts the pick in the field', async () => {
+		const { state } = makeState([], { knownStores: ['Costco'] });
+		render(GrocerySideRail, { props: { state } });
+		const field = screen.getByRole('combobox', { name: 'Stores for this item' });
+
+		await fireEvent.focus(field);
+		await fireEvent.input(field, { target: { value: 'Costco, Corner' } });
+		await fireEvent.mouseDown(screen.getByRole('option', { name: 'Add “Corner”' }));
+
+		expect(state.storeInput).toBe('Costco, Corner');
+		expect(field).toHaveValue('Costco, Corner');
 	});
 
 	it('writes the error region when a write is refused', () => {

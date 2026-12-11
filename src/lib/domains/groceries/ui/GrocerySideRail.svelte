@@ -2,8 +2,8 @@
 	The list's side rail: the scope filter chips with their counts, the
 	"No family yet…" line, the search box with its "Searching “…”" hint and its
 	clear button, the quick-add form with the explicit "Add to" scope, the Store
-	Memory suggestion chip, the `known-stores` datalist, and the inline error
-	region.
+	Memory suggestion chip, the store picker (previously used stores, type-ahead,
+	"Add …"), and the inline error region.
 
 	Search is a filter over what is already loaded, not a request: both scopes
 	are on the page. Same copy and classes as the legacy page (the visual check
@@ -14,6 +14,7 @@
 <script lang="ts">
 	import type { GroceriesListState } from '../groceries.list.state.svelte';
 	import { GROCERY_SCOPE_FILTERS } from '../groceries.scope.rules';
+	import GroceryStorePicker from './GroceryStorePicker.svelte';
 
 	interface Props {
 		state: GroceriesListState;
@@ -149,21 +150,17 @@
 			</div>
 		{/if}
 
-		<input
-			class="w-full min-w-0 rounded-lg border border-slate-300 bg-white text-slate-700 placeholder:text-slate-500 focus:border-primary-500 focus:outline-none px-3 py-1.5 text-sm"
-			placeholder="Store (optional, comma = alternates)"
-			list="known-stores"
-			value={state.storeInput}
-			oninput={(event) => state.setStoreInput(event.currentTarget.value)}
-			aria-label="Stores for this item"
-		/>
 		<!-- Free text means a typo is a second store, and so a second colour.
-		     Offer the shops already on the lists first. -->
-		<datalist id="known-stores">
-			{#each state.knownStores as store (store)}
-				<option value={store}></option>
-			{/each}
-		</datalist>
+		     Offer the shops the family used before first; "Add …" for a new one. -->
+		<GroceryStorePicker
+			inputClass="w-full min-w-0 rounded-lg border border-slate-300 bg-white text-slate-700 placeholder:text-slate-500 focus:border-primary-500 focus:outline-none px-3 py-1.5 text-sm"
+			placeholder="Store (optional, comma = alternates)"
+			value={state.storeInput}
+			options={state.storeOptions}
+			label="Stores for this item"
+			oninput={(next) => state.setStoreInput(next)}
+			onpick={(store) => state.pickStore(store)}
+		/>
 	</form>
 
 	{#if state.error}

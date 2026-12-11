@@ -287,6 +287,58 @@ describe('GroceriesListState — quick-add', () => {
 	});
 });
 
+describe('GroceriesListState — the store picker (prod reports: no stores to choose; combobox)', () => {
+	it('offers the stores the family used before, not only the ones on the open list', () => {
+		const { state } = makeState({
+			data: pageData({ mine: [], family: [], knownStores: ['Costco', 'Trader Joe’s'] })
+		});
+		expect(state.knownStores).toEqual(['Costco', 'Trader Joe’s']);
+		expect(state.storeOptions.matches).toEqual(['Costco', 'Trader Joe’s']);
+	});
+
+	it('puts history first, then stores only the open list knows', () => {
+		const { state } = makeState({ data: pageData({ knownStores: ['Costco', 'aldi'] }) });
+		expect(state.knownStores).toEqual(['Costco', 'aldi', 'Lidl']);
+	});
+
+	it('type-ahead narrows to the typed segment and offers Add for a new shop', () => {
+		const { state } = makeState({ data: pageData({ knownStores: ['Costco', 'Aldi'] }) });
+		state.setStoreInput('co');
+		expect(state.storeOptions.matches).toEqual(['Costco']);
+		expect(state.storeOptions.add).toBe('co');
+		state.setStoreInput('Kroger');
+		expect(state.storeOptions.matches).toEqual([]);
+		expect(state.storeOptions.add).toBe('Kroger');
+	});
+
+	it('picking an option replaces only the segment being typed', () => {
+		const { state } = makeState({ data: pageData({ knownStores: ['Costco', 'Aldi'] }) });
+		state.setStoreInput('Costco, al');
+		state.pickStore('Aldi');
+		expect(state.storeInput).toBe('Costco, Aldi');
+	});
+
+	it('keeps a store it just added pickable after that item leaves the list', async () => {
+		const { state } = makeState({
+			data: pageData({ mine: [], family: [], knownStores: [] }),
+			api: {
+				add: async (body) => ({
+					ok: true,
+					data: { item: wireItem({ id: 'n1', name: body.input, stores: body.stores ?? [] }) }
+				})
+			}
+		});
+		state.setInput('milk');
+		state.setStoreInput('Corner Shop');
+		await state.add();
+		const added = state.allItems.find((item) => item.id === 'n1');
+		expect(added).toBeDefined();
+		if (added) await state.check(added);
+		expect(state.allItems).toEqual([]);
+		expect(state.knownStores).toEqual(['Corner Shop']);
+	});
+});
+
 describe('GroceriesListState — check-off and the checked rail', () => {
 	it('checks a row off optimistically, then moves it to the rail with an Undo toast', async () => {
 		const { toasts, state } = makeState({});

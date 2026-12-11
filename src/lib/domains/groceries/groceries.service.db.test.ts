@@ -49,6 +49,7 @@ import {
 	deleteGroceryItem,
 	listGroceryItems,
 	listGroceryStoreColours,
+	listGroceryKnownStores,
 	loadGroceriesPage,
 	setGroceryStoreColour,
 	suggestGroceryStore,
@@ -145,6 +146,32 @@ describe('suggestGroceryStore', () => {
 
 		expect(await suggestGroceryStore(ctx, actor, { scope: 'mine', name: 'Unicorn' })).toBeNull();
 		expect(await suggestGroceryStore(ctx, actor, { scope: 'mine', name: '   ' })).toBeNull();
+	});
+});
+
+describe('listGroceryKnownStores', () => {
+	rollbackTest('ranks the scope’s Store Memory and item stores, one entry per shop', async (db) => {
+		const { user, actor, familyId } = await seedViewer(db, true);
+		await seedGroceryMemory(db, { userId: user.id, familyId, store: 'Lidl', count: 3 });
+		await seedGroceryItem(db, { userId: user.id, familyId, stores: ['aldi', 'Costco'] });
+		await seedGroceryItem(db, { userId: user.id, familyId, stores: ['Costco'] });
+		await seedGroceryItem(db, { userId: user.id, stores: ['Mine Only'] });
+
+		expect(await listGroceryKnownStores(ctxFor(db), actor, { scope: 'family' })).toEqual([
+			'Lidl',
+			'Costco',
+			'aldi'
+		]);
+		expect(await listGroceryKnownStores(ctxFor(db), actor, { scope: 'mine' })).toEqual([
+			'Mine Only'
+		]);
+	});
+
+	rollbackTest('refuses the family scope without a family', async (db) => {
+		const { actor } = await seedViewer(db);
+		await expect(
+			listGroceryKnownStores(ctxFor(db), actor, { scope: 'family' })
+		).rejects.toMatchObject({ code: 'invalid', message: GROCERY_SCOPE_MESSAGE });
 	});
 });
 
@@ -575,6 +602,28 @@ describe('loadGroceriesPage', () => {
 		expect([page.hasFamily, page.userId, page.familyId]).toEqual([true, user.id, familyId]);
 	});
 
+	rollbackTest(
+		'lists the stores both lists have used, checked-off items and Store Memory included',
+		async (db) => {
+			const { user, actor, familyId } = await seedViewer(db, true);
+			await seedGroceryMemory(db, { userId: user.id, familyId, store: 'Costco', count: 5 });
+			await seedGroceryItem(db, {
+				userId: user.id,
+				familyId,
+				stores: ['Aldi'],
+				checkedAt: '2026-02-01T00:00:00Z'
+			});
+			await seedGroceryMemory(db, { userId: user.id, store: 'Lidl', count: 2 });
+			await seedGroceryItem(db, { userId: user.id, stores: ['aldi'] });
+
+			const page = await loadGroceriesPage(ctxFor(db), actor);
+
+			expect(page.mine).toHaveLength(1);
+			expect(page.family).toEqual([]);
+			expect(page.knownStores).toEqual(['Costco', 'Aldi', 'Lidl']);
+		}
+	);
+
 	rollbackTest('answers no Family leg for a viewer without a family', async (db) => {
 		const { user, actor } = await seedViewer(db);
 
@@ -607,7 +656,7 @@ describe('loadGroceriesPage', () => {
 
 		const page = await loadGroceriesPage({ ...ctx, db: flaky }, actor);
 
-		expect([page.mine, page.family, page.colours]).toEqual([[], [], []]);
+		expect([page.mine, page.family, page.colours, page.knownStores]).toEqual([[], [], [], []]);
 		expect([page.hasFamily, page.userId, page.familyId]).toEqual([true, user.id, familyId]);
 	});
 

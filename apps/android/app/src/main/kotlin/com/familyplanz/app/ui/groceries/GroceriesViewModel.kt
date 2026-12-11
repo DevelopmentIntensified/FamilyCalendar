@@ -63,7 +63,12 @@ class GroceriesViewModel(
 		val mine = viewModelScope.async { source.items(GroceryListScope.MINE).orEmpty() }
 		val family = viewModelScope.async { if (viewer.familyId != null) source.items(GroceryListScope.FAMILY).orEmpty() else emptyList() }
 		val colours = viewModelScope.async { source.colours().orEmpty() }
+		val familyStores = viewModelScope.async {
+			if (viewer.familyId != null) source.stores(GroceryListScope.FAMILY).orEmpty() else emptyList()
+		}
+		val mineStores = viewModelScope.async { source.stores(GroceryListScope.MINE).orEmpty() }
 		val result = Triple(mine.await(), family.await(), colours.await())
+		val known = mergeStores(familyStores.await() + mineStores.await(), state.value.history)
 		val defaultScope = if (viewer.familyId != null) GroceryListScope.FAMILY else GroceryListScope.MINE
 		edit {
 			copy(
@@ -73,6 +78,7 @@ class GroceriesViewModel(
 				mine = result.first,
 				family = result.second,
 				colours = result.third,
+				history = known,
 				hidden = emptySet(),
 				form = if (firstLoad) form.copy(addScope = defaultScope) else form,
 				railScope = if (viewer.familyId != null) railScope else ColourScope.PERSONAL,
@@ -114,11 +120,17 @@ class GroceriesViewModel(
 		val target = form.addScope
 		val guessed = form.suggested?.takeIf { form.storeInput.isEmpty() }
 		edit { copy(error = "", form = form.copy(adding = true)) }
+		val stores = uniqueStores(form.storeInput.split(','))
 		viewModelScope.launch {
-			when (val result = source.add(target, form.input, uniqueStores(form.storeInput.split(',')))) {
+			when (val result = source.add(target, form.input, stores)) {
 				is ApiResult.Ok -> {
 					toastQueue.trySend(GroceryToast("Added \"${form.input.trim()}\" to ${target.label}${guessed?.let { " — $it" }.orEmpty()}."))
-					edit { copy(form = this.form.copy(input = "", storeInput = "", suggested = null, adding = false)) }
+					edit {
+						copy(
+							history = mergeStores(history, stores),
+							form = this.form.copy(input = "", storeInput = "", suggested = null, adding = false),
+						)
+					}
 					load()
 				}
 				is ApiResult.Err -> edit {

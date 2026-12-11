@@ -12,6 +12,12 @@ fun GroceriesViewModel.setStoreInput(text: String) = edit { copy(form = form.cop
 
 fun GroceriesViewModel.setAddScope(scope: GroceryListScope) = edit { copy(form = form.copy(addScope = scope)) }
 
+/** Pick a store option (known or "Add …") for the segment being typed in the add form. */
+fun GroceriesViewModel.pickStore(store: String) = edit { copy(form = form.copy(storeInput = storeInputWith(form.storeInput, store))) }
+
+/** Pick a store option in the inline store editor. */
+fun GroceriesViewModel.pickEditStore(store: String) = edit { copy(editStores = storeInputWith(editStores, store)) }
+
 /** Store Memory: fill the store line from the guess and drop the chip. */
 fun GroceriesViewModel.useSuggestion() = edit { copy(form = form.copy(storeInput = form.suggested.orEmpty(), suggested = null)) }
 

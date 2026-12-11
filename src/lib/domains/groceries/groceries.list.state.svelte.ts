@@ -60,6 +60,12 @@ import {
 	type GroceryScope,
 	type GroceryScopeFilter
 } from './groceries.scope.rules';
+import {
+	groceryStoreInputWith,
+	groceryStoreOptions,
+	mergeGroceryStores,
+	type GroceryStoreOptions
+} from './groceries.stores.rules';
 
 /** One row checked off this session: the row and the list it must go back to. */
 export type GroceryCheckedEntry = {
@@ -103,6 +109,12 @@ export class GroceriesListState {
 	colourBusy = $state(false);
 	/** Pending colour flips, keyed `scope:storeKey` — the in-flight paint only. */
 	overrides = $state<ColourOverrides>({});
+	/**
+	 * Stores used before (Store Memory + every item, checked-off ones too), most
+	 * used first, from the loader; grows with each store this session writes, so
+	 * a shop stays pickable after its last item leaves the list.
+	 */
+	historyStores = $state<string[]>([]);
 
 	/** Whether the viewer has a family at all: the add form's Family option. */
 	get hasFamily(): boolean {
@@ -143,10 +155,20 @@ export class GroceriesListState {
 
 	/** Every store the list currently shows a chip for, first seen first. */
 	chipNames = $derived(groceryStoreNames(this.visibleItems));
-	/** Every store on the page, both scopes — the free-text field's datalist. */
-	knownStores = $derived(groceryStoreNames(this.allItems));
+	/** Every store on the page, both scopes, first seen first. */
+	pageStores = $derived(groceryStoreNames(this.allItems));
+	/** The store picker's options: history first, then stores only the open list knows. */
+	knownStores = $derived(mergeGroceryStores(this.historyStores, this.pageStores));
+	/** What the add form's store field offers for what is typed in it. */
+	storeOptions = $derived<GroceryStoreOptions>(
+		groceryStoreOptions(this.knownStores, this.storeInput)
+	);
+	/** What the inline store editor offers for what is typed in it. */
+	editStoreOptions = $derived<GroceryStoreOptions>(
+		groceryStoreOptions(this.knownStores, this.editStores)
+	);
 	/** The card's shops: "Any store" is the absence of one, never a shop. */
-	colourStores = $derived(groceryColourStores(this.knownStores));
+	colourStores = $derived(groceryColourStores(this.pageStores));
 	/** Shops forced onto one swatch — disclosed, never hidden. */
 	sharedStores = $derived(
 		grocerySharedColourStores(this.colourStores, this.effectiveRows, this.viewer)
@@ -174,6 +196,7 @@ export class GroceriesListState {
 		this.mine = [...data.mine];
 		this.family = [...data.family];
 		this.colourRows = [...data.colours];
+		this.historyStores = [...(data.knownStores ?? [])];
 		this.filter = groceryScopeFromParam(options.scopeParam ?? null);
 		this.addScope = data.hasFamily ? 'family' : 'mine';
 	}
@@ -242,6 +265,21 @@ export class GroceriesListState {
 		if (this.suggested) this.storeInput = this.suggested;
 	}
 
+	/** Pick a store option (known or "Add …") for the segment being typed. */
+	pickStore(store: string): void {
+		this.storeInput = groceryStoreInputWith(this.storeInput, store);
+	}
+
+	/** Pick a store option in the inline store editor. */
+	pickEditStore(store: string): void {
+		this.editStores = groceryStoreInputWith(this.editStores, store);
+	}
+
+	/** Remember stores this session wrote, so they stay pickable. */
+	private rememberStores(stores: readonly string[]): void {
+		this.historyStores = mergeGroceryStores(this.historyStores, stores);
+	}
+
 	/* ── Writes ─────────────────────────────────────────────────────────────── */
 
 	/**
@@ -269,6 +307,7 @@ export class GroceriesListState {
 			}
 			const created = result.data.item;
 			this.insert(target, created);
+			this.rememberStores(created.stores);
 			this.toasts.success(groceryAddedToast(quickAdd, target, created));
 			this.input = '';
 			this.storeInput = '';
@@ -346,6 +385,7 @@ export class GroceriesListState {
 				return;
 			}
 			this.replaceStores(scope, entry.id, stores);
+			this.rememberStores(stores);
 			this.editingId = null;
 			this.toasts.success(`Stores updated for "${entry.name}".`);
 		} finally {

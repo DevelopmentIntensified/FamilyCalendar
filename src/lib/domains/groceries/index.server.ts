@@ -13,6 +13,7 @@ export {
 	createGroceryItem,
 	deleteGroceryItem,
 	listGroceryItems,
+	listGroceryKnownStores,
 	listGroceryStoreColours,
 	loadGroceriesPage,
 	setGroceryStoreColour,

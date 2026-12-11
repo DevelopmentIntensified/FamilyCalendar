@@ -212,6 +212,27 @@ export async function insertGroceryMemory(db: Db, memory: GroceryMemoryWrite): P
 	});
 }
 
+/**
+ * Every store this scope has used, as raw uses for the store picker's ranking:
+ * each Store Memory row with its confirm count, plus each store on each item
+ * of the scope — open AND checked off — counted once. Survives check-off and
+ * delete through Store Memory; the ranking itself is `rankGroceryStores`.
+ */
+export async function listGroceryStoreUses(
+	db: Db,
+	scope: GroceryScope
+): Promise<{ store: string; count: number }[]> {
+	const memory = await db
+		.select({ store: groceryStoreMemory.store, count: groceryStoreMemory.count })
+		.from(groceryStoreMemory)
+		.where(memoryInScope(scope));
+	const items = await db
+		.select({ stores: groceryItems.stores })
+		.from(groceryItems)
+		.where(itemsInScope(scope));
+	return [...memory, ...items.flatMap((item) => item.stores.map((store) => ({ store, count: 1 })))];
+}
+
 // --- Store Colours ----------------------------------------------------------
 
 /**
