@@ -30,6 +30,8 @@ fun TasksEntry(nav: AppNav) {
 	val categories by vm.categories.collectAsStateWithLifecycle()
 	val categoryRows by vm.categoryRows.collectAsStateWithLifecycle()
 	val focusPending by vm.focusPending.collectAsStateWithLifecycle()
+	val members by vm.members.collectAsStateWithLifecycle()
+	val memberNames by vm.memberNames.collectAsStateWithLifecycle()
 	val snack by vm.snack.collectAsStateWithLifecycle()
 	val ended by vm.sessionEnded.collectAsStateWithLifecycle()
 	val guestNote by shell.guestNoteVisible.collectAsStateWithLifecycle()
@@ -51,6 +53,8 @@ fun TasksEntry(nav: AppNav) {
 			categories = categories,
 			categoryRows = categoryRows,
 			focusPending = focusPending,
+			members = members,
+			memberNames = memberNames,
 			onRenameCategory = vm::renameCategory,
 			onDeleteCategory = vm::deleteCategory,
 			onSaveEdit = { task, form ->
@@ -89,4 +93,22 @@ private fun TasksViewModel.taskActions(
 	onTag = ::setTag,
 	onDismissCreateError = ::dismissCreateError,
 	onDismissEdit = ::closeEdit,
+	onMember = ::setMember,
+	onCategoryFilter = ::setCategoryFilter,
+	onDueFilter = ::setDueFilter,
+	onResetFilters = ::resetFilters,
+	onSetInactive = ::setInactive,
+	select = TaskSelectActions(
+		onEnter = ::enterSelect,
+		onToggle = ::toggleSelected,
+		onSelectAll = ::selectAll,
+		onExit = ::exitSelect,
+		onComplete = ::bulkComplete,
+		onDelete = ::bulkDelete,
+		onInactive = ::bulkInactive,
+		onDue = ::bulkDue,
+		onAssign = ::bulkAssign,
+		onPriority = ::bulkPriority,
+		onCategory = ::bulkCategory,
+	),
 )

@@ -10,6 +10,10 @@ import com.familyplanz.app.data.TaskCategoryDto
 import com.familyplanz.app.data.TaskDto
 import com.familyplanz.app.data.TaskRepository
 import com.familyplanz.app.data.TaskSectionsDto
+import com.familyplanz.app.data.TaskUpdatePatch
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import com.familyplanz.app.data.FamilyRosterDto
 import kotlinx.coroutines.CompletableDeferred
 import java.time.YearMonth
@@ -71,6 +75,17 @@ class FakeRepository : TaskRepository {
 		return ApiResult.Ok(flipped)
 	}
 
+	/** PUT bodies by task id (#345/#346); the echo applies `inactive` and `priority`. */
+	val updates = mutableListOf<Pair<String, String>>()
+
+	override suspend fun updateTask(id: String, patch: TaskUpdatePatch): ApiResult<TaskDto> {
+		updates += id to patch.json.toString()
+		val task = storedTask(id)
+		val inactive = patch.json["inactive"]?.jsonPrimitive?.booleanOrNull ?: task.inactive
+		val priority = patch.json["priority"]?.jsonPrimitive?.contentOrNull ?: task.priority
+		return ApiResult.Ok(task.copy(inactive = inactive, priority = priority))
+	}
+
 	override suspend fun createTask(request: CreateTaskRequest): ApiResult<TaskDto> {
 		createdTasks += request
 		createTaskGate?.await()
@@ -128,8 +143,24 @@ class FakeRepository : TaskRepository {
 	}
 }
 
-fun task(id: String, title: String, assignedTo: String? = null, status: String? = null, category: String? = null) =
-	TaskDto(id = id, title = title, assignedTo = assignedTo, assignmentStatus = status, category = category)
+@Suppress("LongParameterList")
+fun task(
+	id: String,
+	title: String,
+	assignedTo: String? = null,
+	status: String? = null,
+	category: String? = null,
+	dueDate: String? = null,
+	priority: String = "normal",
+) = TaskDto(
+	id = id,
+	title = title,
+	assignedTo = assignedTo,
+	assignmentStatus = status,
+	category = category,
+	dueDate = dueDate,
+	priority = priority,
+)
 
 /** A task carrying TaskFocus read fields (#290). */
 fun focusTask(id: String, title: String, focusMinutes: Int? = null, focusStartedAt: String? = null) =

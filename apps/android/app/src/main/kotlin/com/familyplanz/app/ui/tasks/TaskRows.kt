@@ -1,6 +1,10 @@
+@file:Suppress("TooManyFunctions")
+
 package com.familyplanz.app.ui.tasks
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,6 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,7 +30,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,18 +62,29 @@ fun TaskRow(
 	now: Instant = Instant.now(),
 	focusPending: FocusPending? = null,
 	busy: Boolean = false,
+	selection: RowSelection? = null,
 ) {
-	val late = !task.completed && dueTone(task.dueDate, LocalDate.now()) == DueTone.OVERDUE
+	val late = !task.completed && !task.inactive && dueTone(task.dueDate, LocalDate.now()) == DueTone.OVERDUE
 	var confirming by remember(task.id) { mutableStateOf(false) }
-	TaskRowSurface(late = late, modifier = Modifier.testTag("task-row")) {
+	val select = actions.select
+	TaskRowSurface(
+		late = late,
+		modifier = Modifier
+			.testTag("task-row")
+			.then(selectGestures(task, select, selection)),
+	) {
 		Column(modifier = Modifier.fillMaxWidth().padding(end = 4.dp)) {
 			Row(verticalAlignment = Alignment.CenterVertically) {
-				TaskCheck(checked = task.completed, enabled = !task.pending && !busy) { actions.onToggleComplete(task) }
+				if (selection != null && select != null) {
+					SelectCheck(task, selection.selected) { select.onToggle(task) }
+				} else {
+					TaskCheck(checked = task.completed, enabled = !task.pending && !busy) { actions.onToggleComplete(task) }
+				}
 				Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
 					RowTitle(task, actions)
 					TaskMetaLine(task, now)
 				}
-				if (!task.pending) Trailing(task, actions, focusPending, busy) { confirming = true }
+				if (!task.pending && selection == null) Trailing(task, actions, focusPending, busy) { confirming = true }
 			}
 			if (confirming) {
 				InlineDeleteConfirm(
@@ -156,18 +179,10 @@ private fun Trailing(
 	onAskDelete: () -> Unit,
 ) {
 	Row(verticalAlignment = Alignment.CenterVertically) {
-		if (task.isRecurring && !task.completed && actions.onSkip != null) {
-			TextButton(onClick = { actions.onSkip.invoke(task) }, enabled = !busy) { Text("Skip") }
-		}
 		if (!task.completed && !task.pending) {
 			FocusAction(task, focusPending, actions.onStartFocus) { actions.onStopFocus(task) }
-			actions.onStartFocusDesktop?.let { onDesktop ->
-				TextButton(
-					onClick = { onDesktop(task) },
-					enabled = focusPending == null,
-				) { Text("Focus on desktop") }
-			}
 		}
+		TaskRowMenu(task, actions, focusPending, busy)
 		if (actions.onDelete != null) {
 			IconButton(onClick = onAskDelete, enabled = !busy, modifier = Modifier.testTag("task-delete")) {
 				Icon(Icons.Filled.Delete, contentDescription = "Delete task", tint = FpTheme.colors.textMuted)
@@ -206,6 +221,9 @@ private fun ReplyButton(label: String, tone: ChipTone, onClick: () -> Unit) {
 private fun TaskMetaLine(task: Task, now: Instant) {
 	TaskMetaSlots(task, now) {
 		focusSource(task)?.let { source -> FocusChip(source) }
+		if (task.inactive && !task.completed) {
+			com.familyplanz.app.ui.FpChip("Inactive", FpTheme.colors.tag)
+		}
 		task.category?.let { CategoryChip(it) }
 	}
 }
@@ -234,3 +252,81 @@ private fun FocusAction(task: Task, pending: FocusPending?, onStart: (Task) -> U
 	}
 }
 
+
+/** #346: which picked state a row shows while select mode is on. */
+data class RowSelection(val selected: Boolean)
+
+/**
+ * Long-press enters select mode on this row (#346); in select mode a tap
+ * toggles it. Raw gestures, not `clickable`, so the row's own controls keep
+ * their semantics; a custom action carries "Select" for TalkBack.
+ */
+private fun selectGestures(task: Task, select: TaskSelectActions?, selection: RowSelection?): Modifier {
+	if (select == null || task.pending) return Modifier
+	val selecting = selection != null
+	return Modifier
+		.pointerInput(task.id, selecting) {
+			detectTapGestures(
+				onLongPress = { if (!selecting) select.onEnter(task) },
+				onTap = { if (selecting) select.onToggle(task) },
+			)
+		}
+		.semantics {
+			customActions = listOf(
+				CustomAccessibilityAction(if (selecting) "Toggle selection" else "Select") {
+					if (selecting) select.onToggle(task) else select.onEnter(task)
+					true
+				},
+			)
+		}
+}
+
+/** The select-mode check: a square box, toggleable so it reads as the pick it is. */
+@Composable
+private fun SelectCheck(task: Task, selected: Boolean, onToggle: () -> Unit) {
+	Checkbox(
+		checked = selected,
+		onCheckedChange = { onToggle() },
+		modifier = Modifier.testTag("task-select-${task.id}"),
+	)
+}
+
+/**
+ * Prototype A's ⋯ menu: Edit, Skip (recurring), Set inactive / Set active
+ * (#345), Focus on desktop, Select (#346). Items whose callback is null hide.
+ */
+@Composable
+private fun TaskRowMenu(task: Task, actions: TaskActions, focusPending: FocusPending?, busy: Boolean) {
+	var open by remember(task.id) { mutableStateOf(false) }
+	Box {
+		IconButton(onClick = { open = true }, enabled = !busy, modifier = Modifier.testTag("task-menu")) {
+			Icon(Icons.Filled.MoreVert, contentDescription = "More actions", tint = FpTheme.colors.textMuted)
+		}
+		DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+			fun item(label: String, tag: String, enabled: Boolean = true, run: () -> Unit) = Triple(label, tag, enabled to run)
+			val items = buildList {
+				actions.onEdit?.let { add(item("Edit", "menu-edit") { it(task) }) }
+				if (task.isRecurring && !task.completed) actions.onSkip?.let { add(item("Skip", "menu-skip") { it(task) }) }
+				if (!task.completed) {
+					actions.onSetInactive?.let { set ->
+						val label = if (task.inactive) "Set active" else "Set inactive"
+						add(item(label, "menu-inactive") { set(task, !task.inactive) })
+					}
+					actions.onStartFocusDesktop?.let { add(item("Focus on desktop", "menu-desktop", focusPending == null) { it(task) }) }
+				}
+				actions.select?.let { add(item("Select", "menu-select") { it.onEnter(task) }) }
+			}
+			items.forEach { (label, tag, action) ->
+				DropdownMenuItem(
+					text = { Text(label) },
+					enabled = action.first,
+					onClick = {
+						open = false
+						action.second()
+					},
+					modifier = Modifier.testTag(tag),
+				)
+			}
+		}
+	}
+}

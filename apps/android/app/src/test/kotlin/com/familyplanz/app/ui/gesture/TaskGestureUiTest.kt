@@ -23,6 +23,11 @@ class TaskGestureUiTest {
 
 	private val host = HostHarness(rule)
 
+	/** "Focus on desktop" lives in the row's ⋯ menu (prototype A, #344). */
+	private fun openRowMenu() {
+		rule.onNodeWithTag("task-menu").performClick()
+	}
+
 	private fun launchWithOneTask() {
 		host.repo.tasks = ApiResult.Ok(listOf(task("t1", "Walk the dog")))
 		host.launch()
@@ -48,6 +53,7 @@ class TaskGestureUiTest {
 	fun tapping_focus_queues_a_start_for_that_task_and_says_so() {
 		launchWithOneTask()
 
+		openRowMenu()
 		rule.onNodeWithText("Focus on desktop").performClick()
 
 		host.waitFor { host.repo.focusStarts == listOf("t1") }

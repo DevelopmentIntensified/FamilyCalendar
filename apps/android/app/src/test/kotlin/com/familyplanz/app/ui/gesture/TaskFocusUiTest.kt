@@ -28,6 +28,11 @@ class TaskFocusUiTest {
 
 	private val host = HostHarness(rule)
 
+	/** "Focus on desktop" lives in the row's ⋯ menu (prototype A, #344). */
+	private fun openRowMenu() {
+		rule.onNodeWithTag("task-menu").performClick()
+	}
+
 	private fun startedMinutesAgo(minutes: Long) = Instant.now().minus(Duration.ofMinutes(minutes)).toString()
 
 	private fun launch(vararg tasks: com.familyplanz.app.data.TaskDto) {
@@ -65,6 +70,7 @@ class TaskFocusUiTest {
 		host.repo.focusGate = gate
 		launch(task("t1", "Walk the dog"))
 
+		openRowMenu()
 		rule.onNodeWithText("Focus on desktop").performClick()
 
 		host.waitFor { host.repo.focusStarts == listOf("t1") }
@@ -75,6 +81,7 @@ class TaskFocusUiTest {
 		gate.complete(Unit)
 
 		host.waitForText("Asked your desktop to start focus")
+		openRowMenu()
 		rule.onNodeWithText("Focus on desktop").assertIsEnabled()
 		assertEquals(0, rule.onAllNodesWithTag("focusing-chip").fetchSemanticsNodes().size)
 	}
@@ -84,6 +91,7 @@ class TaskFocusUiTest {
 		launch(task("t1", "Walk the dog"))
 		val readsBefore = host.repo.allTasksCalls
 
+		openRowMenu()
 		rule.onNodeWithText("Focus on desktop").performClick()
 		host.waitForText("Asked your desktop to start focus")
 		host.repo.tasks = ApiResult.Ok(listOf(focusTask("t1", "Walk the dog", focusStartedAt = startedMinutesAgo(0))))
@@ -112,6 +120,7 @@ class TaskFocusUiTest {
 		host.repo.focusResult = ApiResult.Err(ApiError.Unsupported)
 		launch(task("t1", "Walk the dog"))
 
+		openRowMenu()
 		rule.onNodeWithText("Focus on desktop").performClick()
 
 		host.waitForText("This FamilyPlanz server can't reach TaskFocus yet")
@@ -123,10 +132,12 @@ class TaskFocusUiTest {
 		host.repo.focusResult = ApiResult.Err(ApiError.Server("Database connection lost"))
 		launch(task("t1", "Walk the dog"))
 
+		openRowMenu()
 		rule.onNodeWithText("Focus on desktop").performClick()
 
 		host.waitForText("Database connection lost")
 		rule.onNodeWithText("Walk the dog").assertExists()
+		openRowMenu()
 		rule.onNodeWithText("Focus on desktop").assertIsEnabled()
 	}
 }
