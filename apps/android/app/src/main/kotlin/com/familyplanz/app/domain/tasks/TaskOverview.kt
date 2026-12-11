@@ -125,3 +125,50 @@ fun matchesTaskCategory(task: Task, filter: String?): Boolean {
 
 /** C's people chips: null narrows nothing, a user id keeps what is assigned to them. */
 fun matchesTaskMember(task: Task, member: String?): Boolean = member == null || task.assignedTo == member
+
+/*
+ * #350 toolbar tidy-up, mirroring the web's taskPeopleLabel / taskFilterSummary:
+ * one control row (people chip, Select, "Filters · N"), one status row, the
+ * rest in the Filters sheet with one line of removable summary chips.
+ */
+
+/** The Filters sheet's due options: Overdue and Today live on the status row already. */
+val PANEL_DUE_FILTERS: List<TaskDueFilter> =
+	TaskDueFilter.entries.filterNot { it == TaskDueFilter.OVERDUE || it == TaskDueFilter.TODAY }
+
+/** The control row's people chip: the owner view, or the picked member's first name. */
+fun TaskQuery.peopleLabel(members: List<QuickAddMember>): String {
+	member?.let { id -> return members.firstOrNull { it.userId == id }?.firstName?.takeIf { it.isNotBlank() } ?: "Anyone" }
+	return when (view) {
+		OwnerView.MINE -> "Mine"
+		OwnerView.CREATED -> "Created by me"
+		OwnerView.OPEN, OwnerView.DONE -> "Anyone"
+	}
+}
+
+/** Which Filters-sheet axis a summary chip clears. */
+enum class TaskFilterKey { SEARCH, TAG, CATEGORY, DUE, SCOPE }
+
+data class TaskFilterChip(val key: TaskFilterKey, val label: String)
+
+/**
+ * The removable chips under the status row: each Filters-sheet axis off its
+ * default, in sheet order. People and status show on their own controls and
+ * sort is an order, not a filter. Its size is the Filters badge.
+ */
+fun TaskQuery.filterSummary(): List<TaskFilterChip> = buildList {
+	search.trim().takeIf { it.isNotEmpty() }?.let { add(TaskFilterChip(TaskFilterKey.SEARCH, "“$it”")) }
+	tag.trim().removePrefix("#").takeIf { it.isNotEmpty() }?.let { add(TaskFilterChip(TaskFilterKey.TAG, "#$it")) }
+	category?.let { add(TaskFilterChip(TaskFilterKey.CATEGORY, it.ifEmpty { "Uncategorized" })) }
+	if (due != TaskDueFilter.ANY) add(TaskFilterChip(TaskFilterKey.DUE, due.label))
+	if (scope != ScopeChip.EVERY) add(TaskFilterChip(TaskFilterKey.SCOPE, scope.label))
+}
+
+/** A summary chip's ×: that one axis back to its default. */
+fun TaskQuery.clearing(key: TaskFilterKey): TaskQuery = when (key) {
+	TaskFilterKey.SEARCH -> copy(search = "")
+	TaskFilterKey.TAG -> copy(tag = "")
+	TaskFilterKey.CATEGORY -> copy(category = null)
+	TaskFilterKey.DUE -> copy(due = TaskDueFilter.ANY)
+	TaskFilterKey.SCOPE -> copy(scope = ScopeChip.EVERY)
+}

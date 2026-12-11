@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,9 +35,7 @@ import com.familyplanz.app.domain.tasks.TaskClock
 import com.familyplanz.app.domain.tasks.emptyState
 import com.familyplanz.app.domain.tasks.TaskDueColumn
 import com.familyplanz.app.domain.tasks.TimeFilter
-import com.familyplanz.app.domain.tasks.taskDayOffset
 import com.familyplanz.app.domain.tasks.taskDueColumns
-import com.familyplanz.app.domain.tasks.taskDueLabel
 import com.familyplanz.app.domain.tasks.taskInactiveRows
 import com.familyplanz.app.domain.tasks.taskTopThree
 import com.familyplanz.app.ui.FpHeader
@@ -179,9 +176,8 @@ private fun TasksContent(
 				state.tasks.firstOrNull { com.familyplanz.app.domain.isFocusing(it) }?.let { FocusingNowNote(it.title) }
 			}
 			item(key = "toolbar") {
-				TaskFilters(match, state.query, members, state.meId, usedCategories, actions)
+				TaskFilters(match, state.query, members, state.meId, usedCategories, actions, state.selecting)
 			}
-			item(key = "list-bar") { ListBar(match.matched, state.selecting, actions) }
 			if (match.rows.isEmpty()) {
 				item(key = "empty-list") { TaskEmptyList(match.total, state.query, actions.onResetFilters) }
 			}
@@ -238,66 +234,6 @@ private fun TasksContent(
 			onDismiss = actions.onDismissEdit,
 			onSave = { form -> onSaveEdit(task, form) },
 		)
-	}
-}
-
-/** A's list bar: how many rows show, and "Select" (#346). */
-@Composable
-private fun ListBar(count: Int, selecting: Boolean, actions: TaskActions) {
-	Row(
-		modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-		verticalAlignment = Alignment.CenterVertically,
-	) {
-		Text(
-			if (count == 1) "1 task" else "$count tasks",
-			style = MaterialTheme.typography.labelMedium,
-			color = FpTheme.colors.textMuted,
-			modifier = Modifier.weight(1f),
-		)
-		actions.select?.let { select ->
-			TextButton(
-				onClick = { if (selecting) select.onExit() else select.onEnter(null) },
-				modifier = Modifier.testTag("select-mode"),
-			) { Text(if (selecting) "Done selecting" else "Select") }
-		}
-	}
-}
-
-/** Prototype A's "Top 3": what matters most right now, each with a one-tap done. */
-@Composable
-private fun TopThreeCard(tasks: List<Task>, clock: TaskClock, actions: TaskActions) {
-	com.familyplanz.app.ui.FpCard(
-		modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("top-three"),
-		padding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-	) {
-		Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-			Text(
-				"Top 3",
-				style = MaterialTheme.typography.titleSmall,
-				fontWeight = FontWeight.SemiBold,
-				color = FpTheme.colors.textStrong,
-			)
-			Text("What matters most right now", style = MaterialTheme.typography.bodySmall, color = FpTheme.colors.textMuted)
-			tasks.forEachIndexed { index, task ->
-				Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-					Text("${index + 1}", style = MaterialTheme.typography.labelLarge, color = FpTheme.colors.textMuted)
-					Text(
-						task.title,
-						style = MaterialTheme.typography.bodyMedium,
-						color = FpTheme.colors.textStrong,
-						maxLines = 1,
-						modifier = Modifier.weight(1f),
-					)
-					taskDueLabel(task.dueDate, clock)?.let { label ->
-						val late = (taskDayOffset(task.dueDate, clock) ?: 0) < 0
-						com.familyplanz.app.ui.FpChip(label, if (late) FpTheme.colors.late else FpTheme.colors.due)
-					}
-					IconButton(onClick = { actions.onToggleComplete(task) }, modifier = Modifier.testTag("top-done-${task.id}")) {
-						Icon(Icons.Filled.Check, contentDescription = "Mark \"${task.title}\" done", tint = FpTheme.colors.textMuted)
-					}
-				}
-			}
-		}
 	}
 }
 

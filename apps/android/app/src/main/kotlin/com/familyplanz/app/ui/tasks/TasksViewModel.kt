@@ -19,8 +19,10 @@ import com.familyplanz.app.domain.tasks.OwnerView
 import com.familyplanz.app.domain.tasks.QuickAddMember
 import com.familyplanz.app.domain.tasks.ScopeChip
 import com.familyplanz.app.domain.tasks.TaskDueFilter
+import com.familyplanz.app.domain.tasks.TaskFilterKey
 import com.familyplanz.app.domain.tasks.TaskQuery
 import com.familyplanz.app.domain.tasks.TaskSortKey
+import com.familyplanz.app.domain.tasks.clearing
 import com.familyplanz.app.domain.tasks.TimeFilter
 import com.familyplanz.app.ui.shell.SESSION_ENDED_NOTE
 import com.familyplanz.app.ui.shell.UiSnack
@@ -127,6 +129,9 @@ class TasksViewModel(
 
 	/** #348 due chips. */
 	fun setDueFilter(due: TaskDueFilter) = editQuery { it.copy(due = due) }
+
+	/** #350 a summary chip's ×: one Filters-sheet axis back to its default (a cleared #tag is saved). */
+	fun clearFilter(key: TaskFilterKey) = editQuery { it.clearing(key) }.also { persistPrefs() }
 
 	/** "Reset filters": everything but the saved sort. */
 	fun resetFilters() = editQuery { TaskQuery(sort = it.sort) }.also { persistPrefs() }

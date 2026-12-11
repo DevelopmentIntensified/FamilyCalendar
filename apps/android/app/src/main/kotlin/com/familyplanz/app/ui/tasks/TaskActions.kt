@@ -4,6 +4,7 @@ import com.familyplanz.app.domain.Task
 import com.familyplanz.app.domain.TaskPriority
 import com.familyplanz.app.domain.tasks.OwnerView
 import com.familyplanz.app.domain.tasks.TaskDueFilter
+import com.familyplanz.app.domain.tasks.TaskFilterKey
 import com.familyplanz.app.domain.tasks.ScopeChip
 import com.familyplanz.app.domain.tasks.TaskSortKey
 import com.familyplanz.app.domain.tasks.TimeFilter
@@ -40,6 +41,8 @@ data class TaskActions(
 	val onCategoryFilter: (String?) -> Unit = {},
 	val onDueFilter: (TaskDueFilter) -> Unit = {},
 	val onResetFilters: () -> Unit = {},
+	/** #350: a summary chip's ×, back to that axis' default. */
+	val onClearFilter: (TaskFilterKey) -> Unit = {},
 	/** #345: park / un-park; null hides the menu item. */
 	val onSetInactive: ((Task, Boolean) -> Unit)? = null,
 	/** #346 select mode and the bulk bar; null hides "Select". */

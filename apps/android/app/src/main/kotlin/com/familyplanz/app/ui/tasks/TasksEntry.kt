@@ -97,6 +97,7 @@ private fun TasksViewModel.taskActions(
 	onCategoryFilter = ::setCategoryFilter,
 	onDueFilter = ::setDueFilter,
 	onResetFilters = ::resetFilters,
+	onClearFilter = ::clearFilter,
 	onSetInactive = ::setInactive,
 	select = TaskSelectActions(
 		onEnter = ::enterSelect,

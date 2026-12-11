@@ -171,4 +171,72 @@ class TaskOverviewTest {
 		val sorted = rows.sortedWith { a, b -> sortFlatTasks(a, b, TaskSortKey.URGENCY, clock) }
 		assertEquals(listOf("active-later", "parked-late", "done"), sorted.map { it.id })
 	}
+
+	// --- #350 toolbar tidy-up ---------------------------------------------
+
+	@Test
+	fun the_panel_due_options_drop_overdue_and_today_the_status_row_has_them() {
+		assertEquals(
+			listOf(TaskDueFilter.ANY, TaskDueFilter.TOMORROW, TaskDueFilter.WEEK, TaskDueFilter.LATER, TaskDueFilter.NONE),
+			PANEL_DUE_FILTERS,
+		)
+	}
+
+	@Test
+	fun the_people_chip_names_the_view_or_the_member() {
+		val members = listOf(QuickAddMember("u1", "Jon", "R"), QuickAddMember("u2", "Maya", "R"))
+		val cases = listOf(
+			TaskQuery() to "Anyone",
+			TaskQuery(view = OwnerView.MINE) to "Mine",
+			TaskQuery(view = OwnerView.CREATED) to "Created by me",
+			TaskQuery(member = "u2") to "Maya",
+			TaskQuery(member = "gone") to "Anyone",
+		)
+		cases.forEach { (query, label) -> assertEquals(label, query.peopleLabel(members)) }
+	}
+
+	@Test
+	fun the_summary_is_empty_at_defaults_and_ignores_people_status_and_sort() {
+		assertEquals(emptyList<TaskFilterChip>(), TaskQuery().filterSummary())
+		val notPanel = TaskQuery(
+			view = OwnerView.MINE, member = "u2", time = TimeFilter.OVERDUE, sort = TaskSortKey.TITLE, search = "  ",
+		)
+		assertEquals(emptyList<TaskFilterChip>(), notPanel.filterSummary())
+	}
+
+	@Test
+	fun the_summary_names_each_panel_filter_once_in_panel_order() {
+		val query = TaskQuery(
+			search = " milk ", tag = "#gro", category = "Chores", due = TaskDueFilter.WEEK, scope = ScopeChip.FAMILY,
+		)
+		assertEquals(
+			listOf(
+				TaskFilterChip(TaskFilterKey.SEARCH, "\u201cmilk\u201d"),
+				TaskFilterChip(TaskFilterKey.TAG, "#gro"),
+				TaskFilterChip(TaskFilterKey.CATEGORY, "Chores"),
+				TaskFilterChip(TaskFilterKey.DUE, "This week"),
+				TaskFilterChip(TaskFilterKey.SCOPE, "Family"),
+			),
+			query.filterSummary(),
+		)
+		assertEquals("Uncategorized", TaskQuery(category = "").filterSummary().single().label)
+		assertEquals("Overdue", TaskQuery(due = TaskDueFilter.OVERDUE).filterSummary().single().label)
+	}
+
+	@Test
+	fun clearing_a_summary_chip_resets_only_that_axis() {
+		val query = TaskQuery(
+			search = "milk", tag = "gro", category = "Chores", due = TaskDueFilter.WEEK, scope = ScopeChip.FAMILY,
+			member = "u2", time = TimeFilter.TODAY,
+		)
+		assertEquals("", query.clearing(TaskFilterKey.SEARCH).search)
+		assertEquals("", query.clearing(TaskFilterKey.TAG).tag)
+		assertNull(query.clearing(TaskFilterKey.CATEGORY).category)
+		assertEquals(TaskDueFilter.ANY, query.clearing(TaskFilterKey.DUE).due)
+		assertEquals(ScopeChip.EVERY, query.clearing(TaskFilterKey.SCOPE).scope)
+		val cleared = TaskFilterKey.entries.fold(query) { acc, key -> acc.clearing(key) }
+		assertEquals(emptyList<TaskFilterChip>(), cleared.filterSummary())
+		assertEquals("u2", cleared.member)
+		assertEquals(TimeFilter.TODAY, cleared.time)
+	}
 }
