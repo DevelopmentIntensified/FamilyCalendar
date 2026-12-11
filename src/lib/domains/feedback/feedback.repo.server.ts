@@ -20,7 +20,7 @@
  *
  * Doc: ./README.md#invariants
  */
-import { and, count, desc, eq, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import type { Db } from '$lib/kernel/db/database.server';
 import {
 	bugReports,
@@ -65,18 +65,14 @@ function bugReportsWithReporter(db: Db) {
  * names from a left join (`null` when the reporter is gone or the report was
  * anonymous).
  */
-export async function listOpenBugReportsWithReporter(
-	db: Db
-): Promise<BugReportWithReporter[]> {
+export async function listOpenBugReportsWithReporter(db: Db): Promise<BugReportWithReporter[]> {
 	return await bugReportsWithReporter(db)
 		.where(isNull(bugReports.resolvedAt))
 		.orderBy(desc(bugReports.createdAt));
 }
 
 /** The resolved register (`resolvedAt IS NOT NULL`), newest first. */
-export async function listResolvedBugReportsWithReporter(
-	db: Db
-): Promise<BugReportWithReporter[]> {
+export async function listResolvedBugReportsWithReporter(db: Db): Promise<BugReportWithReporter[]> {
 	return await bugReportsWithReporter(db)
 		.where(isNotNull(bugReports.resolvedAt))
 		.orderBy(desc(bugReports.createdAt));
@@ -99,6 +95,45 @@ export async function resolveBugReport(
 		.where(eq(bugReports.id, id))
 		.returning();
 	return row ?? null;
+}
+
+/**
+ * Close every open report (`ids` null) or the listed ones that are still open,
+ * stamped like `resolveBugReport`. Already-resolved rows are left alone, so a
+ * bulk close never re-stamps an old `resolvedAt`. Returns the ids it closed.
+ */
+export async function resolveOpenBugReportRows(
+	db: Db,
+	ids: readonly string[] | null,
+	now: Date
+): Promise<string[]> {
+	if (ids !== null && ids.length === 0) return [];
+	const open = isNull(bugReports.resolvedAt);
+	const rows = await db
+		.update(bugReports)
+		.set({ status: 'resolved', resolvedAt: now, updatedAt: now })
+		.where(ids === null ? open : and(open, inArray(bugReports.id, [...ids])))
+		.returning({ id: bugReports.id });
+	return rows.map((row) => row.id);
+}
+
+/**
+ * The bulk close's undo: the listed reports that are resolved go back to
+ * `open` with no `resolvedAt`. Open or unknown ids are skipped. Returns the
+ * ids it reopened.
+ */
+export async function reopenBugReportRows(
+	db: Db,
+	ids: readonly string[],
+	now: Date
+): Promise<string[]> {
+	if (ids.length === 0) return [];
+	const rows = await db
+		.update(bugReports)
+		.set({ status: 'open', resolvedAt: null, updatedAt: now })
+		.where(and(isNotNull(bugReports.resolvedAt), inArray(bugReports.id, [...ids])))
+		.returning({ id: bugReports.id });
+	return rows.map((row) => row.id);
 }
 
 /** Open reports for the admin nav badge: open = never resolved. */
@@ -152,10 +187,7 @@ export type UnmatchedPhraseWrite = {
  * `sample`/`updatedAt`, and replaces `matched` only when a sample is supplied
  * (absent and null leave the stored one alone).
  */
-export async function upsertUnmatchedPhrase(
-	db: Db,
-	values: UnmatchedPhraseWrite
-): Promise<void> {
+export async function upsertUnmatchedPhrase(db: Db, values: UnmatchedPhraseWrite): Promise<void> {
 	const row: NewUnmatchedPhraseRow = {
 		source: values.source,
 		phrase: values.phrase,
@@ -164,17 +196,20 @@ export async function upsertUnmatchedPhrase(
 		updatedAt: values.now
 	};
 	if (values.matched !== null) row.matched = values.matched;
-	await db.insert(unmatchedPhrases).values(row).onConflictDoUpdate({
-		target: [unmatchedPhrases.source, unmatchedPhrases.phrase],
-		// `undefined` is dropped from the update set, so a null sample leaves the
-		// stored one alone while count/sample/updatedAt always refresh.
-		set: {
-			count: sql`${unmatchedPhrases.count} + 1`,
-			sample: values.phrase,
-			updatedAt: values.now,
-			matched: values.matched ?? undefined
-		}
-	});
+	await db
+		.insert(unmatchedPhrases)
+		.values(row)
+		.onConflictDoUpdate({
+			target: [unmatchedPhrases.source, unmatchedPhrases.phrase],
+			// `undefined` is dropped from the update set, so a null sample leaves the
+			// stored one alone while count/sample/updatedAt always refresh.
+			set: {
+				count: sql`${unmatchedPhrases.count} + 1`,
+				sample: values.phrase,
+				updatedAt: values.now,
+				matched: values.matched ?? undefined
+			}
+		});
 }
 
 /** The open phrase register: busiest first, then newest first. */

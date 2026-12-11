@@ -13,6 +13,7 @@
 import { createApiClient, type ApiResult } from '$lib/kernel/client/apiClient';
 import type {
 	BugReportResolvedResponse,
+	BugReportsBulkResponse,
 	BugReportsRegisterResponse,
 	PhraseReportedResponse,
 	UnmatchedPhraseBody,
@@ -38,6 +39,14 @@ export function createFeedbackApi(client = createApiClient()) {
 		resolveBugReport(id: string): Promise<ApiResult<BugReportResolvedResponse>> {
 			return client.request('POST', `/api/admin/bugs/${encodeURIComponent(id)}/resolve`);
 		},
+		/** `POST /api/admin/bugs/resolve`: close the listed reports that are still open. */
+		resolveBugReports(ids: readonly string[]): Promise<ApiResult<BugReportsBulkResponse>> {
+			return client.request('POST', '/api/admin/bugs/resolve', { ids: [...ids] });
+		},
+		/** `POST /api/admin/bugs/reopen`: the bulk resolve's Undo. */
+		reopenBugReports(ids: readonly string[]): Promise<ApiResult<BugReportsBulkResponse>> {
+			return client.request('POST', '/api/admin/bugs/reopen', { ids: [...ids] });
+		},
 		/** `POST /api/admin/nlp/[id]/resolve`. */
 		resolveUnmatchedPhrase(id: string): Promise<ApiResult<UnmatchedPhraseResolvedResponse>> {
 			return client.request('POST', `/api/admin/nlp/${encodeURIComponent(id)}/resolve`);
@@ -56,4 +65,15 @@ export type FeedbackResolveResult =
 export type FeedbackRegisterApi = {
 	resolveBugReport(id: string): Promise<FeedbackResolveResult>;
 	resolveUnmatchedPhrase(id: string): Promise<FeedbackResolveResult>;
+};
+
+/** What a bulk call answers, as far as the bug register cares: the ids flipped, or the refusal. */
+export type FeedbackBulkResult =
+	| { readonly ok: true; readonly data: { readonly ids: readonly string[] } }
+	| { readonly ok: false; readonly status: number; readonly error: string };
+
+/** The bug register's bulk calls: "Resolve all open" / "Resolve selected" and their Undo. */
+export type FeedbackBugBulkApi = {
+	resolveBugReports(ids: readonly string[]): Promise<FeedbackBulkResult>;
+	reopenBugReports(ids: readonly string[]): Promise<FeedbackBulkResult>;
 };

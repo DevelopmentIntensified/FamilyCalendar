@@ -9,6 +9,9 @@
 	optimistic move and the toast (`FeedbackBugRegisterState.resolve` /
 	`FeedbackPhraseRegisterState.resolve`). `pendingId` disables only the row
 	being resolved, so a second click cannot start a second request.
+	Optional `ontoggle`/`selected` add a per-card checkbox to the bug register
+	for "Resolve selected"; `bulkPending` holds every control while a bulk
+	resolve or its Undo runs.
 
 	Row timestamps keep the legacy locale format: the admin pages are a visual
 	baseline, and "Nov 21, 9:30 AM" is what the person saw before.
@@ -34,9 +37,24 @@
 		/** The row a resolve is in flight for, if any. */
 		pendingId?: string | null;
 		onresolve: (id: string) => void;
+		/** Bug rows ticked for a bulk resolve; only read when `ontoggle` is given. */
+		selected?: readonly string[];
+		/** Tick/untick a bug row; given → each open bug card shows a checkbox. */
+		ontoggle?: (id: string) => void;
+		/** A bulk resolve is in flight: every row's Resolve waits. */
+		bulkPending?: boolean;
 	}
 
-	let { kind, open, resolved, pendingId = null, onresolve }: Props = $props();
+	let {
+		kind,
+		open,
+		resolved,
+		pendingId = null,
+		onresolve,
+		selected = [],
+		ontoggle,
+		bulkPending = false
+	}: Props = $props();
 
 	/** True for a bug row: the two row kinds differ by their own columns. */
 	function isBugReportRow(row: FeedbackRegisterRow): row is BugReportWithReporter {
@@ -90,13 +108,24 @@
 				<div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
 					<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
 						<div class="flex items-center gap-2">
+							{#if ontoggle}
+								<input
+									type="checkbox"
+									checked={selected.includes(report.id)}
+									onchange={() => ontoggle(report.id)}
+									disabled={bulkPending}
+									aria-label="Select: {report.description.slice(0, 80)}"
+									data-testid="select-feedback"
+									class="h-4 w-4 rounded border-slate-300"
+								/>
+							{/if}
 							<Pill tone="danger">{bugAreaLabel(report.area)}</Pill>
 							<span class="text-xs text-slate-500">{timeLabel(report.createdAt)}</span>
 						</div>
 						<button
 							type="button"
 							onclick={() => onresolve(report.id)}
-							disabled={pendingId === report.id}
+							disabled={pendingId === report.id || bulkPending}
 							data-testid="resolve-feedback"
 							class="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400"
 						>

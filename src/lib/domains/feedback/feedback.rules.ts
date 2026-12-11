@@ -28,7 +28,14 @@ import type {
  * The bug areas in wire order. The admin export text and the `/report-bug`
  * form both follow this order; the wire error copy lists it verbatim.
  */
-export const BUG_AREAS = ['calendar', 'tasks', 'account', 'payments', 'dashboard', 'other'] as const;
+export const BUG_AREAS = [
+	'calendar',
+	'tasks',
+	'account',
+	'payments',
+	'dashboard',
+	'other'
+] as const;
 
 /** The parsers that report phrases they could not match. */
 export const UNMATCHED_SOURCES = ['event_parse', 'bulk_edit'] as const;
@@ -214,6 +221,53 @@ export function markBugReportResolved(
 		open: register.open.filter((report) => report.id !== id),
 		resolved: [{ ...row, status: 'resolved', resolvedAt: now }, ...register.resolved]
 	};
+}
+
+/**
+ * The bulk twin of `markBugReportResolved`: every listed open report moves to
+ * the top of `resolved` (in register order) stamped `now`; unknown or already
+ * resolved ids are ignored.
+ */
+export function markBugReportsResolved(
+	register: FeedbackBugRegister,
+	ids: readonly string[],
+	now: Date
+): FeedbackBugRegister {
+	const wanted = new Set(ids);
+	const moving = register.open.filter((report) => wanted.has(report.id));
+	if (moving.length === 0) return register;
+	return {
+		open: register.open.filter((report) => !wanted.has(report.id)),
+		resolved: [
+			...moving.map((report) => ({ ...report, status: 'resolved', resolvedAt: now })),
+			...register.resolved
+		]
+	};
+}
+
+/**
+ * The Undo of a bulk close: the listed resolved reports go back to `open`
+ * with no `resolvedAt`, and the open list is newest first again.
+ */
+export function markBugReportsReopened(
+	register: FeedbackBugRegister,
+	ids: readonly string[]
+): FeedbackBugRegister {
+	const wanted = new Set(ids);
+	const moving = register.resolved.filter((report) => wanted.has(report.id));
+	if (moving.length === 0) return register;
+	const reopened = moving.map((report) => ({ ...report, status: 'open', resolvedAt: null }));
+	return {
+		open: [...register.open, ...reopened].sort(
+			(a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+		),
+		resolved: register.resolved.filter((report) => !wanted.has(report.id))
+	};
+}
+
+/** "1 bug report" / "3 bug reports", for the bulk toasts and the confirm line. */
+export function bugReportCountLabel(count: number): string {
+	return `${count} bug report${count === 1 ? '' : 's'}`;
 }
 
 /** The phrase-register twin: `resolved: true` and `updatedAt` at the caller's `now`. */

@@ -44,10 +44,7 @@ export const PHRASE_INVALID_MESSAGE =
 // --- `/api/bug-report` ------------------------------------------------------
 
 /** A non-string url is "no url": the legacy route turned it into '' and stored null. */
-const wireUrl = z.preprocess(
-	(value) => (typeof value === 'string' ? value : null),
-	optionalText()
-);
+const wireUrl = z.preprocess((value) => (typeof value === 'string' ? value : null), optionalText());
 
 /**
  * `POST /api/bug-report`. The description is trimmed and must be 1..5000; an
@@ -187,6 +184,30 @@ export const BugReportResolvedResponse = z.object({
 	report: BugReportResponse
 });
 export type BugReportResolvedResponse = z.infer<typeof BugReportResolvedResponse>;
+
+/** The most ids one bulk call may name (the register never shows more open rows). */
+export const BUG_REPORT_BULK_MAX = 1000;
+
+const BugReportIds = z.array(z.string().min(1)).max(BUG_REPORT_BULK_MAX);
+
+/**
+ * `POST /api/admin/bugs/resolve`: `ids` absent = every open report; present =
+ * only those of them still open. Already-resolved ids are skipped, not re-stamped.
+ */
+export const BugReportsResolveBody = z.object({ ids: BugReportIds.optional() });
+export type BugReportsResolveBody = z.infer<typeof BugReportsResolveBody>;
+
+/** `POST /api/admin/bugs/reopen`: the bulk resolve's undo, for the ids it answered. */
+export const BugReportsReopenBody = z.object({ ids: BugReportIds.min(1) });
+export type BugReportsReopenBody = z.infer<typeof BugReportsReopenBody>;
+
+/** Both bulk calls answer the ids they actually flipped and how many. */
+export const BugReportsBulkResponse = z.object({
+	success: z.literal(true),
+	count: z.number().int(),
+	ids: z.array(z.string())
+});
+export type BugReportsBulkResponse = z.infer<typeof BugReportsBulkResponse>;
 
 /** `POST /api/admin/nlp/[id]/resolve`. */
 export const UnmatchedPhraseResolvedResponse = z.object({

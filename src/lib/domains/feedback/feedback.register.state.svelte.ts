@@ -17,7 +17,7 @@
  */
 import type { Toasts } from '$lib/kernel/client/toasts.svelte';
 import { dayKey } from '$lib/kernel/time/dates';
-import type { FeedbackRegisterApi } from './feedback.api';
+import type { FeedbackBugBulkApi, FeedbackRegisterApi } from './feedback.api';
 import type {
 	BugReportWithReporter,
 	FeedbackBugRegister,
@@ -25,7 +25,13 @@ import type {
 	UnmatchedPhraseView
 } from './feedback.contract';
 import { formatBugReportsExport, formatUnmatchedPhrasesExport } from './feedback.export.rules';
-import { markBugReportResolved, markUnmatchedPhraseResolved } from './feedback.rules';
+import {
+	bugReportCountLabel,
+	markBugReportResolved,
+	markBugReportsReopened,
+	markBugReportsResolved,
+	markUnmatchedPhraseResolved
+} from './feedback.rules';
 
 /** The bug-report register: rows, an optimistic resolve and the agent export text. */
 export class FeedbackBugRegisterState {
@@ -33,8 +39,14 @@ export class FeedbackBugRegisterState {
 	resolved = $state<BugReportWithReporter[]>([]);
 	/** The row a resolve is in flight for, so its button can show it. */
 	pendingId = $state<string | null>(null);
+	/** Ids ticked for "Resolve selected", in tick order. */
+	selected = $state<string[]>([]);
+	/** A bulk resolve or its Undo is in flight; every resolve control waits. */
+	bulkPending = $state(false);
 
-	private readonly api: FeedbackRegisterApi;
+	private readonly api: FeedbackRegisterApi & FeedbackBugBulkApi;
+	/** The last bulk call (or Undo) in flight, so a test can await it. */
+	private inflight: Promise<void> = Promise.resolve();
 	private readonly toasts: Toasts;
 	private readonly now: Date;
 	private readonly zone: string;
@@ -51,7 +63,7 @@ export class FeedbackBugRegisterState {
 	}
 
 	constructor(
-		api: FeedbackRegisterApi,
+		api: FeedbackRegisterApi & FeedbackBugBulkApi,
 		toasts: Toasts,
 		initial: FeedbackBugRegister,
 		now: Date,
@@ -68,7 +80,7 @@ export class FeedbackBugRegisterState {
 
 	/** Resolve one report: optimistic move, then keep it or roll back and explain. */
 	async resolve(id: string): Promise<void> {
-		if (this.pendingId !== null) return;
+		if (this.pendingId !== null || this.bulkPending) return;
 		const open = this.open;
 		const resolved = this.resolved;
 		this.pendingId = id;
@@ -83,7 +95,82 @@ export class FeedbackBugRegisterState {
 			this.toasts.error(result.error);
 			return;
 		}
+		this.selected = this.selected.filter((selectedId) => selectedId !== id);
 		this.toasts.success('Resolved');
+	}
+
+	/** Tick or untick one open report for "Resolve selected". */
+	toggleSelected(id: string): void {
+		this.selected = this.selected.includes(id)
+			? this.selected.filter((selectedId) => selectedId !== id)
+			: [...this.selected, id];
+	}
+
+	/** "Resolve all open": every report the register shows as open, in one call. */
+	resolveAllOpen(): Promise<void> {
+		return this.track(this.resolveMany(this.open.map((row) => row.id)));
+	}
+
+	/** "Resolve selected": the ticked reports that are still open, in one call. */
+	resolveSelected(): Promise<void> {
+		return this.track(this.resolveMany(this.selected));
+	}
+
+	/** Resolves once the last bulk call or Undo has settled. */
+	settled(): Promise<void> {
+		return this.inflight;
+	}
+
+	private track(run: Promise<void>): Promise<void> {
+		this.inflight = run;
+		return run;
+	}
+
+	/** Optimistic bulk close, then keep it with an Undo toast or roll back and explain. */
+	private async resolveMany(ids: readonly string[]): Promise<void> {
+		if (this.pendingId !== null || this.bulkPending) return;
+		const openIds = new Set(this.open.map((row) => row.id));
+		const targets = ids.filter((id) => openIds.has(id));
+		if (targets.length === 0) return;
+		const before = { open: this.open, resolved: this.resolved, selected: this.selected };
+		this.bulkPending = true;
+		const marked = markBugReportsResolved(before, targets, this.now);
+		this.open = [...marked.open];
+		this.resolved = [...marked.resolved];
+		this.selected = this.selected.filter((id) => !targets.includes(id));
+		const result = await this.api.resolveBugReports(targets);
+		this.bulkPending = false;
+		if (!result.ok) {
+			this.open = [...before.open];
+			this.resolved = [...before.resolved];
+			this.selected = [...before.selected];
+			this.toasts.error(result.error);
+			return;
+		}
+		const closed = [...result.data.ids];
+		this.toasts.success(`Resolved ${bugReportCountLabel(closed.length)}`, {
+			label: 'Undo',
+			run: () => void this.track(this.reopen(closed))
+		});
+	}
+
+	/** Undo a bulk close: optimistic move back to open, then keep it or roll back. */
+	private async reopen(ids: readonly string[]): Promise<void> {
+		if (ids.length === 0 || this.bulkPending) return;
+		const before = { open: this.open, resolved: this.resolved };
+		this.bulkPending = true;
+		const marked = markBugReportsReopened(before, ids);
+		this.open = [...marked.open];
+		this.resolved = [...marked.resolved];
+		const result = await this.api.reopenBugReports(ids);
+		this.bulkPending = false;
+		if (!result.ok) {
+			this.open = [...before.open];
+			this.resolved = [...before.resolved];
+			this.toasts.error(result.error);
+			return;
+		}
+		this.toasts.success(`Reopened ${bugReportCountLabel(result.data.ids.length)}`);
 	}
 }
 
