@@ -167,10 +167,17 @@ describe('the list view', () => {
 });
 
 describe('the Key strip', () => {
-	it('clears the floating + button on a phone', async () => {
+	// Owner QA (2026-12): a 96px gutter inside the card squeezed the claim into
+	// a narrow column and left the + button parked on the card. The key is a
+	// plain full-width card; the page's bottom reserve (pb-24 here + the shell
+	// main's pb-28 = 208px, more than the button's 160px footprint) lets it
+	// scroll fully clear. Measured at 412x915 in Playwright; jsdom pins classes.
+	it('reads full width and scrolls clear of the floating + button on a phone', async () => {
 		await renderPage({ view: 'month' });
 		const key = screen.getByTestId('calendar-key');
-		expect(key.className).toMatch(/(^|\s)pr-24(\s|$)/);
-		expect(key.className).toMatch(/(^|\s)pb-24(\s|$)/);
+		expect(key.className).not.toMatch(/(^|\s)pr-24(\s|$)/);
+		expect(key.className).not.toMatch(/(^|\s)pb-24(\s|$)/);
+		const page = key.closest('[data-testid="calendar-page"]');
+		expect(page?.className).toMatch(/(^|\s)pb-24(\s|$)/);
 	});
 });

@@ -195,7 +195,7 @@
 
 <svelte:window onkeydown={() => page.handleEscape()} />
 
-<div class="pb-24" ontouchstart={touchStart} ontouchend={touchEnd}>
+<div data-testid="calendar-page" class="pb-24" ontouchstart={touchStart} ontouchend={touchEnd}>
 	{#if page.grid === null && !page.gridFailed}
 		<!-- The skeleton wears the SAME card and the same cell heights. -->
 		<div class="w-full px-3 pb-2 pt-2 sm:px-6" aria-hidden="true">

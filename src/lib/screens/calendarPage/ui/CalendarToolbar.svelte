@@ -25,17 +25,32 @@
 	// runes below into store subscriptions for the language tools.
 	let { state: page }: Props = $props();
 
+	// Outlined 24px icons, stroke 2 — the strip's style. Month/Week/Day share
+	// one calendar frame and differ by what is inside it (a grid of days,
+	// seven columns, one block); List is a plain list, so the four never read
+	// as the same square (owner QA, 2026-12).
 	const views = [
-		{ id: 'month', label: 'Month', icon: 'M3 3h18v18H3V3zm0 7.5h18v6.5H3v-6.5zm0 7.5h18v1.5H3v-1.5z' },
+		{
+			id: 'month',
+			label: 'Month',
+			framed: true,
+			paths: ['M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01']
+		},
 		{
 			id: 'week',
 			label: 'Week',
-			icon: 'M3 3h18v18H3V3zm0 7.5h18v12H3v-12zm2.5 2v8h2v-8h-2zm4 0v8h2v-8h-2zm4 0v8h2v-8h-2z'
+			framed: true,
+			paths: ['M7.5 13.5v5M10.5 13.5v5M13.5 13.5v5M16.5 13.5v5']
 		},
 		// Day is a real view (a settings default can open it), so the toggle
 		// must be able to show it as the active one.
-		{ id: 'day', label: 'Day', icon: 'M3 3h18v18H3V3zm0 7.5h18v12H3v-12zm4 2v8h10v-8H7z' },
-		{ id: 'list', label: 'List', icon: 'M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z' }
+		{ id: 'day', label: 'Day', framed: true, paths: ['M9 13.5h6v5H9z'] },
+		{
+			id: 'list',
+			label: 'List',
+			framed: false,
+			paths: ['M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01']
+		}
 	] as const;
 
 	let showPicker = $state(false);
@@ -99,13 +114,29 @@
 						type="button"
 						onclick={() => page.setView(view.id)}
 						aria-pressed={page.view === view.id}
-						class="flex h-full items-center gap-2 rounded-lg px-2.5 text-sm font-medium transition-all active:scale-[0.97] sm:px-3 {page.view ===
+						title="{view.label} view"
+						class="relative flex h-full items-center gap-2 rounded-lg px-2.5 text-sm font-medium transition-all after:absolute after:-inset-x-0.5 after:-inset-y-1.5 after:content-[''] active:scale-[0.97] sm:px-3 {page.view ===
 						view.id
 							? 'bg-white text-slate-900 shadow-sm'
 							: 'text-slate-600 hover:text-slate-900'}"
 					>
-						<svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-							<path d={view.icon} />
+						<svg
+							class="h-4 w-4 shrink-0"
+							fill="none"
+							viewBox="0 0 24 24"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							{#if view.framed}
+								<rect x="3" y="4" width="18" height="17" rx="2" />
+								<path d="M8 2v4M16 2v4M3 9h18" />
+							{/if}
+							{#each view.paths as d (d)}
+								<path {d} />
+							{/each}
 						</svg>
 						<span class="sr-only sm:not-sr-only">{view.label}</span>
 					</button>
