@@ -22,6 +22,7 @@ import { systemScheduler, type Scheduler } from '$lib/kernel/time/scheduler';
 import type { TasksApi } from './tasks.api';
 import type {
 	TaskCategoryItem,
+	TaskUpdatePayload,
 	TaskPageRow,
 	TaskRosterMember,
 	TaskSections
@@ -128,6 +129,10 @@ export class TasksPageState {
 	editing = $state<TaskPageRow | null>(null);
 	editSaving = $state(false);
 	categories = $state<TaskCategoryItem[]>([]);
+	/** Multi-select (#335): on once a row is picked; the bulk bar acts on these ids. */
+	selecting = $state(false);
+	selectedIds = $state<string[]>([]);
+	bulkBusy = $state(false);
 	/** The inline banner text (`role="alert"` above the list). */
 	error = $state('');
 
@@ -472,6 +477,104 @@ export class TasksPageState {
 		}
 		await this.refresh();
 		this.toasts.info(taskRecurringSkipText(result.data.task, this.clock()));
+	}
+
+	// --- Multi-select (#335) ----------------------------------------------------
+
+	enterSelect(): void {
+		this.selecting = true;
+	}
+
+	exitSelect(): void {
+		this.selecting = false;
+		this.selectedIds = [];
+	}
+
+	toggleSelected(taskId: string): void {
+		this.selecting = true;
+		this.selectedIds = this.selectedIds.includes(taskId)
+			? this.selectedIds.filter((id) => id !== taskId)
+			: [...this.selectedIds, taskId];
+	}
+
+	/** Every row the list shows right now (filters applied). */
+	selectAllShown(): void {
+		this.selecting = true;
+		this.selectedIds = this.rows.map((row) => row.id);
+	}
+
+	private titleOf(taskId: string): string {
+		return this.taskById(taskId)?.title ?? 'Task';
+	}
+
+	/** One request per id; the failures stay selected and are named in the toast. */
+	private async fanOut(
+		ids: readonly string[],
+		label: string,
+		run: (taskId: string) => Promise<{ ok: boolean }>
+	): Promise<void> {
+		if (this.bulkBusy || ids.length === 0) return;
+		this.bulkBusy = true;
+		this.error = '';
+		const failed: string[] = [];
+		for (const id of ids) {
+			const result = await run(id);
+			if (!result.ok) failed.push(id);
+		}
+		this.bulkBusy = false;
+		const n = ids.length;
+		if (failed.length) {
+			this.toasts.error(
+				`${label} — ${n - failed.length} of ${n} done; failed: ${failed.map((id) => this.titleOf(id)).join(', ')}.`
+			);
+			this.selectedIds = failed;
+		} else {
+			this.toasts.success(`${label} — ${n} ${n === 1 ? 'task' : 'tasks'}.`);
+			this.exitSelect();
+		}
+		await this.refresh();
+	}
+
+	/** Due, assignee, priority, category or inactive for every selected task. */
+	async bulkPatch(patch: TaskUpdatePayload, label: string): Promise<void> {
+		await this.fanOut([...this.selectedIds], label, (id) => this.api.update(id, patch));
+	}
+
+	/** Complete the open selected tasks (done ones are left as they are), optimistically. */
+	async bulkComplete(): Promise<void> {
+		const open = this.selectedIds.filter((id) => {
+			const row = this.taskById(id);
+			return row && !this.completedOf(row);
+		});
+		const flipped = { ...this.completedOverride };
+		for (const id of open) flipped[id] = true;
+		this.completedOverride = flipped;
+		await this.fanOut(open, 'Marked done', async (id) => {
+			const result = await this.api.update(id, { toggleComplete: true });
+			if (!result.ok) this.clearOverride(id);
+			return result;
+		});
+		for (const id of open) this.clearOverride(id);
+	}
+
+	async bulkDelete(): Promise<void> {
+		const ids = [...this.selectedIds];
+		if (this.bulkBusy || ids.length === 0) return;
+		this.bulkBusy = true;
+		this.error = '';
+		const failed: string[] = [];
+		for (const id of ids) if (!(await this.api.remove(id)).ok) failed.push(id);
+		this.bulkBusy = false;
+		if (failed.length) {
+			this.toasts.error(
+				`Deleted ${ids.length - failed.length} of ${ids.length}; failed: ${failed.map((id) => this.titleOf(id)).join(', ')}.`
+			);
+			this.selectedIds = failed;
+		} else {
+			this.toasts.success(`Deleted ${ids.length} ${ids.length === 1 ? 'task' : 'tasks'}.`);
+			this.exitSelect();
+		}
+		await this.refresh();
 	}
 
 	// --- Inactive (#334) -------------------------------------------------------

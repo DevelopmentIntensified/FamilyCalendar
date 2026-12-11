@@ -663,3 +663,79 @@ describe('TasksPageState — inactive (#334)', () => {
 		expect(toasts.items[0]).toMatchObject({ text: '"Mow" is active again.' });
 	});
 });
+
+describe('TasksPageState — multi-select (#335)', () => {
+	const okUpdate = () =>
+		vi.fn(async () => ({ ok: true as const, data: { success: true as const, task: wireTask() } }));
+
+	it('enters select mode, toggles ids, selects every shown row and clears', () => {
+		const { state } = buildState({ rows: [{ id: 'a' }, { id: 'b' }, { id: 'c', completedAt: AT }] });
+		state.toggleSelected('a');
+		expect(state.selecting).toBe(true);
+		expect(state.selectedIds).toEqual(['a']);
+		state.toggleSelected('a');
+		expect(state.selectedIds).toEqual([]);
+		state.selectAllShown();
+		expect(state.selectedIds).toEqual(['a', 'b', 'c']);
+		state.exitSelect();
+		expect(state.selecting).toBe(false);
+		expect(state.selectedIds).toEqual([]);
+	});
+
+	it('patches every selected task with one PUT each, toasts the count and re-reads once', async () => {
+		const update = okUpdate();
+		const { state, toasts, refresh } = buildState({ api: fakeApi({ update }), rows: [{ id: 'a' }, { id: 'b' }] });
+		state.toggleSelected('a');
+		state.toggleSelected('b');
+		await state.bulkPatch({ priority: 'high' }, 'Set priority to High');
+		expect(update).toHaveBeenCalledWith('a', { priority: 'high' });
+		expect(update).toHaveBeenCalledWith('b', { priority: 'high' });
+		expect(refresh).toHaveBeenCalledOnce();
+		expect(toasts.items).toEqual([{ kind: 'success', text: 'Set priority to High — 2 tasks.' }]);
+		expect(state.selecting).toBe(false);
+	});
+
+	it('names the ones that failed and keeps them selected', async () => {
+		const update = vi.fn(async (id: string) =>
+			id === 'b'
+				? { ok: false as const, status: 403, error: 'Not yours' }
+				: { ok: true as const, data: { success: true as const, task: wireTask() } }
+		);
+		const { state, toasts } = buildState({
+			api: fakeApi({ update: update as unknown as TasksApi['update'] }),
+			rows: [{ id: 'a', title: 'Mow' }, { id: 'b', title: 'Rake' }]
+		});
+		state.toggleSelected('a');
+		state.toggleSelected('b');
+		await state.bulkPatch({ inactive: true }, 'Set inactive');
+		expect(toasts.items).toEqual([{ kind: 'error', text: 'Set inactive — 1 of 2 done; failed: Rake.' }]);
+		expect(state.selectedIds).toEqual(['b']);
+	});
+
+	it('completes only the open selected tasks and flips them at once', async () => {
+		const gate = Promise.withResolvers<void>();
+		const update = vi.fn(async () => {
+			await gate.promise;
+			return { ok: true as const, data: { success: true as const, task: wireTask() } };
+		});
+		const { state } = buildState({ api: fakeApi({ update }), rows: [{ id: 'a' }, { id: 'b', completedAt: AT }] });
+		state.toggleSelected('a');
+		state.toggleSelected('b');
+		const done = state.bulkComplete();
+		expect(state.openTasks).toHaveLength(0);
+		gate.resolve();
+		await done;
+		expect(update).toHaveBeenCalledTimes(1);
+		expect(update).toHaveBeenCalledWith('a', { toggleComplete: true });
+	});
+
+	it('deletes every selected task', async () => {
+		const remove = vi.fn(async () => ({ ok: true as const, data: { success: true as const } }));
+		const { state, toasts } = buildState({ api: fakeApi({ remove }), rows: [{ id: 'a' }, { id: 'b' }] });
+		state.toggleSelected('a');
+		state.toggleSelected('b');
+		await state.bulkDelete();
+		expect(remove).toHaveBeenCalledTimes(2);
+		expect(toasts.items).toEqual([{ kind: 'success', text: 'Deleted 2 tasks.' }]);
+	});
+});
