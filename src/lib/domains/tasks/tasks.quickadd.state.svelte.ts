@@ -27,6 +27,17 @@ import {
 	taskQuickAddRefusal
 } from './tasks.quickadd.rules';
 
+/** The quick-add's due shortcuts (variant C's chips). */
+export type TaskDueChip = 'today' | 'tomorrow' | 'weekend';
+
+export const TASK_DUE_CHIPS: readonly { readonly value: TaskDueChip; readonly label: string }[] = [
+	{ value: 'today', label: 'Today' },
+	{ value: 'tomorrow', label: 'Tomorrow' },
+	{ value: 'weekend', label: 'Weekend' }
+];
+
+const PRIORITY_CYCLE = { normal: 'high', high: 'low', low: 'normal' } as const;
+
 export type TaskQuickAddStateOptions = {
 	readonly api: TasksApi;
 	readonly toasts: Toasts;
@@ -59,6 +70,12 @@ export class TaskQuickAddState {
 	busyTemplateId = $state<string | null>(null);
 	rowBusyKey = $state<string | null>(null);
 	skippedKeys = $state<string[]>([]);
+	/** The C chip row: a due shortcut, who it is for, the priority cycle, ↻ Weekly. */
+	dueChip = $state<TaskDueChip | null>(null);
+	/** `me` (the viewer's own Task), a roster userId, or `family`. */
+	who = $state<string>('me');
+	priorityChip = $state<'normal' | 'high' | 'low'>('normal');
+	weekly = $state(false);
 
 	private readonly api: TasksApi;
 	private readonly toasts: Toasts;
@@ -121,7 +138,8 @@ export class TaskQuickAddState {
 
 	/** "Today" / "Tomorrow" / "Next week" shortcuts. */
 	setQuickDate(days: number): void {
-		const date = this.clock();
+		// A copy: the clock may hand out a shared instant.
+		const date = new Date(this.clock().getTime());
 		date.setDate(date.getDate() + days);
 		const pad = (n: number) => String(n).padStart(2, '0');
 		this.dueDate = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -166,6 +184,39 @@ export class TaskQuickAddState {
 
 	setDueDate(value: string): void {
 		this.dueDate = value;
+		this.dueChip = null;
+	}
+
+	/** A due chip toggles: on sets the picker's date, a second tap clears it. */
+	toggleDueChip(chip: TaskDueChip): void {
+		if (this.dueChip === chip) {
+			this.dueChip = null;
+			this.dueDate = '';
+			return;
+		}
+		const today = this.clock().getDay();
+		const days = chip === 'today' ? 0 : chip === 'tomorrow' ? 1 : (6 - today + 7) % 7 || 7;
+		this.setQuickDate(days);
+		this.dueChip = chip;
+	}
+
+	setWho(who: string): void {
+		this.who = who;
+	}
+
+	cyclePriority(): void {
+		this.priorityChip = PRIORITY_CYCLE[this.priorityChip];
+	}
+
+	toggleWeekly(): void {
+		this.weekly = !this.weekly;
+	}
+
+	/** After an add: the one-shot chips reset, "who" stays (the prototype's rule). */
+	private resetChips(): void {
+		this.dueChip = null;
+		this.priorityChip = 'normal';
+		this.weekly = false;
 	}
 
 	setVisibility(value: 'public' | 'private'): void {
@@ -182,7 +233,11 @@ export class TaskQuickAddState {
 			visibilityFallback: this.visibility,
 			familyId: this.familyId,
 			category: this.category,
-			now: this.clock()
+			now: this.clock(),
+			assigneeFallback: this.who === 'me' || this.who === 'family' ? null : this.who,
+			familyFallback: this.who === 'family',
+			priorityFallback: this.priorityChip,
+			recurrenceFallback: this.weekly ? 'weekly' : null
 		});
 	}
 
@@ -214,6 +269,7 @@ export class TaskQuickAddState {
 			this.title = '';
 			this.dueDate = '';
 			this.category = '';
+			this.resetChips();
 			this.onAdded(created.row);
 			await this.refresh();
 		} finally {
@@ -255,6 +311,7 @@ export class TaskQuickAddState {
 				this.title = '';
 				this.dueDate = '';
 				this.category = '';
+				this.resetChips();
 			}
 			await this.refresh();
 		} finally {
