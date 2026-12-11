@@ -128,3 +128,57 @@ describe('bulk copy', () => {
 		expect(shortTaskTitle('short')).toBe('short');
 	});
 });
+
+/**
+ * The C quick-add's detail chips (assignee avatars, priority cycle, ↻ Weekly):
+ * each is a fallback the typed phrase overrides — `@maya` beats the Mom avatar,
+ * `!low` beats the High chip, "every day" beats ↻ Weekly.
+ */
+describe('buildTaskQuickAddBody — the detail chips', () => {
+	it('uses the chip assignee when the phrase names nobody', () => {
+		expect(buildTaskQuickAddBody(parsed(), { ...fallbacks, assigneeFallback: 'u3' })).toMatchObject(
+			{ assignedTo: 'u3' }
+		);
+	});
+
+	it('lets a typed @name win over the chip assignee', () => {
+		expect(
+			buildTaskQuickAddBody(parsed({ assignedTo: 'u2' }), { ...fallbacks, assigneeFallback: 'u3' })
+		).toMatchObject({ assignedTo: 'u2' });
+	});
+
+	it('files the task in the family when the Family chip is picked', () => {
+		expect(buildTaskQuickAddBody(parsed(), { ...fallbacks, familyFallback: true })).toMatchObject({
+			familyId: 'f1',
+			assignedTo: null
+		});
+	});
+
+	it('uses the chip priority unless the phrase stated one', () => {
+		expect(buildTaskQuickAddBody(parsed(), { ...fallbacks, priorityFallback: 'high' })).toMatchObject(
+			{ priority: 'high' }
+		);
+		expect(
+			buildTaskQuickAddBody(parsed({ priority: 'low', priorityStated: true }), {
+				...fallbacks,
+				priorityFallback: 'high'
+			})
+		).toMatchObject({ priority: 'low' });
+	});
+
+	it('makes a weekly task from the chip, with an end-of-day cursor, unless the phrase set a cadence', () => {
+		expect(
+			buildTaskQuickAddBody(parsed(), { ...fallbacks, recurrenceFallback: 'weekly' })
+		).toMatchObject({
+			recurrenceFrequency: 'weekly',
+			recurrenceInterval: 1,
+			dueDate: endOfDayIso(NOW)
+		});
+		expect(
+			buildTaskQuickAddBody(parsed({ recurrenceFrequency: 'daily', recurrenceInterval: 1 }), {
+				...fallbacks,
+				recurrenceFallback: 'weekly'
+			})
+		).toMatchObject({ recurrenceFrequency: 'daily' });
+	});
+});

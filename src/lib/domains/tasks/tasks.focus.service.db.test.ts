@@ -540,10 +540,16 @@ describe('phone focus sessions', () => {
 
 		const overlay = await getPhoneFocusOverlay(testCtx({ db, now: NOW }), actor);
 
-		expect(overlay.get(task.id)).toEqual({ phoneFocusMinutes: 3, phoneFocusStartedAt: null });
+		expect(overlay.get(task.id)).toEqual({
+			phoneFocusMinutes: 3,
+			phoneFocusStartedAt: null,
+			phoneFocusSessionId: null
+		});
 		expect(overlay.get(other.id)).toEqual({
 			phoneFocusMinutes: 0,
-			phoneFocusStartedAt: at('2026-03-01T11:00:00.000Z')
+			phoneFocusStartedAt: at('2026-03-01T11:00:00.000Z'),
+			// #347: the open session names itself so the web can stop it.
+			phoneFocusSessionId: expect.any(String)
 		});
 		expect(overlay.size).toBe(2);
 	});

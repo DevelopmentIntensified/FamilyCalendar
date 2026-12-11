@@ -22,12 +22,24 @@ import { systemScheduler, type Scheduler } from '$lib/kernel/time/scheduler';
 import type { TasksApi } from './tasks.api';
 import type {
 	TaskCategoryItem,
+	TaskUpdatePayload,
 	TaskPageRow,
 	TaskRosterMember,
 	TaskSections
 } from './tasks.contract';
 import { buildTaskEditPayload, type TaskEditDraft } from './tasks.editor.rules';
 import { taskRecurringCompleteText, taskRecurringSkipText } from './tasks.display.rules';
+import {
+	matchesTaskCategory,
+	matchesTaskDue,
+	matchesTaskMember,
+	taskDueColumns,
+	taskFilterSummary,
+	taskInactiveRows,
+	taskTopThree,
+	type TaskDueFilter,
+	type TaskFilterKey
+} from './tasks.overview.rules';
 import {
 	matchesTaskChip,
 	matchesTaskSearch,
@@ -99,6 +111,12 @@ export class TasksPageState {
 	 * the tapped row flips now, the team re-read drops it after the settle.
 	 */
 	private focusOverride = $state<{ id: string; startedAt: string | null } | null>(null);
+	/** TaskId → the web session's optimistic state until the re-read lands (#347). */
+	private sessionOverride = $state<Record<string, { startedAt: string | null; id: string | null }>>(
+		{}
+	);
+	/** TaskId → optimistic inactive flag while a park/reactivate is in flight (#345). */
+	private inactiveOverride = $state<Record<string, boolean>>({});
 
 	chip = $state<TaskChip>('all');
 	view = $state<TaskOwnerView>('any');
@@ -106,6 +124,10 @@ export class TasksPageState {
 	searchQuery = $state('');
 	sortBy = $state<TaskSortKey>('urgency');
 	tagFilter = $state('');
+	/** The C top's extra axes (#344/#348): who it is for, its category, its due window. */
+	member = $state<string | null>(null);
+	categoryFilter = $state<string>('all');
+	dueFilter = $state<TaskDueFilter>('any');
 	busyId = $state<string | null>(null);
 	focusBusyId = $state<string | null>(null);
 	celebratingId = $state<string | null>(null);
@@ -113,6 +135,10 @@ export class TasksPageState {
 	editing = $state<TaskPageRow | null>(null);
 	editSaving = $state(false);
 	categories = $state<TaskCategoryItem[]>([]);
+	/** Multi-select (#346): on once a row is picked; the bulk bar acts on these ids. */
+	selecting = $state(false);
+	selectedIds = $state<string[]>([]);
+	bulkBusy = $state(false);
 	/** The inline banner text (`role="alert"` above the list). */
 	error = $state('');
 
@@ -175,10 +201,25 @@ export class TasksPageState {
 		const serverIds = new Set(this.serverRows.map((row) => row.id));
 		const merged = [...this.addedRows.filter((row) => !serverIds.has(row.id)), ...this.serverRows];
 		const override = this.focusOverride;
-		if (!override) return merged;
-		return merged.map((row) =>
-			row.id === override.id ? { ...row, focusStartedAt: override.startedAt } : row
-		);
+		const parked = this.inactiveOverride;
+		return merged.map((row) => {
+			let next = row;
+			if (override && row.id === override.id)
+				next = { ...next, focusStartedAt: override.startedAt };
+			if (row.id in parked) next = { ...next, inactive: parked[row.id] };
+			if (row.id in this.completedOverride) {
+				// The optimistic toggle shows on the row itself, not only in the split.
+				const completing = this.completedOverride[row.id];
+				next = {
+					...next,
+					completedAt: completing ? (row.completedAt ?? this.clock().toISOString()) : null
+				};
+			}
+			const live = this.sessionOverride[row.id];
+			if (live)
+				next = { ...next, phoneFocusStartedAt: live.startedAt, phoneFocusSessionId: live.id };
+			return next;
+		});
 	});
 
 	private completedOf(row: TaskPageRow): boolean {
@@ -210,6 +251,10 @@ export class TasksPageState {
 		[...this.timeView.rows].sort((a, b) => sortTaskRows(a, b, this.sortBy, this.clock()))
 	);
 	split = $derived(splitTasksByRecurrence(this.rows));
+	/** Prototype A: the Top 3 strip and the Today / Upcoming / Later columns. */
+	topThree = $derived.by(() => taskTopThree(this.rows, this.clock()));
+	columns = $derived.by(() => taskDueColumns(this.rows, this.clock()));
+	inactiveRows = $derived(taskInactiveRows(this.rows));
 	completedThisWeek = $derived(this.timeView.doneThisWeek);
 	/** The Assignments card: self-assignments dropped, "waiting" = pending only. */
 	assignments = $derived(taskAssignmentsCard(this.pendingAssignments, this.requestedByMe));
@@ -217,14 +262,29 @@ export class TasksPageState {
 	tagFilterActive = $derived(this.tagFilter.trim().length > 0);
 	queryActive = $derived(this.searchQuery.trim().length > 0);
 	chipActive = $derived(this.chip !== 'all');
-	viewActive = $derived(this.view !== 'any');
+	viewActive = $derived(this.view !== 'any' || this.member !== null);
+	categoryActive = $derived(this.categoryFilter !== 'all');
+	dueActive = $derived(this.dueFilter !== 'any');
 	timeActive = $derived(this.timeFilter !== 'all');
 	anyFilterActive = $derived(
 		this.tagFilterActive ||
 			this.queryActive ||
 			this.chipActive ||
 			this.viewActive ||
-			this.timeActive
+			this.timeActive ||
+			this.categoryActive ||
+			this.dueActive
+	);
+
+	/** The Filters panel's axes off their default: the summary chips and the badge count. */
+	filterSummary = $derived(
+		taskFilterSummary({
+			categoryFilter: this.categoryFilter,
+			dueFilter: this.dueFilter,
+			chip: this.chip,
+			searchQuery: this.searchQuery,
+			tagFilter: this.tagFilter
+		})
 	);
 
 	// --- Filters --------------------------------------------------------------
@@ -233,12 +293,16 @@ export class TasksPageState {
 		return (
 			matchesTaskChip(row, this.chip) &&
 			matchesTaskTagFilter(row.tags, this.tagFilter) &&
-			matchesTaskSearch(row, this.searchQuery, this.memberName)
+			matchesTaskSearch(row, this.searchQuery, this.memberName) &&
+			matchesTaskCategory(row, this.categoryFilter) &&
+			matchesTaskDue(row, this.dueFilter, this.clock())
 		);
 	}
 
 	private inView(row: TaskPageRow): boolean {
-		return taskInOwnerView(row, this.view, this.currentUserId);
+		return (
+			taskInOwnerView(row, this.view, this.currentUserId) && matchesTaskMember(row, this.member)
+		);
 	}
 
 	setChip(chip: TaskChip): void {
@@ -247,6 +311,42 @@ export class TasksPageState {
 
 	setView(view: TaskOwnerView): void {
 		this.view = view;
+		this.member = null;
+	}
+
+	/** A person chip: one family member's assignments (the owner view steps aside). */
+	setMember(member: string | null): void {
+		this.member = member;
+		this.view = 'any';
+	}
+
+	setCategoryFilter(category: string): void {
+		this.categoryFilter = category;
+	}
+
+	setDueFilter(filter: TaskDueFilter): void {
+		this.dueFilter = filter;
+	}
+
+	/** The empty state's "Reset filters": every axis back to everything. */
+	resetFilters(): void {
+		this.chip = 'all';
+		this.view = 'any';
+		this.member = null;
+		this.timeFilter = 'all';
+		this.searchQuery = '';
+		this.categoryFilter = 'all';
+		this.dueFilter = 'any';
+		this.setTagFilter('');
+	}
+
+	/** A summary chip's ×: that one panel axis back to its default. */
+	clearFilter(key: TaskFilterKey): void {
+		if (key === 'search') this.setSearchQuery('');
+		else if (key === 'tag') this.setTagFilter('');
+		else if (key === 'category') this.categoryFilter = 'all';
+		else if (key === 'due') this.dueFilter = 'any';
+		else this.chip = 'all';
 	}
 
 	setTimeFilter(filter: TaskTimeFilter): void {
@@ -302,6 +402,8 @@ export class TasksPageState {
 		recentCompletions: readonly TaskRecentCompletion[] = []
 	): void {
 		this.serverRows = [...sections.myTasks].map(normalizeDueShapes);
+		// The re-read carries the session overlay itself (#347).
+		this.sessionOverride = {};
 		this.recentCompletions = [...recentCompletions];
 		this.pendingAssignments = [...sections.pendingAssignments];
 		this.requestedByMe = [...sections.requestedByMe];
@@ -380,7 +482,12 @@ export class TasksPageState {
 			this.toasts.success(taskRecurringCompleteText(updated, this.clock()), action);
 			return;
 		}
-		this.toasts.success(`"${task.title}" marked done.`);
+		this.toasts.success(`"${task.title}" marked done.`, {
+			label: 'Undo',
+			run: () => {
+				void this.toggle(taskId);
+			}
+		});
 	}
 
 	/** Undo a recurring completion: restore the cursor, count and history row. */
@@ -412,6 +519,139 @@ export class TasksPageState {
 		this.toasts.info(taskRecurringSkipText(result.data.task, this.clock()));
 	}
 
+	// --- Multi-select (#346) ----------------------------------------------------
+
+	enterSelect(): void {
+		this.selecting = true;
+	}
+
+	exitSelect(): void {
+		this.selecting = false;
+		this.selectedIds = [];
+	}
+
+	toggleSelected(taskId: string): void {
+		this.selecting = true;
+		this.selectedIds = this.selectedIds.includes(taskId)
+			? this.selectedIds.filter((id) => id !== taskId)
+			: [...this.selectedIds, taskId];
+	}
+
+	/** Every row the list shows right now (filters applied). */
+	selectAllShown(): void {
+		this.selecting = true;
+		this.selectedIds = this.rows.map((row) => row.id);
+	}
+
+	private titleOf(taskId: string): string {
+		return this.taskById(taskId)?.title ?? 'Task';
+	}
+
+	/** One request per id; the failures stay selected and are named in the toast. */
+	private async fanOut(
+		ids: readonly string[],
+		label: string,
+		run: (taskId: string) => Promise<{ ok: boolean }>
+	): Promise<void> {
+		if (this.bulkBusy || ids.length === 0) return;
+		this.bulkBusy = true;
+		this.error = '';
+		const failed: string[] = [];
+		for (const id of ids) {
+			const result = await run(id);
+			if (!result.ok) failed.push(id);
+		}
+		this.bulkBusy = false;
+		const n = ids.length;
+		if (failed.length) {
+			this.toasts.error(
+				`${label} — ${n - failed.length} of ${n} done; failed: ${failed.map((id) => this.titleOf(id)).join(', ')}.`
+			);
+			this.selectedIds = failed;
+		} else {
+			this.toasts.success(`${label} — ${n} ${n === 1 ? 'task' : 'tasks'}.`);
+			this.exitSelect();
+		}
+		await this.refresh();
+	}
+
+	/** Due, assignee, priority, category or inactive for every selected task. */
+	async bulkPatch(patch: TaskUpdatePayload, label: string): Promise<void> {
+		await this.fanOut([...this.selectedIds], label, (id) => this.api.update(id, patch));
+	}
+
+	/** Complete the open selected tasks (done ones are left as they are), optimistically. */
+	async bulkComplete(): Promise<void> {
+		const open = this.selectedIds.filter((id) => {
+			const row = this.taskById(id);
+			return row && !this.completedOf(row);
+		});
+		const flipped = { ...this.completedOverride };
+		for (const id of open) flipped[id] = true;
+		this.completedOverride = flipped;
+		await this.fanOut(open, 'Marked done', async (id) => {
+			const result = await this.api.update(id, { toggleComplete: true });
+			if (!result.ok) this.clearOverride(id);
+			return result;
+		});
+		for (const id of open) this.clearOverride(id);
+	}
+
+	async bulkDelete(): Promise<void> {
+		const ids = [...this.selectedIds];
+		if (this.bulkBusy || ids.length === 0) return;
+		this.bulkBusy = true;
+		this.error = '';
+		const failed: string[] = [];
+		for (const id of ids) if (!(await this.api.remove(id)).ok) failed.push(id);
+		this.bulkBusy = false;
+		if (failed.length) {
+			this.toasts.error(
+				`Deleted ${ids.length - failed.length} of ${ids.length}; failed: ${failed.map((id) => this.titleOf(id)).join(', ')}.`
+			);
+			this.selectedIds = failed;
+		} else {
+			this.toasts.success(`Deleted ${ids.length} ${ids.length === 1 ? 'task' : 'tasks'}.`);
+			this.exitSelect();
+		}
+		await this.refresh();
+	}
+
+	// --- Inactive (#345) -------------------------------------------------------
+
+	/** Park (or reactivate) one Task: optimistic flip, PUT, toast with Undo, re-read. */
+	async setInactive(taskId: string, inactive: boolean): Promise<void> {
+		const task = this.taskById(taskId);
+		if (!task) return;
+		this.error = '';
+		this.inactiveOverride = { ...this.inactiveOverride, [taskId]: inactive };
+		const result = await this.api.update(taskId, { inactive });
+		const drop = () => {
+			const next = { ...this.inactiveOverride };
+			delete next[taskId];
+			this.inactiveOverride = next;
+		};
+		if (!result.ok) {
+			drop();
+			this.error = result.error;
+			return;
+		}
+		const undo: ToastAction = {
+			label: 'Undo',
+			run: () => {
+				void this.setInactive(taskId, !inactive);
+			}
+		};
+		this.toasts.success(
+			inactive
+				? `"${task.title}" set inactive — it stays below your active tasks.`
+				: `"${task.title}" is active again.`,
+			undo
+		);
+		await this.refresh();
+		drop();
+	}
+
 	// --- TaskFocus ------------------------------------------------------------
 
 	private focusStartedAtOf(row: TaskPageRow): string | null {
@@ -422,23 +662,87 @@ export class TasksPageState {
 		return Number.isNaN(at) ? null : new Date(at).toISOString();
 	}
 
+	private failFocus(result: { status: number; error: string }): void {
+		this.error =
+			result.status === 404 || result.status === 405
+				? "This server can't start focus yet."
+				: result.error;
+	}
+
+	private setSession(taskId: string, startedAt: string | null, id: string | null): void {
+		this.sessionOverride = { ...this.sessionOverride, [taskId]: { startedAt, id } };
+	}
+
+	/** Stop one running web/phone session; false when the server refused. */
+	private async stopSession(row: TaskPageRow): Promise<boolean> {
+		const id = row.phoneFocusSessionId;
+		if (!id) return true;
+		const result = await this.api.endFocusSession(id, this.clock().toISOString());
+		if (!result.ok) {
+			this.failFocus(result);
+			return false;
+		}
+		this.setSession(row.id, null, null);
+		return true;
+	}
+
 	/**
-	 * One tap starts the desktop clock on this Task; while it runs the same
-	 * control stops it. Minutes are never written here — the clock owns them
-	 * and the re-read after the settle brings them back.
+	 * #347: the row's focus control times focus HERE — an open focus session on
+	 * the server (the phone's #293 channel), so it works with no desktop running
+	 * and survives a reload. A desktop-run focus still stops through the desktop.
+	 * One session at a time: starting another first stops the running one.
 	 */
 	async toggleFocus(task: TaskPageRow): Promise<void> {
 		if (this.focusBusyId) return;
-		const stop = this.focusStartedAtOf(task) !== null;
+		const row = this.taskById(task.id) ?? task;
+		if (!row.phoneFocusStartedAt && this.focusStartedAtOf(row) !== null) {
+			await this.desktopCommand(row, true);
+			return;
+		}
+		this.focusBusyId = row.id;
+		this.error = '';
+		try {
+			if (row.phoneFocusStartedAt) {
+				if (!(await this.stopSession(row))) return;
+				this.toasts.success(`Stopped focus on "${row.title}".`);
+				await this.refresh();
+				return;
+			}
+			const running = this.allRows.find(
+				(other) => other.id !== row.id && other.phoneFocusStartedAt
+			);
+			if (running && !(await this.stopSession(running))) return;
+			const startedAt = this.clock().toISOString();
+			const result = await this.api.startFocusSession(row.id, startedAt);
+			if (!result.ok) {
+				this.failFocus(result);
+				return;
+			}
+			this.setSession(row.id, result.data.session.startedAt ?? startedAt, result.data.session.id);
+			this.toasts.success(`Focusing on "${row.title}" — tap stop when you are done.`);
+			await this.refresh();
+		} finally {
+			this.focusBusyId = null;
+		}
+	}
+
+	/** The TaskFocus desktop channel (#079): ask the desktop to start this Task. */
+	async focusOnDesktop(task: TaskPageRow): Promise<void> {
+		await this.desktopCommand(task, false);
+	}
+
+	/**
+	 * Minutes are never written here — the desktop clock owns them and the
+	 * re-read after the settle brings them back.
+	 */
+	private async desktopCommand(task: TaskPageRow, stop: boolean): Promise<void> {
+		if (this.focusBusyId) return;
 		this.focusBusyId = task.id;
 		this.error = '';
 		const result = await this.api.focusCommand(stop ? 'stop' : 'start', stop ? undefined : task.id);
 		this.focusBusyId = null;
 		if (!result.ok) {
-			this.error =
-				result.status === 404 || result.status === 405
-					? "This server can't start focus yet."
-					: result.error;
+			this.failFocus(result);
 			return;
 		}
 		this.toasts.success(

@@ -1,284 +1,453 @@
 <!--
-	One open Task: the completion circle, the title (the edit trigger), the ONE
-	meta line, and the row's actions (assignment response, focus, skip, delete).
+	One Task in prototype A's look (#344): the round check, the title (the edit
+	trigger), and A's markers — priority · due · recurring · who — then the
+	facts the real app also carries (focus, event, category, tags, family,
+	pending handoff, inactive). Late rows tint red; done rows strike through.
 
-	Everything about what the line says lives in `tasks.display.rules.ts`
-	(`taskMetaSlots`), so the row only chooses a look per slot. No fetch, no
-	`$app/*`: data and callbacks in, events out.
+	`checkOff`: a recurring Task's check-off this week (the Done chip's
+	recurring half) — a record: a static check, no toggle, no delete.
 
-	Legacy reference: `components/tasks/TaskRow.svelte` (copy, order and the
-	approved single-line meta rule).
+	Actions stay on the row (a control is not a fact): accept/decline a handoff,
+	focus (#347 — times focus here), the ⋯ menu (edit, skip, inactive, focus on
+	desktop) and delete. In select mode (#346) a checkbox leads and a tap on
+	the row selects it; a long press on a row enters select mode.
+
+	No fetch, no `$app/*`: data and callbacks in, events out.
 -->
 <script lang="ts">
 	import ConfirmAction from '$lib/kernel/ui/ConfirmAction.svelte';
-	import Pill from '$lib/kernel/ui/Pill.svelte';
 	import { systemClock } from '$lib/kernel/time/clock';
 	import { Ticker } from '$lib/kernel/time/ticker.svelte';
 	import type { TaskPageRow } from '../tasks.contract';
-	import {
-		taskAssignmentTone,
-		taskFocusText,
-		taskMetaSlots,
-		taskPriorityDot,
-		type TaskMetaSlot
-	} from '../tasks.display.rules';
+	import { taskCadenceLabel, taskFocusText, taskPriorityLabel } from '../tasks.display.rules';
+	import { taskDayOffset, taskDueLabel, type TaskPerson } from '../tasks.overview.rules';
 
 	interface Props {
 		task: TaskPageRow;
+		/** Who the row is for (A's assignee marker); null prints none. */
+		who: TaskPerson | null;
 		currentUserId: string | undefined;
-		/** Pre-resolved roster name for `task.assignedTo`. */
-		assigneeName: string;
-		busy: boolean;
-		/** A start/stop focus command is in flight for this row. */
-		focusBusy: boolean;
-		celebrating: boolean;
-		onToggle: () => void;
-		onFocus: () => void;
-		onEdit: () => void;
-		onAccept: () => void;
-		onDecline: () => void;
-		onSkip: () => void;
-		onDelete: () => Promise<void>;
+		/** Top 3 cards are tinted and numbered by the list. */
+		look?: 'row' | 'card';
+		busy?: boolean;
+		focusBusy?: boolean;
+		celebrating?: boolean;
+		checkOff?: boolean;
+		selecting?: boolean;
+		selected?: boolean;
+		onToggle?: () => void;
+		onFocus?: () => void;
+		onFocusDesktop?: () => void;
+		onEdit?: () => void;
+		onAccept?: () => void;
+		onDecline?: () => void;
+		onSkip?: () => void;
+		onInactive?: (inactive: boolean) => void;
+		onDelete?: () => Promise<void>;
+		onSelect?: () => void;
+		children?: import('svelte').Snippet;
 	}
 
 	let {
 		task,
+		who,
 		currentUserId,
-		assigneeName,
-		busy,
-		focusBusy,
-		celebrating,
+		look = 'row',
+		busy = false,
+		focusBusy = false,
+		celebrating = false,
+		checkOff = false,
+		selecting = false,
+		selected = false,
 		onToggle,
 		onFocus,
+		onFocusDesktop,
 		onEdit,
 		onAccept,
 		onDecline,
 		onSkip,
-		onDelete
+		onInactive,
+		onDelete,
+		onSelect,
+		children
 	}: Props = $props();
 
-	// The chip counts whole minutes; the phone ticks on the same cadence.
 	const ticker = new Ticker(systemClock, 30_000);
-	const focusing = $derived(!!task.focusStartedAt);
+	const done = $derived(!!task.completedAt);
+	const focusStart = $derived(task.phoneFocusStartedAt ?? task.focusStartedAt ?? null);
+	const focusing = $derived(!!focusStart);
 	$effect(() => {
 		if (focusing) ticker.start();
 		else ticker.stop();
 		return () => ticker.stop();
 	});
 
+	const offset = $derived(taskDayOffset(task.dueDate, ticker.now));
+	const dueText = $derived(taskDueLabel(task.dueDate, ticker.now));
+	const late = $derived(!done && !task.inactive && offset !== null && offset < 0);
+	const cadence = $derived(
+		taskCadenceLabel(task.recurrenceFrequency, task.recurrenceInterval)?.replace('↻ ', '') ?? null
+	);
 	const focusText = $derived(
-		taskFocusText(task.focusMinutes, task.focusStartedAt, ticker.now)
+		taskFocusText((task.focusMinutes ?? 0) + (task.phoneFocusMinutes ?? 0), focusStart, ticker.now)
 	);
-	const slots = $derived(taskMetaSlots(task, focusText, ticker.now));
-	const mine = $derived(task.assignedTo === currentUserId);
 	const pending = $derived(task.assignmentStatus === 'pending');
-	const showAssignment = $derived(
-		!!task.assignedTo &&
-			task.assignmentStatus !== 'none' &&
-			!(task.assignedTo === task.userId && task.assignmentStatus === 'accepted')
+	const mineToAnswer = $derived(pending && task.assignedTo === currentUserId);
+	const priorityTone: Record<string, { dot: string; text: string }> = {
+		high: { dot: 'bg-amber-500', text: 'text-amber-700' },
+		low: { dot: 'bg-sky-300', text: 'text-sky-700' }
+	};
+
+	let menuOpen = $state(false);
+
+	// Long press (touch or mouse) enters select mode on this row.
+	let pressTimer: ReturnType<typeof setTimeout> | undefined;
+	let pressed = false;
+	function pressStart(event: PointerEvent) {
+		if (selecting || checkOff || !onSelect) return;
+		if (event.pointerType === 'mouse' && event.button !== 0) return;
+		pressed = false;
+		clearTimeout(pressTimer);
+		pressTimer = setTimeout(() => {
+			pressed = true;
+			onSelect?.();
+			if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate?.(10);
+		}, 500);
+	}
+	function pressEnd() {
+		clearTimeout(pressTimer);
+	}
+	function rowClick(event: MouseEvent) {
+		if (pressed) {
+			pressed = false;
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
+		if (selecting && onSelect) {
+			event.preventDefault();
+			onSelect();
+		}
+	}
+
+	const tint = $derived(
+		look === 'card'
+			? 'border-primary-200 bg-gradient-to-br from-primary-50 to-white'
+			: selected
+				? 'border-primary-300 bg-primary-50/70'
+				: done
+					? 'border-slate-100 bg-slate-50/60'
+					: task.inactive
+						? 'border-dashed border-slate-200 bg-slate-50/40'
+						: late
+							? 'border-red-200 bg-red-50/50'
+							: 'border-slate-100 bg-white hover:bg-slate-50'
 	);
-	/**
-	 * Q-060: everyone who can edit a Task can focus on it. The list draws only
-	 * rows the caller may edit — their own and the assignments they accepted —
-	 * so just a completed row has no focus control.
-	 */
-	const canFocus = $derived(!task.completedAt);
-	/** The due slot turns red when the row also prints its late chip. */
-	const overdue = $derived(slots.some((slot) => slot.kind === 'late'));
 </script>
 
 <div
-	data-testid="task-row"
+	role="group"
+	aria-label={task.title}
+	data-testid={done ? 'task-done-row' : 'task-row'}
 	data-focusing={focusing ? 'true' : undefined}
-	class="group flex min-w-0 items-start gap-2.5 rounded-lg border px-2.5 py-2 transition-colors {slots.some(
-		(slot) => slot.kind === 'late'
-	)
-		? 'border-red-200 bg-red-50 hover:bg-red-100'
-		: 'border-slate-100 bg-slate-50/60 hover:bg-slate-100'} {focusing
-		? 'ring-1 ring-emerald-300'
-		: ''} {celebrating ? 'celebrate' : ''}"
+	data-inactive={task.inactive ? 'true' : undefined}
+	data-selected={selected ? 'true' : undefined}
+	class="group relative flex min-w-0 items-start gap-2.5 border px-2.5 py-2 transition-colors {look ===
+	'card'
+		? 'rounded-2xl p-3'
+		: 'rounded-xl'} {tint} {focusing ? 'ring-1 ring-emerald-300' : ''} {celebrating
+		? 'celebrate'
+		: ''}"
+	onpointerdown={pressStart}
+	onpointerup={pressEnd}
+	onpointerleave={pressEnd}
+	onpointercancel={pressEnd}
+	onclickcapture={rowClick}
 >
-	<button
-		type="button"
-		onclick={onToggle}
-		disabled={busy}
-		class="relative mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 transition-colors hover:border-primary-500 active:border-primary-500"
-		aria-label="Complete task"
-	>
-		<span class="absolute -inset-2" aria-hidden="true"></span>
-	</button>
+	{@render children?.()}
+	{#if selecting && !checkOff}
+		<input
+			type="checkbox"
+			checked={selected}
+			onchange={() => onSelect?.()}
+			aria-label="Select {task.title}"
+			class="mt-1 h-4 w-4 shrink-0 accent-primary-600"
+		/>
+	{/if}
+	{#if look === 'row'}
+		{@render check()}
+	{/if}
 	<div class="min-w-0 flex-1">
 		<button
 			type="button"
-			onclick={onEdit}
-			class="block w-full truncate text-left text-sm font-medium text-slate-900 hover:text-primary-600"
-			title="Edit task"
+			onclick={() => onEdit?.()}
+			disabled={!onEdit || selecting}
+			class="block w-full break-words text-left text-sm {look === 'card'
+				? 'line-clamp-2 font-semibold'
+				: 'font-medium'} {done
+				? 'text-slate-400 line-through'
+				: task.inactive
+					? 'text-slate-500'
+					: 'text-slate-900 hover:text-primary-600'} disabled:cursor-default"
+			title={onEdit ? 'Edit task' : undefined}
 		>
 			{task.title}
 		</button>
-		<!-- ONE meta line: nowrap + overflow-hidden is the rule; the line
-		     truncates, the title truncates, no row grows for what it has to say. -->
-		<p
+		<!-- A's four markers (priority · due · recurring · who), then the real app's facts. -->
+		<span
 			data-testid="task-meta"
-			class="mt-[0.1875rem] flex h-5 flex-nowrap items-center gap-1 overflow-hidden whitespace-nowrap text-[0.6875rem] leading-5 text-slate-500"
+			class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500"
 		>
-			{#each slots as slot, i (slot.kind + i)}
-				{#if i > 0}
-					<span data-slot="sep" class="shrink-0 text-slate-300" aria-hidden="true">·</span>
-				{/if}
-				{#if slot.kind === 'due'}
-					<span data-slot="due" class="min-w-0 truncate {overdue ? 'font-bold text-red-700' : ''}">{slot.text}</span>
-				{:else if slot.kind === 'late'}
-					<Pill tone="danger" size="compact" testid="late-chip">{slot.text}</Pill>
-				{:else if slot.kind === 'focus'}
-					<span
-						data-testid="focus-chip"
-						data-slot="focus"
-						class="inline-flex h-[1.125rem] shrink-0 items-center gap-1 rounded-full px-[0.4375rem] text-[0.625rem] font-semibold leading-none {focusing
-							? 'bg-emerald-100 text-emerald-700'
-							: 'bg-emerald-50 text-emerald-600'}"
-						title={focusing ? 'Focusing now' : 'Focus time logged'}
-					>
-						{#if focusing}
-							<span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" aria-hidden="true"
-							></span>
-						{/if}{slot.text}</span
-					>
-				{:else if slot.kind === 'recur'}
-					<span data-slot="recur" class="inline-flex min-w-0 items-center gap-1 truncate font-medium text-purple-500"
-						>{slot.text}</span
-					>
-				{:else if slot.kind === 'event'}
-					<span
-						data-slot="event"
-						class="inline-flex min-w-0 items-center gap-1 truncate font-medium text-primary-500"
-					>
-						<svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								stroke-width="2"
-								d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-							/>
-						</svg>{slot.text}</span
-					>
-				{:else if slot.kind === 'note'}
-					<span data-slot="note" class="min-w-0 truncate text-slate-500">{slot.text}</span>
-				{:else if slot.kind === 'category'}
-					<Pill tone="category" size="compact" truncate title="Category: {slot.text}" testid="category-chip"
-						>{slot.text}</Pill
-					>
-				{:else if slot.kind === 'tag'}
-					<Pill tone="accent" size="compact" testid="tag-chip">#{slot.text}</Pill>
-				{:else if slot.kind === 'priority'}
-					<span
-						data-slot="priority"
-						class="inline-flex shrink-0 items-center gap-1 font-medium text-slate-500"
-						title="Priority: {task.priority}"
-					>
-						<span class="h-2 w-2 shrink-0 rounded-full {taskPriorityDot(task.priority)}" aria-hidden="true"
-						></span>{slot.text}</span
-					>
-				{:else if slot.kind === 'family'}
-					<Pill tone="family" size="compact" title="Family task" testid="family-chip">{slot.text}</Pill>
-				{:else}
-					<span data-slot="who" class="min-w-0 truncate">{slot.text}</span>
-				{/if}
-			{/each}
-		</p>
-	</div>
-	<!-- Actions live outside the meta line: a control is not a fact about the Task. -->
-	<div class="flex shrink-0 items-center gap-1">
-		{#if showAssignment}
-			{#if mine && pending}
-				<button
-					type="button"
-					onclick={onAccept}
-					disabled={busy}
-					class="shrink-0 rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-200 active:bg-emerald-200"
-					title="Accept"
-				>
-					✓ Accept
-				</button>
-				<button
-					type="button"
-					onclick={onDecline}
-					disabled={busy}
-					class="shrink-0 rounded-full bg-red-100 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-200 active:bg-red-200"
-					title="Decline"
-				>
-					✕ Decline
-				</button>
-			{:else}
+			{#if task.inactive && !done}
 				<span
-					class="flex shrink-0 items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-2 text-xs font-medium text-slate-600"
-					title="Assigned to {assigneeName}"
+					data-slot="inactive"
+					class="rounded-full bg-slate-200 px-1.5 text-[11px] font-semibold text-slate-600"
+					>Inactive</span
+				>
+			{/if}
+			{#if task.priority && task.priority !== 'normal'}
+				<span
+					data-slot="priority"
+					class="inline-flex items-center gap-1 font-medium {priorityTone[task.priority]?.text ??
+						'text-slate-500'}"
 				>
 					<span
-						class="flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold bg-slate-200 text-slate-700"
-					>
-						{(task.assigneeFirstName?.[0] ?? assigneeName[0] ?? '?').toUpperCase()}
-					</span>
-					{assigneeName.split(' ')[0]}
-					{#if pending}
-						<span class="rounded-full px-1.5 text-[10px] font-semibold {taskAssignmentTone('pending')}"
-							>pending</span
-						>
-					{/if}
+						class="h-2 w-2 rounded-full {priorityTone[task.priority]?.dot ?? 'bg-slate-300'}"
+						aria-hidden="true"
+					></span>{taskPriorityLabel(task.priority)}
 				</span>
 			{/if}
-		{/if}
-		{#if canFocus}
-			<button
-				type="button"
-				data-testid="focus-toggle"
-				onclick={onFocus}
-				disabled={busy || focusBusy}
-				class="pointer-fine:opacity-40 pointer-fine:group-hover:opacity-100 relative shrink-0 rounded-full p-2 transition-all focus-visible:opacity-100 active:bg-emerald-100 disabled:opacity-40 {focusing
-					? 'text-emerald-600 hover:bg-emerald-100'
-					: 'text-slate-300 hover:bg-emerald-100 hover:text-emerald-600'}"
-				title={focusBusy ? 'Asking…' : focusing ? 'Stop focus' : 'Start focus'}
-				aria-label={focusBusy ? 'Asking…' : focusing ? 'Stop focus' : 'Start focus'}
-				aria-busy={focusBusy ? 'true' : undefined}
-			>
-				{#if focusing}
-					<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-						<rect x="6.5" y="6.5" width="11" height="11" rx="1.5" />
-					</svg>
-				{:else}
-					<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-						<path d="M8 5.5v13a1 1 0 0 0 1.53.85l10-6.5a1 1 0 0 0 0-1.7l-10-6.5A1 1 0 0 0 8 5.5Z" />
-					</svg>
-				{/if}
-			</button>
-		{/if}
-		{#if task.recurrenceFrequency}
-			<button
-				type="button"
-				onclick={onSkip}
-				disabled={busy}
-				class="pointer-fine:opacity-40 pointer-fine:group-hover:opacity-100 relative shrink-0 rounded-full p-2 text-slate-300 transition-all hover:bg-purple-100 hover:text-purple-500 focus-visible:opacity-100 active:bg-purple-100"
-				title="Skip this occurrence (rolls to next)"
-				aria-label="Skip to next occurrence"
-			>
-				<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-					<path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-				</svg>
-			</button>
-		{/if}
-		<ConfirmAction
-			variant="icon"
-			label="Delete task"
-			ask="Delete?"
-			confirmLabel="Yes"
-			cancelLabel="No"
-			pendingLabel="Deleting…"
-			disabled={busy}
-			testid="task-delete"
-			onconfirm={onDelete}
-		/>
+			{#if dueText}
+				<span data-slot="due" class={late ? 'font-semibold text-red-600' : ''}
+					>{checkOff ? 'next ' : ''}{dueText}</span
+				>
+			{/if}
+			{#if cadence}
+				<span
+					data-slot="recur"
+					class="inline-flex items-center gap-1 font-medium text-purple-600"
+					title="Repeats {cadence}"
+				>
+					<svg
+						class="h-3 w-3"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.5"
+						aria-hidden="true"
+					>
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							d="M4 4v5h5M20 20v-5h-5M5.6 15A8 8 0 0018.4 9M18.4 9A8 8 0 005.6 15"
+						/>
+					</svg>{cadence}{#if task.completionCount}<span class="text-purple-400"
+							>· {task.completionCount}×</span
+						>{/if}
+				</span>
+			{/if}
+			{#if who}
+				<span data-slot="who" class="inline-flex items-center gap-1">
+					<span
+						class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold {who.tone}"
+						aria-hidden="true">{who.initial}</span
+					>{who.name}{#if pending && !mineToAnswer}<span
+							class="ml-1 rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-700"
+							>pending</span
+						>{/if}
+				</span>
+			{/if}
+			{#if focusText}
+				<span
+					data-testid="focus-chip"
+					class="inline-flex items-center gap-1 rounded-full px-1.5 text-[11px] font-semibold {focusing
+						? 'bg-emerald-100 text-emerald-700'
+						: 'bg-emerald-50 text-emerald-600'}"
+				>
+					{#if focusing}<span
+							class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500"
+							aria-hidden="true"
+						></span>{/if}{focusText}
+				</span>
+			{/if}
+			{#if task.eventTitle}
+				<span data-slot="event" class="max-w-[12rem] truncate font-medium text-primary-600"
+					>📅 {task.eventTitle}</span
+				>
+			{/if}
+			{#if task.category?.trim()}
+				<span
+					data-testid="category-chip"
+					class="max-w-[10rem] truncate rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-500"
+					>{task.category.trim()}</span
+				>
+			{/if}
+			{#each task.tags ?? [] as tag (tag)}
+				<span data-testid="tag-chip" class="text-[11px] font-medium text-primary-600">#{tag}</span>
+			{/each}
+		</span>
 	</div>
+
+	{#if look === 'card'}
+		{@render check()}
+	{/if}
+
+	{#if !selecting && !checkOff && look === 'row'}
+		<div
+			class="flex shrink-0 items-center gap-0.5 transition-opacity focus-within:opacity-100 [@media(pointer:fine)]:absolute [@media(pointer:fine)]:right-1.5 [@media(pointer:fine)]:top-1 [@media(pointer:fine)]:rounded-full [@media(pointer:fine)]:bg-white/95 [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:shadow-sm [@media(pointer:fine)]:group-hover:opacity-100 {menuOpen ||
+			focusing
+				? '[@media(pointer:fine)]:opacity-100'
+				: ''}"
+		>
+			{#if mineToAnswer && !done}
+				<button
+					type="button"
+					onclick={() => onAccept?.()}
+					disabled={busy}
+					class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-200"
+					>✓ Accept</button
+				>
+				<button
+					type="button"
+					onclick={() => onDecline?.()}
+					disabled={busy}
+					class="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-200"
+					>✕ Decline</button
+				>
+			{/if}
+			{#if !done && onFocus}
+				<button
+					type="button"
+					data-testid="focus-toggle"
+					onclick={() => onFocus?.()}
+					disabled={busy || focusBusy}
+					class="relative rounded-full p-2 transition-colors disabled:opacity-40 {focusing
+						? 'text-emerald-600 hover:bg-emerald-100'
+						: 'text-slate-400 hover:bg-emerald-100 hover:text-emerald-600'}"
+					title={focusBusy ? 'Asking…' : focusing ? 'Stop focus' : 'Start focus'}
+					aria-label={focusBusy ? 'Asking…' : focusing ? 'Stop focus' : 'Start focus'}
+					aria-busy={focusBusy ? 'true' : undefined}
+				>
+					{#if focusing}
+						<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+							<rect x="6.5" y="6.5" width="11" height="11" rx="1.5" />
+						</svg>
+					{:else}
+						<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+							<path
+								d="M8 5.5v13a1 1 0 0 0 1.53.85l10-6.5a1 1 0 0 0 0-1.7l-10-6.5A1 1 0 0 0 8 5.5Z"
+							/>
+						</svg>
+					{/if}
+				</button>
+			{/if}
+			<span class="relative">
+				<button
+					type="button"
+					onclick={() => (menuOpen = !menuOpen)}
+					aria-expanded={menuOpen}
+					aria-haspopup="menu"
+					aria-label="More actions for {task.title}"
+					class="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+				>
+					<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+						<circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle
+							cx="19"
+							cy="12"
+							r="1.8"
+						/>
+					</svg>
+				</button>
+				{#if menuOpen}
+					<div
+						role="menu"
+						tabindex="-1"
+						class="absolute right-0 top-full z-20 mt-1 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg"
+						onfocusout={(event) => {
+							if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+								menuOpen = false;
+						}}
+					>
+						{#each [{ show: !!onEdit, label: 'Edit', run: () => onEdit?.() }, { show: !done && !!task.recurrenceFrequency && !!onSkip, label: 'Skip this occurrence', run: () => onSkip?.() }, { show: !done && !!onInactive, label: task.inactive ? 'Set active' : 'Set inactive', run: () => onInactive?.(!task.inactive) }, { show: !done && !!onFocusDesktop && !focusing, label: 'Focus on desktop', run: () => onFocusDesktop?.() }, { show: !!onSelect, label: 'Select', run: () => onSelect?.() }] as item (item.label)}
+							{#if item.show}
+								<button
+									type="button"
+									role="menuitem"
+									onclick={() => {
+										menuOpen = false;
+										item.run();
+									}}
+									class="block w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50"
+									>{item.label}</button
+								>
+							{/if}
+						{/each}
+					</div>
+				{/if}
+			</span>
+			{#if onDelete}
+				<ConfirmAction
+					variant="icon"
+					label="Delete task"
+					ask="Delete?"
+					confirmLabel="Yes"
+					cancelLabel="No"
+					pendingLabel="Deleting…"
+					disabled={busy}
+					testid={done ? 'done-delete' : 'task-delete'}
+					onconfirm={onDelete}
+				/>
+			{/if}
+		</div>
+	{/if}
 </div>
+
+{#snippet check()}
+	{#if checkOff}
+		<span
+			class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary text-white"
+			title="Done this week — the next occurrence stays open"
+			data-testid="done-checkoff"
+		>
+			<span class="sr-only">Done this week</span>
+			<svg
+				class="h-3.5 w-3.5"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="3"
+				aria-hidden="true"
+			>
+				<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+			</svg>
+		</span>
+	{:else}
+		<button
+			type="button"
+			onclick={() => onToggle?.()}
+			disabled={busy || selecting}
+			aria-label={done ? 'Mark incomplete' : 'Complete task'}
+			aria-pressed={done}
+			title={done ? `Reopen ${task.title}` : `Complete ${task.title}`}
+			class="relative mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition-colors before:absolute before:-inset-2.5 before:content-[''] {done
+				? 'border-primary bg-primary text-white'
+				: 'border-slate-300 bg-white text-transparent hover:border-primary hover:text-primary-200'} {busy
+				? 'animate-pulse'
+				: ''}"
+		>
+			<svg
+				class="h-3.5 w-3.5"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="3"
+				aria-hidden="true"
+			>
+				<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+			</svg>
+		</button>
+	{/if}
+{/snippet}
 
 <style>
 	@media (prefers-reduced-motion: no-preference) {

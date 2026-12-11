@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package com.familyplanz.app.ui.tasks
 
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +54,7 @@ fun AddTaskCard(
 	categories: List<String> = emptyList(),
 	members: List<QuickAddMember> = emptyList(),
 	memberNames: Map<String, String> = emptyMap(),
+	meId: String? = null,
 	onCreate: (NewTaskInput) -> Unit,
 	onDismissError: () -> Unit = {},
 ) {
@@ -63,6 +66,9 @@ fun AddTaskCard(
 	var more by rememberSaveable { mutableStateOf(false) }
 	var smartOpen by rememberSaveable { mutableStateOf(false) }
 	var confirmingBulk by rememberSaveable { mutableStateOf(false) }
+	// C's chip row (#344): who it is for and ↻ Weekly; what the phrase says still wins.
+	var who by rememberSaveable { mutableStateOf<String?>(null) }
+	var weekly by rememberSaveable { mutableStateOf(false) }
 	val today = LocalDate.now()
 	val lines = splitTaskRecords(text, today.year).map { it.text }
 	val bulk = lines.size > 1
@@ -80,18 +86,20 @@ fun AddTaskCard(
 			NewTaskInput(
 				title = row.title,
 				dueDate = due?.let(LocalDate::parse) ?: row.due,
-				priority = if (priority != TaskPriority.NORMAL) priority else row.priority,
+				priority = if (row.priorityStated) row.priority else priority,
 				category = category?.trim()?.takeIf { it.isNotEmpty() },
-				assignedTo = row.assignedTo,
+				assignedTo = row.assignedTo ?: who?.takeIf { it != meId },
 				tags = row.tags,
-				recurrenceFrequency = row.recurrenceFrequency,
-				recurrenceInterval = row.recurrenceInterval,
+				recurrenceFrequency = row.recurrenceFrequency ?: if (weekly) "weekly" else null,
+				recurrenceInterval = row.recurrenceInterval ?: if (weekly) 1 else null,
 				visibility = if (visibility == "private") "private" else row.visibility,
 			),
 		)
 		text = ""
 		due = null
 		priority = TaskPriority.NORMAL
+		who = null
+		weekly = false
 		confirmingBulk = false
 	}
 
@@ -162,6 +170,15 @@ fun AddTaskCard(
 				parsed?.unknownMember?.let { UnknownMemberLine(it) }
 			}
 			QuickDateChips(due, onDue = { due = it }, more = more, onMore = { more = !more })
+			QuickChoiceChips(
+				who = who,
+				people = quickPeople(members, meId),
+				onWho = { who = if (who == it) null else it },
+				priority = priority,
+				onPriority = { priority = nextPriority(priority) },
+				weekly = weekly,
+				onWeekly = { weekly = !weekly },
+			)
 			if (more) {
 				CategoryControl(category, categories) { category = it }
 				VisibilityChips(visibility) { visibility = it }
@@ -208,6 +225,53 @@ private fun QuickDateChip(label: String, selected: Boolean, onClick: () -> Unit)
 		colors = fpFilterChipColors(),
 		border = fpFilterChipBorder(selected),
 	)
+}
+
+/** C's who / priority / weekly chips: avatars for you and each member, a priority cycle, ↻ Weekly. */
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+@Suppress("LongParameterList")
+private fun QuickChoiceChips(
+	who: String?,
+	people: List<Pair<String, String>>,
+	onWho: (String) -> Unit,
+	priority: TaskPriority,
+	onPriority: () -> Unit,
+	weekly: Boolean,
+	onWeekly: () -> Unit,
+) {
+	FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+		people.forEach { (id, name) ->
+			FilterChip(
+				selected = who == id,
+				onClick = { onWho(id) },
+				label = { Text(name) },
+				modifier = Modifier.testTag("quick-who-$id"),
+				shape = FpShape.Pill,
+				colors = fpFilterChipColors(),
+				border = fpFilterChipBorder(who == id),
+			)
+		}
+		QuickDateChip(
+			if (priority == TaskPriority.NORMAL) "Priority" else "${priority.label} priority",
+			priority != TaskPriority.NORMAL,
+			onPriority,
+		)
+		QuickDateChip("\u21bb Weekly", weekly, onWeekly)
+	}
+}
+
+/** You first, then the roster (id to chip label). */
+private fun quickPeople(members: List<QuickAddMember>, meId: String?): List<Pair<String, String>> = buildList {
+	meId?.let { add(it to "Me") }
+	members.filter { it.userId != meId && it.firstName.isNotBlank() }.forEach { add(it.userId to it.firstName) }
+}
+
+/** The web's priority chip cycle: normal → high → low → normal. */
+internal fun nextPriority(current: TaskPriority): TaskPriority = when (current) {
+	TaskPriority.NORMAL -> TaskPriority.HIGH
+	TaskPriority.HIGH -> TaskPriority.LOW
+	TaskPriority.LOW -> TaskPriority.NORMAL
 }
 
 /** "Who can see this" Private / Public (owner-only on the web; the phone offers both). */

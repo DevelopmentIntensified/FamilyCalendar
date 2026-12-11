@@ -21,4 +21,13 @@ class TaskUpdatePatchTest {
 		val json = TaskUpdatePatch.completeToggle().json.toString()
 		assertFalse("focusMinutes must not appear on phone writes", json.contains("focusMinutes"))
 	}
+
+	@Test
+	fun `bulk patches carry exactly their one field (#345 #346)`() {
+		assertEquals("""{"inactive":true}""", TaskUpdatePatch.inactive(true).json.toString())
+		assertEquals("""{"dueDate":"2026-11-05T23:59:00"}""", TaskUpdatePatch.dueDate("2026-11-05T23:59:00").json.toString())
+		assertEquals("""{"assignedTo":null}""", TaskUpdatePatch.assignee(null).json.toString())
+		assertEquals("""{"priority":"high"}""", TaskUpdatePatch.priority("high").json.toString())
+		assertEquals("""{"category":"School"}""", TaskUpdatePatch.category("School").json.toString())
+	}
 }

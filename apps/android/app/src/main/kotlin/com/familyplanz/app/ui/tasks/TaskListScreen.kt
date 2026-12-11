@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,16 +22,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.familyplanz.app.data.TaskCategoryDto
 import com.familyplanz.app.domain.Task
 import com.familyplanz.app.domain.tasks.TaskClock
 import com.familyplanz.app.domain.tasks.emptyState
-import com.familyplanz.app.domain.tasks.groupRows
+import com.familyplanz.app.domain.tasks.TaskDueColumn
+import com.familyplanz.app.domain.tasks.TimeFilter
+import com.familyplanz.app.domain.tasks.taskDueColumns
+import com.familyplanz.app.domain.tasks.taskInactiveRows
+import com.familyplanz.app.domain.tasks.taskTopThree
 import com.familyplanz.app.ui.FpHeader
 import com.familyplanz.app.ui.FpPrimaryButton
 import com.familyplanz.app.ui.theme.FpTheme
@@ -100,7 +107,7 @@ fun TaskListScreen(
 }
 
 @Composable
-@Suppress("LongParameterList", "LongMethod")
+@Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 private fun TasksContent(
 	state: TasksUiState.Ready,
 	actions: TaskActions,
@@ -116,76 +123,108 @@ private fun TasksContent(
 ) {
 	val clock = TaskClock(now, java.time.ZoneId.systemDefault())
 	val match = state.match(clock)
-	val groups = groupRows(match.rows)
+	val columns = taskDueColumns(match.rows, clock)
+	val parked = taskInactiveRows(match.rows)
+	val topThree = if (state.query.time == TimeFilter.DONE) emptyList() else taskTopThree(match.rows, clock)
 	val open = state.tasks.count { !it.completed }
 	val completed = state.tasks.count { it.completed }
 	val ticking = anyFocusing(state.tasks)
 	val liveNow = rememberFocusNow(ticking, state.tasks)
-	LazyColumn(modifier = Modifier.fillMaxSize().testTag("tasks-list"), contentPadding = PaddingValues(vertical = 4.dp)) {
-		if (match.rows.isEmpty()) {
-			item(key = "empty-list") { TaskEmptyList(match.total, state.query) }
-		}
-		if (match.rows.isNotEmpty()) {
-			item(key = "header") { TasksHeaderCard(open, completed, state.warnings) }
-		}
-		item(key = "add-task") {
-			actions.onCreate?.let { onCreate ->
-				AddTaskCard(
-					error = state.createError,
-					categories = categories,
-					members = members,
-					memberNames = memberNames,
-					onCreate = onCreate,
-					onDismissError = actions.onDismissCreateError,
-				)
-			}
-		}
-		item(key = "focusing-now") {
-			state.tasks.firstOrNull { com.familyplanz.app.domain.isFocusing(it) }?.let { FocusingNowNote(it.title) }
-		}
-		item(key = "toolbar") {
-			TaskToolbar(
-				match = match,
-				query = state.query,
-				onView = actions.onView,
-				onScope = actions.onScope,
-				onTime = actions.onTime,
-				onSearch = actions.onSearch,
-				onSort = actions.onSort,
-				onTag = actions.onTag,
+	var inactiveOpen by rememberSaveable { mutableStateOf(false) }
+	// Filter chips name only categories some task wears; the bulk picker offers every one.
+	val usedCategories = state.tasks.mapNotNull { it.category }.distinctBy { it.trim().lowercase() }.sortedBy { it.lowercase() }
+	val allCategories = (categories + usedCategories).distinctBy { it.trim().lowercase() }.sortedBy { it.lowercase() }
+
+	@Composable
+	fun TaskLine(task: Task) {
+		val selection = if (state.selecting) RowSelection(task.id in state.selected) else null
+		if (task.completed && selection == null) {
+			TaskCompletedRow(task, actions, liveNow, busy = task.id in state.busy)
+		} else {
+			TaskRow(
+				meId = state.meId,
+				task = task,
+				actions = actions,
+				now = liveNow,
+				focusPending = focusPending,
+				busy = task.id in state.busy,
+				selection = selection,
 			)
 		}
- 		groups.forEach { group ->
-			item(key = "group-${group.label}") { GroupHeading(group.label, group.tasks.size) }
-			items(group.tasks, key = { "${group.label}-${it.id}" }) { task ->
-				if (task.completed) {
-					TaskCompletedRow(task, actions, liveNow, busy = task.id in state.busy)
-				} else {
-					TaskRow(
+	}
+
+	Box(modifier = Modifier.fillMaxSize()) {
+		LazyColumn(
+			modifier = Modifier.fillMaxSize().testTag("tasks-list"),
+			contentPadding = PaddingValues(top = 4.dp, bottom = if (state.selecting) 200.dp else 4.dp),
+		) {
+			item(key = "header") { TasksHeaderCard(open, completed, state.warnings) }
+			item(key = "add-task") {
+				actions.onCreate?.let { onCreate ->
+					AddTaskCard(
+						error = state.createError,
+						categories = categories,
+						members = members,
+						memberNames = memberNames,
 						meId = state.meId,
-						task = task,
-						actions = actions,
-						now = liveNow,
-						focusPending = focusPending,
-						busy = task.id in state.busy,
+						onCreate = onCreate,
+						onDismissError = actions.onDismissCreateError,
 					)
 				}
 			}
-		}
-		item {
-			actions.onClearCompleted?.let { onClear ->
-				CompletedFooter(weeklyCompleted(state.tasks, clock), onClear)
+			item(key = "focusing-now") {
+				state.tasks.firstOrNull { com.familyplanz.app.domain.isFocusing(it) }?.let { FocusingNowNote(it.title) }
+			}
+			item(key = "toolbar") {
+				TaskFilters(match, state.query, members, state.meId, usedCategories, actions, state.selecting)
+			}
+			if (match.rows.isEmpty()) {
+				item(key = "empty-list") { TaskEmptyList(match.total, state.query, actions.onResetFilters) }
+			}
+			if (topThree.isNotEmpty()) {
+				item(key = "top-three") { TopThreeCard(topThree, clock, actions) }
+			}
+			if (match.rows.isNotEmpty()) {
+				columns.forEach { column ->
+					item(key = "column-${column.key.name}") { ColumnHeading(column) }
+					items(column.items, key = { "${column.key.name}-${it.id}" }) { task -> TaskLine(task) }
+				}
+			}
+			if (parked.isNotEmpty()) {
+				item(key = "inactive-heading") {
+					InactiveHeading(parked.size, inactiveOpen) { inactiveOpen = !inactiveOpen }
+				}
+				if (inactiveOpen || state.selecting) {
+					items(parked, key = { "inactive-${it.id}" }) { task -> TaskLine(task) }
+				}
+			}
+			item {
+				actions.onClearCompleted?.let { onClear ->
+					CompletedFooter(weeklyCompleted(state.tasks, clock), onClear)
+				}
+			}
+			item {
+				AssignmentsCard(
+					toAccept = state.pendingAssignments,
+					asked = state.requestedByMe,
+					onRespond = actions.onRespond,
+				)
+			}
+			item {
+				TaskCategoryManager(categoryRows, onRenameCategory, onDeleteCategory)
 			}
 		}
-		item {
-			AssignmentsCard(
-				toAccept = state.pendingAssignments,
-				asked = state.requestedByMe,
-				onRespond = actions.onRespond,
+		val select = actions.select
+		if (state.selecting && select != null) {
+			TaskBulkBar(
+				count = state.selected.size,
+				shownIds = match.rows.map { it.id },
+				members = members,
+				meId = state.meId,
+				categories = allCategories,
+				select = select,
+				modifier = Modifier.align(Alignment.BottomCenter),
 			)
-		}
-		item {
-			TaskCategoryManager(categoryRows, onRenameCategory, onDeleteCategory)
 		}
 	}
 	state.editing?.let { task ->
@@ -198,21 +237,50 @@ private fun TasksContent(
 	}
 }
 
-/** "ONE-OFF (n)" / "RECURRING (n)" (AC-TK-13). */
+/** "Today · Due now or already late · 2 open" (prototype A's column header). */
 @Composable
-private fun GroupHeading(label: String, count: Int) {
-	Text(
-		"$label ($count)",
-		style = MaterialTheme.typography.labelMedium,
-		color = FpTheme.colors.textMuted,
-		modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp)
-			.testTag("group-${label.lowercase()}"),
-	)
+private fun ColumnHeading(column: TaskDueColumn) {
+	Column(
+		modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+			.testTag("column-${column.key.name.lowercase()}"),
+	) {
+		Row(verticalAlignment = Alignment.CenterVertically) {
+			Text(
+				column.title,
+				style = MaterialTheme.typography.titleSmall,
+				fontWeight = FontWeight.SemiBold,
+				color = FpTheme.colors.textStrong,
+				modifier = Modifier.weight(1f),
+			)
+			Text("${column.open} open", style = MaterialTheme.typography.labelSmall, color = FpTheme.colors.textMuted)
+		}
+		Text(
+			if (column.items.isEmpty()) "${column.hint} \u2014 nothing here" else column.hint,
+			style = MaterialTheme.typography.bodySmall,
+			color = FpTheme.colors.textMuted,
+		)
+	}
+}
+
+/** #345: parked tasks, collapsed by default under the columns. */
+@Composable
+private fun InactiveHeading(count: Int, open: Boolean, onToggle: () -> Unit) {
+	TextButton(
+		onClick = onToggle,
+		modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).testTag("inactive-toggle"),
+	) {
+		Text(
+			"${if (open) "\u25be" else "\u25b8"} Inactive ($count) \u00b7 not done, parked below your active tasks",
+			style = MaterialTheme.typography.labelMedium,
+			color = FpTheme.colors.textMuted,
+			modifier = Modifier.fillMaxWidth(),
+		)
+	}
 }
 
 /** AC-TK-25: first run vs. filters that hid everything. */
 @Composable
-private fun TaskEmptyList(total: Int, query: com.familyplanz.app.domain.tasks.TaskQuery) {
+private fun TaskEmptyList(total: Int, query: com.familyplanz.app.domain.tasks.TaskQuery, onReset: () -> Unit) {
 	val empty = emptyState(
 		com.familyplanz.app.domain.tasks.TaskMatch(emptyList(), total, emptyMap()),
 		query,
@@ -223,6 +291,7 @@ private fun TaskEmptyList(total: Int, query: com.familyplanz.app.domain.tasks.Ta
 	) {
 		Text(empty.title, style = MaterialTheme.typography.titleSmall, color = FpTheme.colors.textStrong)
 		Text(empty.hint, style = MaterialTheme.typography.bodySmall, color = FpTheme.colors.textMuted)
+		if (query.filtered) TextButton(onClick = onReset, modifier = Modifier.testTag("empty-reset")) { Text("Reset filters") }
 	}
 }
 

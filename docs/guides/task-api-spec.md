@@ -67,6 +67,7 @@ Task shape (`Task`; `tags` present on the list endpoint only):
   "focusMinutes": "integer|null (TaskFocus: whole focus minutes, desktop-written)",
   "focusStartedAt": "ISO datetime string|null (TaskFocus: current focus began; null = idle)",
   "category": "text|null (#280: category NAME shared with TaskFocus; null = uncategorized)",
+  "inactive": "boolean (#345: parked — not completed, not deleted; sinks below active tasks, never overdue in counts; default false)",
   "phoneFocusMinutes": "integer ≥ 0 (#293: whole minutes of the CALLER's closed, unabsorbed phone sessions on this task; 0 when none)",
   "phoneFocusStartedAt": "ISO datetime string|null (#293: start of the caller's open phone session on this task; null = none)",
   "eventCalendarId": "calendar id|null (#292 G5, GET only: the parent event's calendar; null = standalone task, which belongs to your personal calendar)",
@@ -126,6 +127,10 @@ Partial update; send only the fields you change. Mutations:
   `focusMinutes`, null is a value here. `400 {"error":"Invalid focusStartedAt"}`
   for non-string or unparseable values, rejected before any mutation. Live
   minutes for a running task = `focusMinutes + (now − focusStartedAt)`.
+- `inactive` (#345): **absent or not a boolean → unchanged**; `true` parks the
+  task (not completed, not deleted; lists sort it below every active task and
+  it never counts as overdue/today), `false` reactivates it. Same edit rights
+  as the plain fields.
 - `category` (#280): **absent → unchanged; `null` or blank → cleared; string
   → set** (trimmed, ≤ 80 chars). Any permitted editor may set it (owner,
   live assignee, family member); an unknown name is auto-added to the

@@ -386,6 +386,11 @@ export const TaskUpdateBody = z.object({
 		ctx.addIssue({ code: 'custom', message: TASK_COMPLETED_AT_DIRECT, input: value });
 		return z.NEVER;
 	}),
+	/** #345: park (true) or reactivate (false); anything else leaves it. */
+	inactive: z
+		.unknown()
+		.optional()
+		.transform((value): boolean | undefined => (typeof value === 'boolean' ? value : undefined)),
 	tags: z.unknown().optional()
 });
 export type TaskUpdateBody = z.infer<typeof TaskUpdateBody>;
@@ -553,6 +558,8 @@ export const TaskWire = z.object({
 	focusMinutes: z.number().int().nullable(),
 	focusStartedAt: isoInstant().nullable(),
 	category: z.string().nullable(),
+	/** #345: parked. Optional on the wire so older rows/clients parse. */
+	inactive: z.boolean().optional(),
 	createdAt: isoInstant()
 });
 export type TaskWire = z.infer<typeof TaskWire>;
@@ -771,6 +778,12 @@ export type TaskPageRow = {
 	readonly creatorFirstName: string | null;
 	readonly eventTitle: string | null;
 	readonly eventStart: string | null;
+	/** Parked: not done, not deleted, sinks below active rows (#345). Absent = active. */
+	readonly inactive?: boolean;
+	/** #347: the caller's own (web/phone) focus — closed minutes, the open start and its id. */
+	readonly phoneFocusMinutes?: number;
+	readonly phoneFocusStartedAt?: string | null;
+	readonly phoneFocusSessionId?: string | null;
 };
 
 /** One member of the viewer's family roster, as the group layout supplies it. */

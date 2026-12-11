@@ -106,6 +106,11 @@ export type TaskQuickAddFallbacks = {
 	readonly familyId: string | null;
 	readonly category: string | null;
 	readonly now: Date;
+	/** The C quick-add's detail chips: each loses to what the phrase states. */
+	readonly assigneeFallback?: string | null;
+	readonly familyFallback?: boolean;
+	readonly priorityFallback?: 'high' | 'normal' | 'low';
+	readonly recurrenceFallback?: 'weekly' | null;
 };
 
 /**
@@ -118,21 +123,27 @@ export function buildTaskQuickAddBody(
 	parsed: TaskQuickAddResult,
 	fallbacks: TaskQuickAddFallbacks
 ): TaskCreatePayload {
+	const recurrenceFrequency = parsed.recurrenceFrequency ?? fallbacks.recurrenceFallback ?? null;
+	const recurrenceInterval =
+		!parsed.recurrenceFrequency && recurrenceFrequency ? 1 : parsed.recurrenceInterval;
 	const dueDate =
 		parsed.dueDate ??
 		fallbacks.dueDateFallback ??
-		(parsed.recurrenceFrequency ? endOfDayIso(fallbacks.now) : null);
+		(recurrenceFrequency ? endOfDayIso(fallbacks.now) : null);
 	const category = normalizeTaskCategoryInput(fallbacks.category ?? '');
+	const familyTask = parsed.familyTask || (!parsed.assignedTo && !!fallbacks.familyFallback);
+	const priority =
+		parsed.priorityStated || !fallbacks.priorityFallback ? parsed.priority : fallbacks.priorityFallback;
 	const body: TaskCreatePayload = {
 		title: parsed.title,
 		dueDate,
-		priority: parsed.priority,
-		assignedTo: parsed.assignedTo,
+		priority,
+		assignedTo: parsed.assignedTo ?? (familyTask ? null : (fallbacks.assigneeFallback ?? null)),
 		visibility: parsed.visibilityExplicit ? parsed.visibility : fallbacks.visibilityFallback,
-		familyId: parsed.familyTask ? fallbacks.familyId : null,
+		familyId: familyTask ? fallbacks.familyId : null,
 		tags: parsed.tags,
-		recurrenceFrequency: parsed.recurrenceFrequency,
-		recurrenceInterval: parsed.recurrenceInterval
+		recurrenceFrequency,
+		recurrenceInterval
 	};
 	if (category) body.category = category;
 	return body;

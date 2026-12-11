@@ -14,11 +14,15 @@ import com.familyplanz.app.data.TaskRepository
 import com.familyplanz.app.data.TaskUpdatePatch
 import com.familyplanz.app.domain.Task
 import com.familyplanz.app.domain.TaskMapper
+import com.familyplanz.app.domain.TaskPriority
 import com.familyplanz.app.domain.tasks.OwnerView
 import com.familyplanz.app.domain.tasks.QuickAddMember
 import com.familyplanz.app.domain.tasks.ScopeChip
+import com.familyplanz.app.domain.tasks.TaskDueFilter
+import com.familyplanz.app.domain.tasks.TaskFilterKey
 import com.familyplanz.app.domain.tasks.TaskQuery
 import com.familyplanz.app.domain.tasks.TaskSortKey
+import com.familyplanz.app.domain.tasks.clearing
 import com.familyplanz.app.domain.tasks.TimeFilter
 import com.familyplanz.app.ui.shell.SESSION_ENDED_NOTE
 import com.familyplanz.app.ui.shell.UiSnack
@@ -26,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /**
  * The Tasks tab's state owner: the G9 sections read (`myTasks` +
@@ -69,6 +74,8 @@ class TasksViewModel(
 
 	private val mutations = TaskMutations(repository, repository, _ui)
 
+	private val bulk = TaskBulkEdits(repository, _ui)
+
 	/** The caller's category names (#280) for the pickers; best effort, empty until loaded. */
 	private val categoryNames = TaskCategoryNames(repository)
 	val categories: StateFlow<List<String>> = categoryNames.names
@@ -111,7 +118,23 @@ class TasksViewModel(
 
 	// ---- toolbar -------------------------------------------------------------------------
 
-	fun setView(view: OwnerView) = editQuery { it.copy(view = view) }
+	/** An owner chip clears the person chip (they are one row of chips on screen, C's top). */
+	fun setView(view: OwnerView) = editQuery { it.copy(view = view, member = null) }
+
+	/** A person chip (#344): narrows to their tasks; the owner axis goes back to Open. */
+	fun setMember(userId: String?) = editQuery { it.copy(member = userId, view = OwnerView.OPEN) }
+
+	/** #348 category chips: null = all, "" = uncategorized. */
+	fun setCategoryFilter(name: String?) = editQuery { it.copy(category = name) }
+
+	/** #348 due chips. */
+	fun setDueFilter(due: TaskDueFilter) = editQuery { it.copy(due = due) }
+
+	/** #350 a summary chip's ×: one Filters-sheet axis back to its default (a cleared #tag is saved). */
+	fun clearFilter(key: TaskFilterKey) = editQuery { it.clearing(key) }.also { persistPrefs() }
+
+	/** "Reset filters": everything but the saved sort. */
+	fun resetFilters() = editQuery { TaskQuery(sort = it.sort) }.also { persistPrefs() }
 
 	fun setScope(scope: ScopeChip) = editQuery { it.copy(scope = scope) }
 
@@ -148,6 +171,44 @@ class TasksViewModel(
 	fun skipTask(task: Task) = launchWrite { mutations.skip(task) }
 
 	fun clearCompleted() = launchWrite { mutations.clearCompleted() }
+
+	// ---- #345 inactive / #346 multi-select ---------------------------------------------------
+
+	fun setInactive(task: Task, inactive: Boolean) = launchWrite { bulk.setInactive(task, inactive) }
+
+	fun enterSelect(task: Task?) = _ui.update { state ->
+		if (task == null) state.withSelecting(true) else state.withSelectionToggled(task.id)
+	}
+
+	fun toggleSelected(task: Task) = _ui.update { it.withSelectionToggled(task.id) }
+
+	fun selectAll(ids: List<String>) = _ui.update { it.withAllSelected(ids) }
+
+	fun exitSelect() = _ui.update { it.withSelecting(false) }
+
+	fun bulkComplete() = launchWrite { bulk.completeSelected() }
+
+	fun bulkDelete() = launchWrite { bulk.deleteSelected() }
+
+	fun bulkInactive(inactive: Boolean) = launchWrite {
+		bulk.patchSelected(TaskUpdatePatch.inactive(inactive), if (inactive) "Set inactive" else "Set active")
+	}
+
+	fun bulkDue(day: LocalDate?) = launchWrite {
+		bulk.patchSelected(TaskUpdatePatch.dueDate(day?.let { "${it}T23:59:00" }), if (day == null) "Due date cleared" else "Due ${day}")
+	}
+
+	fun bulkAssign(userId: String?, name: String) = launchWrite {
+		bulk.patchSelected(TaskUpdatePatch.assignee(userId), if (userId == null) "Unassigned" else "Assigned to $name")
+	}
+
+	fun bulkPriority(priority: TaskPriority) = launchWrite {
+		bulk.patchSelected(TaskUpdatePatch.priority(priority.wire), "Priority set to ${priority.label}")
+	}
+
+	fun bulkCategory(name: String?) = launchWrite {
+		bulk.patchSelected(TaskUpdatePatch.category(name), if (name == null) "Category cleared" else "Moved to $name")
+	}
 
 	fun openEdit(task: Task) = _ui.update { it.withEditing(task) }
 

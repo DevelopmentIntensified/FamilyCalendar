@@ -105,7 +105,7 @@ describe('summarizePhoneFocus', () => {
 
 	it('gives an open session a start and no minutes yet', () => {
 		const summary = summarizePhoneFocus([session('t1', '2026-03-01T09:00:00Z', null)]);
-		expect(summary.get('t1')).toEqual({
+		expect(summary.get('t1')).toMatchObject({
 			phoneFocusMinutes: 0,
 			phoneFocusStartedAt: at('2026-03-01T09:00:00Z')
 		});
@@ -126,5 +126,27 @@ describe('summarizePhoneFocus', () => {
 		]);
 		expect(summary.has('t1')).toBe(false);
 		expect(summary.get('t2')?.phoneFocusMinutes).toBe(2);
+	});
+});
+
+describe('summarizePhoneFocus — the open session id (#347)', () => {
+	it('names the open session so the web can stop it', () => {
+		const out = summarizePhoneFocus([
+			{ id: 's1', taskId: 't1', startedAt: new Date('2026-09-15T10:00:00Z'), endedAt: null, absorbedAt: null }
+		]);
+		expect(out.get('t1')?.phoneFocusSessionId).toBe('s1');
+	});
+
+	it('is null when only closed sessions exist', () => {
+		const out = summarizePhoneFocus([
+			{
+				id: 's1',
+				taskId: 't1',
+				startedAt: new Date('2026-09-15T10:00:00Z'),
+				endedAt: new Date('2026-09-15T10:30:00Z'),
+				absorbedAt: null
+			}
+		]);
+		expect(out.get('t1')?.phoneFocusSessionId).toBeNull();
 	});
 });

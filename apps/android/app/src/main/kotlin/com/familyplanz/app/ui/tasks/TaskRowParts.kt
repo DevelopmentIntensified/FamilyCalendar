@@ -89,8 +89,13 @@ internal fun taskMetaSlots(
 ): List<MetaSlot> = buildList {
 	if (task.pending) add(MetaSlot(SlotKind.SAVING, "saving…"))
 	val tone = if (task.completed) null else dueTone(task.dueDate, today)
-	task.dueDate?.let { add(MetaSlot(SlotKind.DUE, "due ${it.take(10)}", tone)) }
-	if (!task.completed) lateLabel(task.dueDate, today)?.let { add(MetaSlot(SlotKind.LATE, it)) }
+	// Prototype A's due words ("Today", "3 days late", "Sat", "Nov 20"); the late count is the label itself.
+	val zone = java.time.ZoneId.systemDefault()
+	val clock = com.familyplanz.app.domain.tasks.TaskClock(today.atStartOfDay(zone).toInstant(), zone)
+	task.dueDate?.let { due ->
+		val label = com.familyplanz.app.domain.tasks.taskDueLabel(due, clock) ?: "due ${due.take(10)}"
+		add(MetaSlot(SlotKind.DUE, label, tone))
+	}
 	task.recurringLabel?.let { add(MetaSlot(SlotKind.RECUR, task.recurringLabel)) }
 	task.eventTitle?.let { add(MetaSlot(SlotKind.EVENT, it)) }
 	task.tags.forEach { tag -> add(MetaSlot(SlotKind.TAG, "#${tag.removePrefix("#")}")) }

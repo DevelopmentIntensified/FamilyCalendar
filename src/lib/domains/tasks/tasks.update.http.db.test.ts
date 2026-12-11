@@ -100,6 +100,7 @@ describe('PUT /api/tasks/[id] — field patches', () => {
 				focusMinutes: null,
 				focusStartedAt: null,
 				category: null,
+				inactive: false,
 				createdAt: '2026-01-01T00:00:00.000Z',
 				tags: ['alpha', 'zed']
 			}
@@ -397,6 +398,7 @@ describe('PUT /api/tasks/[id] — completion, cursor and undo', () => {
 				focusMinutes: null,
 				focusStartedAt: null,
 				category: null,
+				inactive: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -462,6 +464,7 @@ describe('PUT /api/tasks/[id] — completion, cursor and undo', () => {
 				focusMinutes: null,
 				focusStartedAt: null,
 				category: null,
+				inactive: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -547,6 +550,7 @@ describe('PUT /api/tasks/[id] — completion, cursor and undo', () => {
 				focusMinutes: null,
 				focusStartedAt: null,
 				category: null,
+				inactive: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -603,6 +607,7 @@ describe('PUT /api/tasks/[id] — completion, cursor and undo', () => {
 				focusMinutes: null,
 				focusStartedAt: null,
 				category: null,
+				inactive: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -664,6 +669,7 @@ describe('PUT /api/tasks/[id] — completion, cursor and undo', () => {
 				focusMinutes: null,
 				focusStartedAt: null,
 				category: null,
+				inactive: false,
 				createdAt: expect.stringMatching(ISO)
 			}
 		});
@@ -726,6 +732,7 @@ describe('PUT /api/tasks/[id] — completion, cursor and undo', () => {
 				focusMinutes: null,
 				focusStartedAt: null,
 				category: null,
+				inactive: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -795,6 +802,7 @@ describe('PUT /api/tasks/[id] — completion, cursor and undo', () => {
 				focusMinutes: null,
 				focusStartedAt: null,
 				category: null,
+				inactive: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -917,6 +925,7 @@ describe('PUT /api/tasks/[id] — body dispatch and refusals', () => {
 				focusMinutes: null,
 				focusStartedAt: null,
 				category: null,
+				inactive: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -962,6 +971,7 @@ describe('PUT /api/tasks/[id] — body dispatch and refusals', () => {
 				focusMinutes: null,
 				focusStartedAt: null,
 				category: null,
+				inactive: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -1257,6 +1267,7 @@ describe('PUT /api/tasks/[id] — visibility, assignment and collaboration', () 
 				focusMinutes: null,
 				focusStartedAt: null,
 				category: null,
+				inactive: false,
 				createdAt: expect.stringMatching(ISO)
 			}
 		});
@@ -1354,6 +1365,7 @@ describe('PUT /api/tasks/[id] — visibility, assignment and collaboration', () 
 				focusMinutes: null,
 				focusStartedAt: null,
 				category: null,
+				inactive: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});

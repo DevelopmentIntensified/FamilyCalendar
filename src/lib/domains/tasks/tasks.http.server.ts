@@ -19,6 +19,8 @@
  */
 import { created, endpoint, ok } from '$lib/kernel/http/endpoint.server';
 import { pageLoad } from '$lib/kernel/http/pageHandlers.server';
+import { getPhoneFocusOverlay } from './tasks.focus.service.server';
+import type { TaskPhoneFocus } from './tasks.focus.rules';
 import { listFamilyRoster, resolveMembershipFamilyId } from '$lib/domains/family/index.server';
 import { getTimeZone } from '$lib/domains/identity/index.server';
 import {
@@ -161,7 +163,7 @@ export const tasksPageLoad = pageLoad({
 		const familyId = await resolveMembershipFamilyId(ctx, actor.id);
 		const now = ctx.clock.now();
 		const loadWarnings: string[] = [];
-		const [sections, categories, roster, timeZone, recentCompletions] = await Promise.all([
+		const [sections, categories, roster, timeZone, recentCompletions, focus] = await Promise.all([
 			listTaskSections(ctx, actor),
 			listTaskCategories(ctx, actor),
 			listFamilyRoster(ctx, actor, familyId),
@@ -175,8 +177,28 @@ export const tasksPageLoad = pageLoad({
 				});
 				loadWarnings.push('recent check-offs');
 				return [];
+			}),
+			// #347: the caller's own focus sessions, so the web can show and stop them.
+			getPhoneFocusOverlay(ctx, actor).catch((error: unknown) => {
+				ctx.log.warn('tasks_focus_overlay_failed', {
+					message: error instanceof Error ? error.message : String(error)
+				});
+				loadWarnings.push('focus sessions');
+				return new Map<string, TaskPhoneFocus>();
 			})
 		]);
+		const taskLists = {
+			...sections,
+			myTasks: sections.myTasks.map((row) => {
+				const own = focus.get(row.id);
+				return {
+					...row,
+					phoneFocusMinutes: own?.phoneFocusMinutes ?? 0,
+					phoneFocusStartedAt: own?.phoneFocusStartedAt?.toISOString() ?? null,
+					phoneFocusSessionId: own?.phoneFocusSessionId ?? null
+				};
+			})
+		};
 		return {
 			user: { id: actor.id },
 			userSettings: { timeZone: timeZone ?? 'UTC' },
@@ -187,7 +209,7 @@ export const tasksPageLoad = pageLoad({
 				lastName: member.lastName ?? ''
 			})),
 			taskCategories: categories.map(({ id, name }) => ({ id, name })),
-			taskLists: sections,
+			taskLists,
 			recentCompletions,
 			loadWarnings
 		};

@@ -51,6 +51,8 @@ function fakeApi(overrides: Partial<TasksApi> = {}): TasksApi {
 		removeCategory: unexpected,
 		focusCommand: unexpected,
 		listUnabsorbedSessions: unexpected,
+		startFocusSession: unexpected,
+		endFocusSession: unexpected,
 		...overrides
 	};
 }
@@ -258,5 +260,90 @@ describe('TaskQuickAddState — priority and due phrases reach the POST body', (
 			dueDate: row.dueDate,
 			...(row.assignedTo !== undefined ? { assignedTo: row.assignedTo } : {})
 		});
+	});
+});
+
+/** The C quick-add's chip row: Today/Tomorrow/Weekend, the avatars, the priority cycle, ↻ Weekly. */
+describe('TaskQuickAddState — the detail chips', () => {
+	const ok = () =>
+		vi.fn<TasksApi['create']>(async () => ({
+			ok: true as const,
+			data: { success: true as const, task: wireTask() }
+		}));
+
+	it('toggles a due chip on and off, and Weekend lands on the coming Saturday', () => {
+		const { state } = buildState({});
+		state.toggleDueChip('tomorrow');
+		expect(state.dueChip).toBe('tomorrow');
+		expect(state.dueDate).toBe('2026-09-16');
+		state.toggleDueChip('weekend');
+		expect(state.dueDate).toBe('2026-09-19');
+		state.toggleDueChip('weekend');
+		expect(state.dueChip).toBeNull();
+		expect(state.dueDate).toBe('');
+	});
+
+	it('drops the due chip when the date picker is used', () => {
+		const { state } = buildState({});
+		state.toggleDueChip('today');
+		state.setDueDate('2026-10-01');
+		expect(state.dueChip).toBeNull();
+	});
+
+	it('cycles the priority chip Normal → High → Low → Normal', () => {
+		const { state } = buildState({});
+		expect(state.priorityChip).toBe('normal');
+		state.cyclePriority();
+		expect(state.priorityChip).toBe('high');
+		state.cyclePriority();
+		expect(state.priorityChip).toBe('low');
+		state.cyclePriority();
+		expect(state.priorityChip).toBe('normal');
+	});
+
+	it('sends the chips as fallbacks and resets due, priority and weekly after the add', async () => {
+		const create = ok();
+		const { state } = buildState({ api: fakeApi({ create }) });
+		state.setWho('u2');
+		state.cyclePriority();
+		state.toggleWeekly();
+		state.toggleDueChip('today');
+		state.setTitle('Water plants');
+		await state.add();
+		expect(create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				title: 'Water plants',
+				assignedTo: 'u2',
+				priority: 'high',
+				recurrenceFrequency: 'weekly',
+				recurrenceInterval: 1,
+				dueDate: '2026-09-15T23:59:00'
+			})
+		);
+		expect(state.priorityChip).toBe('normal');
+		expect(state.weekly).toBe(false);
+		expect(state.dueChip).toBeNull();
+		expect(state.who).toBe('u2');
+	});
+
+	it('lets the typed phrase win over the chips', async () => {
+		const create = ok();
+		const { state } = buildState({ api: fakeApi({ create }) });
+		state.setWho('family');
+		state.cyclePriority();
+		state.setTitle('Call grandma @maya !low');
+		await state.add();
+		expect(create).toHaveBeenCalledWith(
+			expect.objectContaining({ assignedTo: 'u2', priority: 'low', familyId: null })
+		);
+	});
+
+	it('files a Family-chip task in the family, with nobody assigned', async () => {
+		const create = ok();
+		const { state } = buildState({ api: fakeApi({ create }), familyId: 'f1' });
+		state.setWho('family');
+		state.setTitle('Clean the garage');
+		await state.add();
+		expect(create).toHaveBeenCalledWith(expect.objectContaining({ familyId: 'f1', assignedTo: null }));
 	});
 });
