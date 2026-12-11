@@ -60,9 +60,11 @@ enum class TimeFilter(val label: String, val bucket: UrgencyBucket?) {
 	DONE("Done", UrgencyBucket.DONE),
 }
 
-/** A finished task is `DONE` whatever its date says. */
+/** A finished task is `DONE` whatever its date says; a parked one is `UPNEXT` (#345). */
 fun urgencyBucket(task: Task, clock: TaskClock): UrgencyBucket = when {
 	task.completed -> UrgencyBucket.DONE
+	// #345: parked work is never urgent, however late its date.
+	task.inactive -> UrgencyBucket.UPNEXT
 	isOverdue(task.dueDate, clock) -> UrgencyBucket.OVERDUE
 	isDueToday(task.dueDate, clock) -> UrgencyBucket.TODAY
 	else -> UrgencyBucket.UPNEXT

@@ -155,6 +155,13 @@ class TaskOverviewTest {
 	}
 
 	@Test
+	fun `a parked task is never overdue or today, so the Overdue chip leaves it`() {
+		assertEquals(UrgencyBucket.UPNEXT, urgencyBucket(task("p", due = "2026-11-01", inactive = true), clock))
+		assertEquals(UrgencyBucket.UPNEXT, urgencyBucket(task("q", due = "2026-11-04", inactive = true), clock))
+		assertEquals(UrgencyBucket.DONE, urgencyBucket(task("r", completed = true, inactive = true), clock))
+	}
+
+	@Test
 	fun `flat sort sinks parked tasks below active ones but above done`() {
 		val rows = listOf(
 			task("parked-late", due = "2026-11-01", inactive = true),
