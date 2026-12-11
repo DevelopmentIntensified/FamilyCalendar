@@ -15,6 +15,7 @@ Short rollup of active work. The full history up to 2026-11-11 is in [archive/ST
 - [#341](issues/341-grocery-store-field-no-options.md) Grocery store field offers the family's previously used stores, not only open items' (done).
 - [#342](issues/342-grocery-colour-500-prod.md) Grocery family colour 500 on prod: fixed on test by fd7ea7e, ships with the next merge to main (done).
 - [#343](issues/343-grocery-store-combobox.md) Grocery store field is a type-ahead drop-down with "Add new", web + Android (done).
+- [#349](issues/349-month-dense-day-marks.md) Phone month grid: a busy day (3+ items) draws one kind mark per item in its calendar colour, 3×3 then `+N`; cell name says the count. Web + Android (done).
 
 ## Performance (active tickets)
 

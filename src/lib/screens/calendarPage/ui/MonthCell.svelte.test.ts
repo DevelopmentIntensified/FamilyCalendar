@@ -49,19 +49,36 @@ const task: CalendarPageTaskRow = {
 	recurrenceInterval: null
 };
 
-function renderCell(rows: CalendarPageDisplayRow[], tasks: CalendarPageTaskRow[] = []) {
+function renderCell(
+	rows: CalendarPageDisplayRow[],
+	tasks: CalendarPageTaskRow[] = [],
+	{ narrow = false, selectionMode = false } = {}
+) {
+	const opened: string[] = [];
 	const state = {
 		days: new Map([['2026-03-10', { rows, tasks }]]),
 		todayKey: '2026-03-01',
 		now: new Date('2026-03-10T00:00:00.000Z'),
-		selectionMode: false,
+		selectionMode,
 		selectedSet: new Set<string>(),
-		shell: { calendars: [] }
+		shell: { calendars: [{ id: 'personal', name: 'Personal', color: '#0ea5e9' }] },
+		openDaySheet: (day: DateTime) => opened.push(`sheet:${day.toISODate()}`),
+		openDay: (day: DateTime) => opened.push(`day:${day.toISODate()}`)
 	} as unknown as CalendarPageState;
-	render(MonthCell, { props: { state, day: DAY, inMonth: true, narrow: false } });
+	render(MonthCell, { props: { state, day: DAY, inMonth: true, narrow } });
+	return opened;
 }
 
 const chips = () => document.querySelector('[data-testid="month-chips"]')!;
+const icons = () => document.querySelector('[data-testid="month-icons"]');
+const marks = () => [...document.querySelectorAll<HTMLElement>('[data-month-icon]')];
+const rows = (n: number, allDay = 0) =>
+	Array.from({ length: n }, (_, i) => ({
+		...row(`e${i + 1}`, `Event ${i + 1}`),
+		allDay: i < allDay
+	}));
+const tasks = (n: number) =>
+	Array.from({ length: n }, (_, i) => ({ ...task, id: `t${i + 1}`, title: `Task ${i + 1}` }));
 const disc = () => document.querySelector('[data-testid="day-disc"]')!;
 
 afterEach(cleanup);
@@ -97,5 +114,69 @@ describe('MonthCell stacked chips (#329)', () => {
 		const label = screen.getByText('Water plants');
 		expect(label.className).toMatch(/\btruncate\b/);
 		expect(label.closest('button')!.className).toMatch(/(^|\s)w-full\b/);
+	});
+});
+
+describe('MonthCell on a phone: busy days become one mark per item (#349)', () => {
+	it('keeps chips while two fit', () => {
+		renderCell(rows(1), tasks(1), { narrow: true });
+		expect(icons()).toBeNull();
+		expect(screen.getByText('Event 1')).toBeTruthy();
+		expect(screen.getByText('Task 1')).toBeTruthy();
+	});
+
+	it('turns every item of a busy day into a mark: kind shape, calendar colour, task uncoloured', () => {
+		renderCell(rows(4, 1), tasks(2), { narrow: true });
+		expect(document.querySelector('[data-testid="month-chips"]')).toBeNull();
+		expect(icons()!.getAttribute('aria-hidden')).toBe('true');
+		expect(marks().map((m) => m.dataset.monthIcon)).toEqual([
+			'allDay',
+			'timed',
+			'timed',
+			'timed',
+			'task',
+			'task'
+		]);
+		expect(marks()[0]!.style.getPropertyValue('--chip-color').trim()).toBe('#0ea5e9');
+		expect(marks()[4]!.style.getPropertyValue('--chip-color')).toBe('');
+		expect(screen.queryByText('Event 1')).toBeNull();
+	});
+
+	it('says the count and the split in the cell name', () => {
+		renderCell(rows(4), tasks(2), { narrow: true });
+		expect(
+			screen.getByRole('button', { name: 'Open 03-10-2026 — Mar 10, 6 items: 4 events, 2 tasks' })
+		).toBeTruthy();
+	});
+
+	it('names the count on a chip day too, since phone chips are inert', () => {
+		renderCell(rows(2), [], { narrow: true });
+		expect(screen.getByRole('button', { name: 'Open 03-10-2026 — Mar 10, 2 events' })).toBeTruthy();
+	});
+
+	it('shows eight marks and a +N token once even marks overflow', () => {
+		renderCell(rows(10), tasks(2), { narrow: true });
+		expect(marks()).toHaveLength(8);
+		expect(icons()!.textContent).toContain('+4');
+		expect(screen.queryByText(/more/)).toBeNull();
+	});
+
+	it('still opens the day sheet on a tap', async () => {
+		const opened = renderCell(rows(6), [], { narrow: true });
+		screen.getByRole('button', { name: /^Open 03-10-2026/ }).click();
+		expect(opened).toEqual(['sheet:2026-03-10']);
+	});
+
+	it('keeps chips in Selection mode so each event stays selectable', () => {
+		renderCell(rows(6), [], { narrow: true, selectionMode: true });
+		expect(icons()).toBeNull();
+		expect(screen.getByText('Event 1')).toBeTruthy();
+	});
+
+	it('leaves a wide cell as it was: chips, +N more, the plain name', () => {
+		renderCell(rows(6), [], { narrow: false });
+		expect(icons()).toBeNull();
+		expect(screen.getByText('+3 more')).toBeTruthy();
+		expect(screen.getByRole('button', { name: 'Open 03-10-2026' })).toBeTruthy();
 	});
 });

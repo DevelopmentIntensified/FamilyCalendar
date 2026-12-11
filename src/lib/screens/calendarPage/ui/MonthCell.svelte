@@ -12,12 +12,26 @@
 	Chips fork the same way: a narrow cell keeps them inert so the whole cell
 	stays one tap that opens the sheet, while a wide cell lets a chip open its
 	own event (the legacy pre-#145 desktop answer — a pointer can aim).
+
+	#349: a phone cell (below md, outside Selection mode) holds two chips. A
+	busier day draws EVERY item as one mark instead — calendar's own kind glyph
+	in the row's calendar colour (a due task stays uncoloured) — in a 3×3 grid,
+	the ninth slot a `+N` token when even marks overflow. The marks are
+	decoration (aria-hidden); the cell's name says the count and the split.
 -->
 <script lang="ts">
 	import { DateTime } from 'luxon';
 	import type { CalendarPageState } from '../calendarPage.state.svelte';
-	import { monthCellOverflow } from '../calendarPage.grid.rules';
+	import type { ChipKind } from '$lib/domains/calendar/index';
+	import {
+		MONTH_CELL_NARROW_CAPACITY,
+		calendarChipRowOf,
+		monthCellDensity,
+		monthCellOverflow,
+		monthCellSummary
+	} from '../calendarPage.grid.rules';
 	import CalendarChip from './CalendarChip.svelte';
+	import CalendarMark from './CalendarMark.svelte';
 	import TaskChip from './TaskChip.svelte';
 
 	interface Props {
@@ -40,6 +54,29 @@
 	const shownRows = $derived(bucket.rows.slice(0, overflow.events));
 	const shownTasks = $derived(bucket.tasks.slice(0, overflow.tasks));
 
+	// #349: only a phone cell outside Selection mode trades chips for marks
+	// (Selection needs a chip per event to toggle).
+	const dense = $derived(
+		narrow && !state.selectionMode
+			? monthCellDensity(
+					[...bucket.rows.map((row) => ({ row })), ...bucket.tasks.map((task) => ({ task }))],
+					MONTH_CELL_NARROW_CAPACITY
+				)
+			: null
+	);
+	const marks = $derived(
+		dense?.mode === 'icons'
+			? dense.visible.map((item): { id: string; kind: ChipKind; style: string } => {
+					if ('task' in item) return { id: `t:${item.task.id}`, kind: 'task', style: '' };
+					const { shell } = calendarChipRowOf(item.row, state.shell.calendars, 'glyph');
+					return { id: `e:${item.row.id}`, kind: shell.kind, style: shell.style };
+				})
+			: []
+	);
+	const summary = $derived(
+		narrow ? monthCellSummary(day.toFormat('LLL d'), bucket.rows.length, bucket.tasks.length) : ''
+	);
+
 	function tap() {
 		if (!state.selectionMode && narrow) state.openDaySheet(day);
 		else state.openDay(day);
@@ -48,7 +85,7 @@
 
 <div
 	data-testid="month-day-cell"
-	class="group relative h-[72px] min-h-0 overflow-hidden rounded-[14px] border px-2 pb-2.5 pt-2 transition-colors md:h-[92px] lg:h-[104px] {isToday
+	class="group relative h-[72px] min-h-0 overflow-hidden rounded-[14px] border px-2 pb-1 pt-1 transition-colors md:h-[92px] md:pb-2.5 md:pt-2 lg:h-[104px] {isToday
 		? 'border-primary-300 bg-primary-50/40 ring-1 ring-inset ring-primary-200'
 		: !inMonth
 			? 'border-slate-100 bg-slate-50/50'
@@ -59,7 +96,7 @@
 	<button
 		type="button"
 		class="absolute inset-0 z-0 rounded-[14px] focus:outline-none focus:ring-2 focus:ring-primary-400"
-		aria-label="Open {day.toFormat('MM-dd-yyyy')}"
+		aria-label="Open {day.toFormat('MM-dd-yyyy')}{summary ? ` — ${summary}` : ''}"
 		onclick={tap}
 	></button>
 
@@ -111,7 +148,7 @@
 		     chip below starts at one left edge and spans the cell. -->
 		<span
 			data-testid="day-disc"
-			class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold {isToday
+			class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[13px] font-bold md:h-7 md:w-7 {isToday
 				? 'bg-primary-600 text-white'
 				: !inMonth
 					? 'text-slate-500'
@@ -119,39 +156,63 @@
 		>
 			{day.day}
 		</span>
-		<div
-			data-testid="month-chips"
-			class="flex min-h-0 flex-1 flex-col items-stretch gap-y-[2px] overflow-hidden {state.selectionMode
-				? 'pointer-events-auto'
-				: narrow
-					? 'pointer-events-none'
-					: '[&>button]:pointer-events-auto'}"
-			inert={!state.selectionMode && narrow ? true : undefined}
-		>
-			{#each shownRows as row (row.id)}
-				<CalendarChip
-					{row}
-					calendars={state.shell.calendars}
-					density="glyph"
-					class="w-full"
-					selectionMode={state.selectionMode}
-					selected={state.selectedSet.has(row.id)}
-					onopen={(target) => state.openEdit(target.id)}
-					onselect={(target) => state.toggleSelect(target.id)}
-				/>
-			{/each}
-			{#each shownTasks as task (task.id)}
-				<TaskChip
-					{task}
-					now={state.now}
-					onopen={(row) => state.openTaskDetail(row.id)}
-					density="glyph"
-					class="w-full"
-				/>
-			{/each}
-		</div>
+		{#if dense?.mode === 'icons'}
+			<div
+				data-testid="month-icons"
+				aria-hidden="true"
+				class="grid min-h-0 flex-1 grid-cols-[repeat(3,10px)] content-start gap-[2px] overflow-hidden pt-0.5"
+			>
+				{#each marks as mark (mark.id)}
+					<span
+						data-month-icon={mark.kind}
+						class="inline-flex h-[10px] w-[10px] items-center justify-center"
+						style={mark.style || undefined}
+					>
+						<CalendarMark kind={mark.kind} density="glyph" />
+					</span>
+				{/each}
+				{#if dense.overflow > 0}
+					<span
+						class="h-[10px] whitespace-nowrap text-[9px] font-semibold leading-[10px] text-slate-600"
+						>+{dense.overflow}</span
+					>
+				{/if}
+			</div>
+		{:else}
+			<div
+				data-testid="month-chips"
+				class="flex min-h-0 flex-1 flex-col items-stretch gap-y-[2px] overflow-hidden {state.selectionMode
+					? 'pointer-events-auto'
+					: narrow
+						? 'pointer-events-none'
+						: '[&>button]:pointer-events-auto'}"
+				inert={!state.selectionMode && narrow ? true : undefined}
+			>
+				{#each shownRows as row (row.id)}
+					<CalendarChip
+						{row}
+						calendars={state.shell.calendars}
+						density="glyph"
+						class="w-full"
+						selectionMode={state.selectionMode}
+						selected={state.selectedSet.has(row.id)}
+						onopen={(target) => state.openEdit(target.id)}
+						onselect={(target) => state.toggleSelect(target.id)}
+					/>
+				{/each}
+				{#each shownTasks as task (task.id)}
+					<TaskChip
+						{task}
+						now={state.now}
+						onopen={(row) => state.openTaskDetail(row.id)}
+						density="glyph"
+						class="w-full"
+					/>
+				{/each}
+			</div>
+		{/if}
 
-		{#if overflow.showOverflow && overflow.overflow > 0}
+		{#if dense?.mode !== 'icons' && overflow.showOverflow && overflow.overflow > 0}
 			<div class="relative z-10 mt-px shrink-0">
 				<button
 					type="button"
