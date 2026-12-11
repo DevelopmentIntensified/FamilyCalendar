@@ -13,6 +13,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { slide } from 'svelte/transition';
+	import { isAnonymousAccount } from '$lib/domains/identity';
 	import { trapFocus } from '$lib/kernel/ui/trapFocus';
 	import { shellNavItems } from '../shell.nav.rules';
 	import type { ShellUserSummary } from '../shell.contract';
@@ -100,6 +101,16 @@
 		{/if}
 		<div class="mt-4 flex flex-col gap-2 border-t border-slate-200 pt-3">
 			{#if isLoggedIn}
+				<!-- #334: a guest logs in without logging out (merge offered after). -->
+				{#if isAnonymousAccount(user)}
+					<a
+						href="/login"
+						onclick={onNavigate}
+						class="block rounded-lg border border-slate-300 px-3 py-2.5 text-center text-base font-medium text-slate-700"
+					>
+						Log in to my account
+					</a>
+				{/if}
 				<form action="/api/logout" method="POST" class="block" onsubmit={onLogoutSubmit}>
 					<button
 						type="submit"

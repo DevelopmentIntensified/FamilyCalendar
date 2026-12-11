@@ -13,10 +13,11 @@ afterEach(cleanup);
 
 const redirect = () => {};
 
-function renderLogin(data: { isLoggedIn?: boolean; mergeMode?: boolean } = {}) {
+function renderLogin(data: { isLoggedIn?: boolean; isGuest?: boolean; mergeMode?: boolean } = {}) {
 	return render(LoginScreen, {
 		data: {
 			isLoggedIn: data.isLoggedIn ?? false,
+			isGuest: data.isGuest ?? false,
 			mergeMode: data.mergeMode ?? false,
 			redirectTo: '/calendar'
 		},
@@ -63,5 +64,15 @@ describe('LoginScreen', () => {
 		renderLogin({ isLoggedIn: true });
 		expect(screen.getByRole('link', { name: 'Go to Calendar' })).toBeTruthy();
 		expect(screen.queryByLabelText('Password')).toBeNull();
+	});
+
+	it('lets a guest log in without logging out, and says the merge is offered after (#334)', () => {
+		renderLogin({ isGuest: true });
+		expect(screen.getByLabelText('Password')).toBeTruthy();
+		expect(screen.queryByText('You are already logged in.')).toBeNull();
+		expect(screen.getByText(/merge the guest calendar/i)).toBeTruthy();
+		const back = screen.getByRole('link', { name: 'Back to my guest calendar' });
+		expect(back.getAttribute('href')).toBe('/calendar');
+		expect(screen.queryByText('Start planning — no account needed')).toBeNull();
 	});
 });

@@ -69,6 +69,8 @@ import { acceptInviteEmail, readInviteEmailToken } from './access.inviteEmail.se
 /** The `/login` page's data (`login/+page.server.ts:6-15`). */
 export type LoginPageData = {
 	readonly isLoggedIn: boolean;
+	/** #334: an Anonymous Account — the form shows, with the merge note. */
+	readonly isGuest: boolean;
 	readonly mergeMode: boolean;
 	readonly redirectTo: string;
 };
@@ -78,6 +80,7 @@ export const loginPage = pageLoad<'optional', LoginPageData>({
 	auth: 'optional',
 	handle: async ({ actor, event }) => ({
 		isLoggedIn: isRegisteredPerson(actor),
+		isGuest: isGuestPerson(actor),
 		// `?merge=1` keeps the form up even though the guest has a session.
 		mergeMode: event.url.searchParams.get('merge') === '1',
 		redirectTo: authRedirectTarget(event.url.searchParams.get('redirect'), CALENDAR_LANDING_PATH)

@@ -35,6 +35,10 @@ export const LOGIN_HEADING = 'Welcome Back';
 export const LOGIN_SIGNED_IN_COPY = 'You are already logged in.';
 export const LOGIN_MERGE_BANNER =
 	"Log in with the account tied to this email, and we'll merge the calendar you've added on this device into it.";
+/** #334: a guest signs in without logging out; /merge-guest asks after. */
+export const LOGIN_GUEST_COPY =
+	"Log in to your existing account. Afterwards we'll ask whether to merge the guest calendar on this device into it.";
+export const LOGIN_GUEST_BACK = 'Back to my guest calendar';
 export const LOGIN_CODE_HEADING = 'Check Your Email';
 export const LOGIN_CODE_SENT = "We've sent a login code to";
 export const LOGIN_CODE_LABEL = 'Login code';

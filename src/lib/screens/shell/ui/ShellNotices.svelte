@@ -133,10 +133,13 @@
 			⚠️ Guest calendar — inactive accounts are deleted after 90 days.
 			<strong>{notice.daysLeft} day{notice.daysLeft === 1 ? '' : 's'} left.</strong>
 			<a href="/claim" class="font-semibold underline">Save your data with an email</a>
+			· <a href="/login" class="font-semibold underline">Already have an account? Log in</a>
 		{:else}
 			You're using a guest calendar — your events can't sync to other devices.
 			<a href="/claim" class="font-semibold underline">Add an email to save them</a>
 			<span class="text-amber-800">(deleted after 90 days of inactivity)</span>
+			<!-- #334: an existing account logs in from here; /merge-guest offers the merge. -->
+			· <a href="/login" class="font-semibold underline">Already have an account? Log in</a>
 		{/if}
 	</div>
 {/if}

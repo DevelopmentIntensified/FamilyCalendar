@@ -37,6 +37,16 @@ function renderMenu(props: { user: ShellUserSummary | null; activeHref?: string 
 }
 
 describe('ShellMobileMenu', () => {
+	it('offers a guest session a Log in link alongside Logout (#334)', () => {
+		renderMenu({ user: { ...summary(), email: 'g1@anonymous.placeholder.invalid' } });
+		expect(screen.getByRole('link', { name: /log in/i })).toHaveAttribute('href', '/login');
+		expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument();
+		cleanup();
+
+		renderMenu({ user: summary() });
+		expect(screen.queryByRole('link', { name: /log in/i })).toBeNull();
+	});
+
 	it('shows the sign-in CTAs for guests and the account rows for members', () => {
 		renderMenu({ user: null });
 		expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/login');
