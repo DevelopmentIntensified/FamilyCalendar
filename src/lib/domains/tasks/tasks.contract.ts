@@ -771,6 +771,8 @@ export type TaskPageRow = {
 	readonly creatorFirstName: string | null;
 	readonly eventTitle: string | null;
 	readonly eventStart: string | null;
+	/** Parked: not done, not deleted, sinks below active rows (#334). Absent = active. */
+	readonly inactive?: boolean;
 };
 
 /** One member of the viewer's family roster, as the group layout supplies it. */

@@ -149,7 +149,7 @@ describe('TasksPageState — completion', () => {
 		await done;
 		expect(state.openTasks).toHaveLength(1);
 		expect(refresh).toHaveBeenCalledOnce();
-		expect(toasts.items).toEqual([{ kind: 'success', text: '"Wash the car" marked done.' }]);
+		expect(toasts.items).toMatchObject([{ kind: 'success', text: '"Wash the car" marked done.' }]);
 	});
 
 	it('toasts as soon as the server confirms — not after the slow re-read', async () => {
@@ -167,7 +167,7 @@ describe('TasksPageState — completion', () => {
 		});
 		const done = state.toggle('t1');
 		await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
-		expect(toasts.items).toEqual([{ kind: 'success', text: '"Wash the car" marked done.' }]);
+		expect(toasts.items).toMatchObject([{ kind: 'success', text: '"Wash the car" marked done.' }]);
 		reread.resolve();
 		await done;
 	});
@@ -543,5 +543,86 @@ describe('TasksPageState — Assignments card', () => {
 		expect(state.assignments.toAccept.map((row) => row.id)).toEqual(['inbox']);
 		expect(state.assignments.askedFor.map((row) => row.id)).toEqual(['sent']);
 		expect(state.assignments.waiting).toBe(1);
+	});
+});
+
+const dayIso = (offset: number) => new Date(2026, 8, 15 + offset, 23, 59, 0, 0).toISOString();
+
+describe('TasksPageState — the C filters (#333, #337)', () => {
+	const rows: Row[] = [
+		{ id: 'late', dueDate: dayIso(-2), category: 'School', assignedTo: 'u2', assignmentStatus: 'accepted' },
+		{ id: 'today', dueDate: dayIso(0), category: 'Home' },
+		{ id: 'tomorrow', dueDate: dayIso(1), category: 'school' },
+		{ id: 'far', dueDate: dayIso(12) },
+		{ id: 'none' }
+	];
+
+	it('filters by due', () => {
+		const { state } = buildState({ rows });
+		state.setDueFilter('overdue');
+		expect(state.matched.map((row) => row.id)).toEqual(['late']);
+		state.setDueFilter('week');
+		expect(state.matched.map((row) => row.id)).toEqual(['today', 'tomorrow']);
+		state.setDueFilter('none');
+		expect(state.matched.map((row) => row.id)).toEqual(['none']);
+		expect(state.anyFilterActive).toBe(true);
+	});
+
+	it('filters by category, case-insensitively', () => {
+		const { state } = buildState({ rows });
+		state.setCategoryFilter('School');
+		expect(state.matched.map((row) => row.id)).toEqual(['late', 'tomorrow']);
+		expect(state.anyFilterActive).toBe(true);
+	});
+
+	it('filters by family member; picking one clears the owner view and back', () => {
+		const { state } = buildState({ rows });
+		state.setView('created');
+		state.setMember('u2');
+		expect(state.view).toBe('any');
+		expect(state.matched.map((row) => row.id)).toEqual(['late']);
+		state.setView('mine');
+		expect(state.member).toBeNull();
+	});
+
+	it('resets every filter at once', () => {
+		const { state } = buildState({ rows });
+		state.setDueFilter('today');
+		state.setCategoryFilter('Home');
+		state.setMember('u2');
+		state.setSearchQuery('x');
+		state.setTagFilter('y');
+		state.setChip('public');
+		state.setTimeFilter('done');
+		state.resetFilters();
+		expect(state.anyFilterActive).toBe(false);
+		expect(state.matched).toHaveLength(5);
+	});
+
+	it('lays the shown rows into prototype A columns and a Top 3', () => {
+		const { state } = buildState({ rows });
+		expect(state.columns.map((column) => column.items.map((row) => row.id))).toEqual([
+			['late', 'today'],
+			['tomorrow'],
+			['far', 'none']
+		]);
+		expect(state.topThree.map((row) => row.id)).toEqual(['late', 'today', 'tomorrow']);
+	});
+});
+
+describe('TasksPageState — one-off completion undo (prototype toast)', () => {
+	it('offers Undo on a one-off completion that toggles it back', async () => {
+		const update = vi.fn(async () => ({
+			ok: true as const,
+			data: { success: true as const, task: wireTask({ title: 'Wash the car' }) }
+		}));
+		const { state, toasts } = buildState({ api: fakeApi({ update }), rows: [{ id: 't1' }] });
+		await state.toggle('t1');
+		const toast = toasts.items[0] as { text: string; action?: { label: string; run: () => void } };
+		expect(toast.text).toBe('"Wash the car" marked done.');
+		expect(toast.action?.label).toBe('Undo');
+		toast.action?.run();
+		await vi.waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+		expect(update).toHaveBeenLastCalledWith('t1', { toggleComplete: true });
 	});
 });

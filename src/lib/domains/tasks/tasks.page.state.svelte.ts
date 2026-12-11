@@ -29,6 +29,14 @@ import type {
 import { buildTaskEditPayload, type TaskEditDraft } from './tasks.editor.rules';
 import { taskRecurringCompleteText, taskRecurringSkipText } from './tasks.display.rules';
 import {
+	matchesTaskCategory,
+	matchesTaskDue,
+	matchesTaskMember,
+	taskDueColumns,
+	taskTopThree,
+	type TaskDueFilter
+} from './tasks.overview.rules';
+import {
 	matchesTaskChip,
 	matchesTaskSearch,
 	matchesTaskTagFilter,
@@ -106,6 +114,10 @@ export class TasksPageState {
 	searchQuery = $state('');
 	sortBy = $state<TaskSortKey>('urgency');
 	tagFilter = $state('');
+	/** The C top's extra axes (#333/#337): who it is for, its category, its due window. */
+	member = $state<string | null>(null);
+	categoryFilter = $state<string>('all');
+	dueFilter = $state<TaskDueFilter>('any');
 	busyId = $state<string | null>(null);
 	focusBusyId = $state<string | null>(null);
 	celebratingId = $state<string | null>(null);
@@ -210,6 +222,9 @@ export class TasksPageState {
 		[...this.timeView.rows].sort((a, b) => sortTaskRows(a, b, this.sortBy, this.clock()))
 	);
 	split = $derived(splitTasksByRecurrence(this.rows));
+	/** Prototype A: the Top 3 strip and the Today / Upcoming / Later columns. */
+	topThree = $derived(taskTopThree(this.rows, this.clock()));
+	columns = $derived(taskDueColumns(this.rows, this.clock()));
 	completedThisWeek = $derived(this.timeView.doneThisWeek);
 	/** The Assignments card: self-assignments dropped, "waiting" = pending only. */
 	assignments = $derived(taskAssignmentsCard(this.pendingAssignments, this.requestedByMe));
@@ -217,14 +232,18 @@ export class TasksPageState {
 	tagFilterActive = $derived(this.tagFilter.trim().length > 0);
 	queryActive = $derived(this.searchQuery.trim().length > 0);
 	chipActive = $derived(this.chip !== 'all');
-	viewActive = $derived(this.view !== 'any');
+	viewActive = $derived(this.view !== 'any' || this.member !== null);
+	categoryActive = $derived(this.categoryFilter !== 'all');
+	dueActive = $derived(this.dueFilter !== 'any');
 	timeActive = $derived(this.timeFilter !== 'all');
 	anyFilterActive = $derived(
 		this.tagFilterActive ||
 			this.queryActive ||
 			this.chipActive ||
 			this.viewActive ||
-			this.timeActive
+			this.timeActive ||
+			this.categoryActive ||
+			this.dueActive
 	);
 
 	// --- Filters --------------------------------------------------------------
@@ -233,12 +252,16 @@ export class TasksPageState {
 		return (
 			matchesTaskChip(row, this.chip) &&
 			matchesTaskTagFilter(row.tags, this.tagFilter) &&
-			matchesTaskSearch(row, this.searchQuery, this.memberName)
+			matchesTaskSearch(row, this.searchQuery, this.memberName) &&
+			matchesTaskCategory(row, this.categoryFilter) &&
+			matchesTaskDue(row, this.dueFilter, this.clock())
 		);
 	}
 
 	private inView(row: TaskPageRow): boolean {
-		return taskInOwnerView(row, this.view, this.currentUserId);
+		return (
+			taskInOwnerView(row, this.view, this.currentUserId) && matchesTaskMember(row, this.member)
+		);
 	}
 
 	setChip(chip: TaskChip): void {
@@ -247,6 +270,33 @@ export class TasksPageState {
 
 	setView(view: TaskOwnerView): void {
 		this.view = view;
+		this.member = null;
+	}
+
+	/** A person chip: one family member's assignments (the owner view steps aside). */
+	setMember(member: string | null): void {
+		this.member = member;
+		this.view = 'any';
+	}
+
+	setCategoryFilter(category: string): void {
+		this.categoryFilter = category;
+	}
+
+	setDueFilter(filter: TaskDueFilter): void {
+		this.dueFilter = filter;
+	}
+
+	/** The empty state's "Reset filters": every axis back to everything. */
+	resetFilters(): void {
+		this.chip = 'all';
+		this.view = 'any';
+		this.member = null;
+		this.timeFilter = 'all';
+		this.searchQuery = '';
+		this.categoryFilter = 'all';
+		this.dueFilter = 'any';
+		this.setTagFilter('');
 	}
 
 	setTimeFilter(filter: TaskTimeFilter): void {
@@ -380,7 +430,12 @@ export class TasksPageState {
 			this.toasts.success(taskRecurringCompleteText(updated, this.clock()), action);
 			return;
 		}
-		this.toasts.success(`"${task.title}" marked done.`);
+		this.toasts.success(`"${task.title}" marked done.`, {
+			label: 'Undo',
+			run: () => {
+				void this.toggle(taskId);
+			}
+		});
 	}
 
 	/** Undo a recurring completion: restore the cursor, count and history row. */
