@@ -214,6 +214,28 @@ describe('MarketingHeader', () => {
 		expect(trigger).toHaveAttribute('aria-expanded', 'false');
 	});
 
+	it('offers a guest session Log in in both menus, without logging out (#334)', async () => {
+		const guest = viewer({ firstName: '', lastName: '', email: 'g1@anonymous.placeholder.invalid' });
+		renderHeader({ isLoggedIn: true, user: guest });
+		const container = document.querySelector('[data-testid="profile-dropdown-container"]');
+		if (!container) throw new Error('expected the profile container');
+		await fireEvent.click(within(container as HTMLElement).getByRole('button'));
+		expect(await screen.findByRole('link', { name: /log in/i }, LAZY)).toHaveAttribute('href', '/login');
+		cleanup();
+
+		renderHeader({ isLoggedIn: true, user: guest });
+		await fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+		expect(await screen.findByRole('link', { name: /log in/i }, LAZY)).toHaveAttribute('href', '/login');
+		expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument();
+	});
+
+	it('does not offer a registered visitor Log in (#334)', async () => {
+		renderHeader({ isLoggedIn: true });
+		await fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+		expect(await screen.findByRole('button', { name: 'Logout' }, LAZY)).toBeInTheDocument();
+		expect(screen.queryByRole('link', { name: /log in/i })).toBeNull();
+	});
+
 	it('closes both menus when the pathname prop changes', async () => {
 		const { rerender } = renderHeader({ isLoggedIn: true });
 		await fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
