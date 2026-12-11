@@ -64,14 +64,14 @@ describe('/login and /signup loads', () => {
 			path: '/login',
 			query: { merge: '1', redirect: '/family/abc' }
 		});
-		expect(data).toEqual({ isLoggedIn: false, mergeMode: true, redirectTo: '/family/abc' });
+		expect(data).toEqual({ isLoggedIn: false, isGuest: false, mergeMode: true, redirectTo: '/family/abc' });
 
 		const unsafe = await invokeLoad(loginPage, {
 			ctx,
 			path: '/login',
 			query: { redirect: '//evil.example' }
 		});
-		expect(unsafe).toEqual({ isLoggedIn: false, mergeMode: false, redirectTo: '/calendar' });
+		expect(unsafe).toEqual({ isLoggedIn: false, isGuest: false, mergeMode: false, redirectTo: '/calendar' });
 	});
 
 	rollbackTest('login reports a registered session and a guest as not logged in', async (db) => {
@@ -80,6 +80,9 @@ describe('/login and /signup loads', () => {
 		const guest = await seedAccessGuest();
 		expect((await invokeLoad(loginPage, { ctx, user: registered })).isLoggedIn).toBe(true);
 		expect((await invokeLoad(loginPage, { ctx, user: guest })).isLoggedIn).toBe(false);
+		// #334: the guest is flagged so /login offers sign-in without a logout.
+		expect((await invokeLoad(loginPage, { ctx, user: guest })).isGuest).toBe(true);
+		expect((await invokeLoad(loginPage, { ctx, user: registered })).isGuest).toBe(false);
 	});
 
 	rollbackTest('signup falls back to /calendar and keeps a safe target', async (db) => {

@@ -23,6 +23,8 @@
 		LOGIN_CODE_PLACEHOLDER,
 		LOGIN_CODE_SENT,
 		LOGIN_CODE_SUBMIT,
+		LOGIN_GUEST_BACK,
+		LOGIN_GUEST_COPY,
 		LOGIN_HEADING,
 		LOGIN_LINK_BUSY,
 		LOGIN_LINK_SUBMIT,
@@ -79,6 +81,8 @@
 			<h1 class="text-3xl font-bold tracking-tight text-slate-900">{LOGIN_HEADING}</h1>
 			{#if data.isLoggedIn && !data.mergeMode}
 				<p class="mt-2 text-pretty text-sm text-slate-600">{LOGIN_SIGNED_IN_COPY}</p>
+			{:else if data.isGuest && !data.mergeMode}
+				<p class="mt-2 text-pretty text-sm text-slate-600">{LOGIN_GUEST_COPY}</p>
 			{:else if !data.mergeMode}
 				<p class="mt-2 text-pretty text-sm text-slate-600">
 					Don't have an account?
@@ -220,7 +224,16 @@
 			{/if}
 		{/if}
 
-		{#if !data.isLoggedIn && !data.mergeMode}
+		{#if data.isGuest && !data.mergeMode}
+			<div class="mt-6 border-t border-slate-100 pt-5">
+				<a
+					href="/calendar"
+					class="flex min-h-[48px] w-full items-center justify-center rounded-full border border-slate-300 px-4 py-3 text-center text-sm font-medium text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
+				>
+					{LOGIN_GUEST_BACK}
+				</a>
+			</div>
+		{:else if !data.isLoggedIn && !data.mergeMode}
 			<div class="mt-6 border-t border-slate-100 pt-5">
 				<a
 					href="/calendar"
