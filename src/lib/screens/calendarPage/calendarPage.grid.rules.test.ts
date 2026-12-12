@@ -13,7 +13,10 @@ import {
 	CALENDAR_MONTH_TASK_CHIPS,
 	gridWindow,
 	groupCalendarRowsByDay,
+	MONTH_CELL_NARROW_CAPACITY,
+	monthCellDensity,
 	monthCellOverflow,
+	monthCellSummary,
 	monthGridCells,
 	monthKey,
 	normaliseCalendarWeekStart,
@@ -203,5 +206,60 @@ describe('monthCellOverflow', () => {
 			overflow: 0,
 			showOverflow: false
 		});
+	});
+});
+
+describe('monthCellDensity (#349): chips while they fit, one mark per item after', () => {
+	const items = (n: number) => Array.from({ length: n }, (_, i) => `r${i + 1}`);
+	const phone = { chips: 2, icons: 9 };
+
+	// [count, mode, visible count, overflow] — capacity measured on a 412px phone.
+	it.each([
+		[0, 'chips', 0, 0],
+		[1, 'chips', 1, 0],
+		[2, 'chips', 2, 0],
+		[3, 'icons', 3, 0],
+		[6, 'icons', 6, 0],
+		[8, 'icons', 8, 0],
+		[9, 'icons', 9, 0],
+		[10, 'icons', 8, 2],
+		[12, 'icons', 8, 4],
+		[40, 'icons', 8, 32]
+	] as const)('%i items on a phone cell → %s, %i shown, +%i', (count, mode, shown, overflow) => {
+		const plan = monthCellDensity(items(count), phone);
+		expect(plan.mode).toBe(mode);
+		expect(plan.visible).toEqual(items(count).slice(0, shown));
+		expect(plan.overflow).toBe(overflow);
+	});
+
+	it('measures the phone cell at two chips or nine marks', () => {
+		expect(MONTH_CELL_NARROW_CAPACITY).toEqual({ chips: 2, icons: 9 });
+	});
+
+	it('keeps order: the marks are the first items, the +N token stands for the rest', () => {
+		const plan = monthCellDensity(['a', 'b', 'c', 'd'], { chips: 1, icons: 3 });
+		expect(plan).toEqual({ mode: 'icons', visible: ['a', 'b'], overflow: 2 });
+	});
+
+	it('degrades to only a +N token when the cell has no room for a mark', () => {
+		expect(monthCellDensity(['a', 'b'], { chips: 0, icons: 1 })).toEqual({
+			mode: 'icons',
+			visible: [],
+			overflow: 2
+		});
+	});
+});
+
+describe('monthCellSummary (#349): the busy cell says its count out loud', () => {
+	it.each([
+		[0, 0, ''],
+		[1, 0, 'Dec 5, 1 event'],
+		[3, 0, 'Dec 5, 3 events'],
+		[0, 1, 'Dec 5, 1 task'],
+		[0, 2, 'Dec 5, 2 tasks'],
+		[1, 1, 'Dec 5, 2 items: 1 event, 1 task'],
+		[4, 2, 'Dec 5, 6 items: 4 events, 2 tasks']
+	] as const)('%i events + %i tasks → %j', (events, tasks, said) => {
+		expect(monthCellSummary('Dec 5', events, tasks)).toBe(said);
 	});
 });

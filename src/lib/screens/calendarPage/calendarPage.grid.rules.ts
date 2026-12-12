@@ -139,6 +139,53 @@ export function monthCellOverflow(eventCount: number, taskCount: number): Calend
 	};
 }
 
+// --- The phone cell's density (#349) ---------------------------------------
+
+/**
+ * What a phone-width month cell (below md) holds, measured at 412px: a 54px
+ * cell, 8px side padding and a 24px day disc leave 38x40px. A glyph chip is
+ * 18-20px tall with a 2px gap, so two chips fit; a mark is calendar's 10px
+ * glyph box with a 2px gap, so three rows of three fit (34x34px).
+ */
+export const MONTH_CELL_NARROW_CAPACITY = { chips: 2, icons: 9 } as const;
+
+export interface MonthCellCapacity {
+	readonly chips: number;
+	readonly icons: number;
+}
+
+export type MonthCellDensity<T> =
+	| { mode: 'chips'; visible: T[]; overflow: 0 }
+	| { mode: 'icons'; visible: T[]; overflow: number };
+
+/**
+ * Chips while every item fits as a chip; past that, EVERY item of the day
+ * becomes one mark (so the count and the kinds read at a glance). Marks that
+ * still overflow give their last slot to a `+N` token for the rest.
+ */
+export function monthCellDensity<T>(
+	items: readonly T[],
+	capacity: MonthCellCapacity
+): MonthCellDensity<T> {
+	if (items.length <= capacity.chips) return { mode: 'chips', visible: [...items], overflow: 0 };
+	if (items.length <= capacity.icons) return { mode: 'icons', visible: [...items], overflow: 0 };
+	const shown = Math.max(0, capacity.icons - 1);
+	return { mode: 'icons', visible: items.slice(0, shown), overflow: items.length - shown };
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/**
+ * The cell's spoken count: `Dec 5, 3 events`, `Dec 5, 1 task`, or, when both
+ * kinds are there, `Dec 5, 6 items: 4 events, 2 tasks`. '' for an empty day.
+ */
+export function monthCellSummary(dayLabel: string, events: number, tasks: number): string {
+	if (events <= 0 && tasks <= 0) return '';
+	if (tasks <= 0) return `${dayLabel}, ${plural(events, 'event')}`;
+	if (events <= 0) return `${dayLabel}, ${plural(tasks, 'task')}`;
+	return `${dayLabel}, ${plural(events + tasks, 'item')}: ${plural(events, 'event')}, ${plural(tasks, 'task')}`;
+}
+
 // --- The chip vocabulary, resolved once per row ----------------------------
 
 /** The RSVP badge an Event's own row earns: its icon, word and tint. */

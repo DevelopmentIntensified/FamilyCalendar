@@ -180,4 +180,15 @@ describe('the Key strip', () => {
 		const page = key.closest('[data-testid="calendar-page"]');
 		expect(page?.className).toMatch(/(^|\s)pb-24(\s|$)/);
 	});
+
+	// #349: a busy phone cell trades chips for one mark per item; the Key says so.
+	it('explains the busy-day marks once opened', async () => {
+		await renderPage({ view: 'month' });
+		screen.getByTestId('calendar-key-toggle').click();
+		await vi.waitFor(() =>
+			expect(screen.getByTestId('calendar-key-body').textContent).toMatch(
+				/Busy days show one mark per item/
+			)
+		);
+	});
 });
