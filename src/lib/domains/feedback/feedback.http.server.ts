@@ -28,6 +28,8 @@ import {
 	BugReportsResolveBody,
 	FeedbackResolveParams,
 	UnmatchedPhraseBody,
+	UnmatchedPhrasesReopenBody,
+	UnmatchedPhrasesResolveBody,
 	type BugReportFiledResponse,
 	type BugReportResponse,
 	type BugReportResolvedResponse,
@@ -39,6 +41,7 @@ import {
 	type UnmatchedPhraseResolvedResponse,
 	type UnmatchedPhraseResponse,
 	type UnmatchedPhraseView,
+	type UnmatchedPhrasesBulkResponse,
 	type UnmatchedPhrasesRegisterResponse
 } from './feedback.contract';
 import { formatBugReportsExport, formatUnmatchedPhrasesExport } from './feedback.export.rules';
@@ -48,9 +51,11 @@ import {
 	fileBugReport,
 	listFeedback,
 	reopenBugReports,
+	reopenUnmatchedPhrases,
 	reportUnmatchedPhrase,
 	resolveFeedback,
-	resolveOpenBugReports
+	resolveOpenBugReports,
+	resolveOpenUnmatchedPhrases
 } from './feedback.service.server';
 
 /** The zone both registers' export text is stamped in (legacy: server local, UTC). */
@@ -290,5 +295,30 @@ export const submitBugReportAction = formAction({
 			return fail(500, { error: BUG_REPORT_SAVE_FAILED, area, description });
 		}
 		return { ok: true };
+	}
+});
+
+/**
+ * `POST /api/admin/nlp/resolve`: the phrase register's "Resolve all open".
+ * `200 {success, count, ids}` with the ids it resolved.
+ */
+export const resolveUnmatchedPhrasesEndpoint = endpoint({
+	auth: 'admin',
+	body: UnmatchedPhrasesResolveBody,
+	handle: async ({ ctx, actor, body }) => {
+		const { ids } = await resolveOpenUnmatchedPhrases(ctx, actor, body.ids);
+		const response: UnmatchedPhrasesBulkResponse = { success: true, count: ids.length, ids };
+		return ok(response);
+	}
+});
+
+/** `POST /api/admin/nlp/reopen`: the phrase bulk resolve's Undo, `200 {success, count, ids}`. */
+export const reopenUnmatchedPhrasesEndpoint = endpoint({
+	auth: 'admin',
+	body: UnmatchedPhrasesReopenBody,
+	handle: async ({ ctx, actor, body }) => {
+		const { ids } = await reopenUnmatchedPhrases(ctx, actor, body.ids);
+		const response: UnmatchedPhrasesBulkResponse = { success: true, count: ids.length, ids };
+		return ok(response);
 	}
 });

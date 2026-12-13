@@ -40,8 +40,10 @@ import {
 	pruneClosedBugReports,
 	pruneResolvedUnmatchedPhrases,
 	reopenBugReportRows,
+	reopenUnmatchedPhraseRows,
 	resolveBugReport,
 	resolveOpenBugReportRows,
+	resolveOpenUnmatchedPhraseRows,
 	resolveUnmatchedPhrase,
 	upsertUnmatchedPhrase
 } from './feedback.repo.server';
@@ -204,6 +206,30 @@ export async function reopenBugReports(
 ): Promise<{ ids: string[] }> {
 	if (!actor.isAdmin) throw forbidden();
 	return { ids: await reopenBugReportRows(ctx.db, ids, ctx.clock.now()) };
+}
+
+/**
+ * The phrase twin of `resolveOpenBugReports`: every open phrase when `ids` is
+ * absent, otherwise the listed ones still open. Admin only. Answers the ids
+ * actually resolved, for the register's Undo.
+ */
+export async function resolveOpenUnmatchedPhrases(
+	ctx: Ctx,
+	actor: Actor,
+	ids?: readonly string[]
+): Promise<{ ids: string[] }> {
+	if (!actor.isAdmin) throw forbidden();
+	return { ids: await resolveOpenUnmatchedPhraseRows(ctx.db, ids ?? null, ctx.clock.now()) };
+}
+
+/** Undo a phrase bulk resolve: the listed resolved phrases go back to open. Admin only. */
+export async function reopenUnmatchedPhrases(
+	ctx: Ctx,
+	actor: Actor,
+	ids: readonly string[]
+): Promise<{ ids: string[] }> {
+	if (!actor.isAdmin) throw forbidden();
+	return { ids: await reopenUnmatchedPhraseRows(ctx.db, ids, ctx.clock.now()) };
 }
 
 /**
