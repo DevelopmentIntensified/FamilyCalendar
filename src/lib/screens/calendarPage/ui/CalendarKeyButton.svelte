@@ -1,5 +1,5 @@
 <!--
-	The Key, as a key icon in the toolbar (owner QA, 2026-12): it used to be a
+	The Key, as a key icon at the end of the toolbar's icon group (owner QA, 2026-12): it used to be a
 	folded strip welded under the grid. Hover or focus shows it, a click pins it
 	open, and Escape or a click outside closes it. It renders from the SAME
 	vocabulary every chip comes from (`describeEventChip` / calendar's
@@ -111,9 +111,9 @@
 		aria-controls="calendar-key-body"
 		aria-label="Key"
 		title="What the shapes and colours mean"
-		class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border shadow-sm transition-colors {open
-			? 'border-primary-300 bg-primary-50 text-primary-700'
-			: 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}"
+		class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors {open
+			? 'bg-primary-50 text-primary-700'
+			: 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}"
 	>
 		<svg
 			class="h-4 w-4"
