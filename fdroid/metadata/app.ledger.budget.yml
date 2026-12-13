@@ -1,0 +1,13 @@
+# F-Droid app metadata: Ledger (budget app), fourth app in this repo.
+# Store texts live fastlane-style under app.ledger.budget/en-US/.
+# APK is built from DevelopmentIntensified/budget (android/, GitHub Actions
+# "Android release") and signed with the Ledger release key, then added here
+# without merging the two projects. No Builds: entries — binary-only repo.
+Categories:
+  - Money
+License: Proprietary
+AuthorName: Ledger
+SourceCode: https://github.com/DevelopmentIntensified/budget
+IssueTracker: https://github.com/DevelopmentIntensified/budget/issues
+
+AutoName: Ledger

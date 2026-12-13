@@ -1,0 +1,1 @@
+First Android release: the full Ledger app with sign-in and sync, back-button support, a splash screen and an offline screen.
