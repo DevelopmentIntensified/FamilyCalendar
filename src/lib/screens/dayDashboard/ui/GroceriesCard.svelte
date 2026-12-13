@@ -37,7 +37,7 @@
 	const emptyHref = $derived(hasFamily ? '/calendar/groceries?scope=family' : '/calendar/groceries?scope=mine');
 </script>
 
-<div class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4" data-testid="groceries-card">
+<div class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-3 sm:p-4" data-testid="groceries-card">
 	<div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
 		<h2 class="text-sm font-semibold text-slate-900">Groceries</h2>
 		{#if openTotal > 0}

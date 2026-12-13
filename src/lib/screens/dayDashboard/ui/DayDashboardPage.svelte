@@ -112,18 +112,21 @@
      page heading inside it, exactly as the calendar names its period; Back to
      Calendar sits where the calendar's view toggle does, and Open Day View where
      its actions do. The cards then sit inside the card body. -->
-<div data-testid="dashboard-page" class="w-full px-3 pb-6 pt-2 sm:px-6 sm:pt-3">
+<div data-testid="dashboard-page" class="w-full px-2 pb-6 pt-2 sm:px-6 sm:pt-3">
 	<div
 		data-testid="dashboard-card"
 		class="mx-auto w-full max-w-[80rem] rounded-3xl border border-slate-200 bg-white shadow-sm"
 	>
 		<header
-			class="mx-auto grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-t-3xl border-b border-slate-200 px-4 pb-3 pt-4 sm:pt-5 min-[1150px]:grid-cols-[1fr_auto_1fr]"
+			class="mx-auto grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-t-3xl border-b border-slate-200 px-3 pb-3 pt-3 sm:px-4 sm:pt-5 min-[1150px]:grid-cols-[1fr_auto_1fr]"
 		>
-			<div class="col-start-1 row-start-2 flex min-w-0 items-center min-[1150px]:row-start-1">
+			<!-- One row at every width (phones included): icon-only ends below md, so the
+			     date pill never drops onto a line of its own. -->
+			<div class="col-start-1 row-start-1 flex min-w-0 items-center">
 				<a
 					href={backHref}
-					class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 transition-all hover:bg-slate-50 active:scale-[0.97] sm:px-3"
+					class="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 transition-all hover:bg-slate-50 active:scale-[0.97] md:px-3"
+					title="Back to Calendar"
 				>
 					<svg
 						class="h-4 w-4 shrink-0"
@@ -135,15 +138,15 @@
 						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d="M15 18l-6-6 6-6" />
+						<path d="M19 12H5M11 18l-6-6 6-6" />
 					</svg>
-					Back to Calendar
+					<span class="sr-only md:not-sr-only">Back to Calendar</span>
 				</a>
 			</div>
 
 			<div
 				data-testid="dashboard-date-nav"
-				class="col-span-2 col-start-1 row-start-1 flex items-center justify-center min-[1150px]:col-span-1 min-[1150px]:col-start-2"
+				class="col-start-2 row-start-1 flex min-w-0 items-center justify-center"
 			>
 				<DayNav
 					period="day"
@@ -154,7 +157,7 @@
 				>
 					{#snippet leading()}
 						<h1
-							class="flex h-10 min-w-0 items-center px-3 text-lg font-bold tracking-tight text-slate-900 sm:px-4 sm:text-2xl"
+							class="flex h-10 min-w-0 shrink-0 items-center px-2 text-base font-bold sm:shrink tracking-tight text-slate-900 sm:px-4 sm:text-2xl"
 						>
 							<span class="sr-only">Day Dashboard: </span>
 							<span class="truncate sm:hidden">{shortDateLabel}</span>
@@ -166,23 +169,37 @@
 			</div>
 
 			<div
-				class="col-start-2 row-start-2 flex min-w-0 items-center justify-end gap-2 min-[1150px]:col-start-3 min-[1150px]:row-start-1"
+				class="col-start-3 row-start-1 flex min-w-0 items-center justify-end gap-2"
 			>
 				<span
-					class="hidden text-xs font-semibold uppercase tracking-wide text-slate-400 sm:inline"
+					class="hidden text-xs font-semibold uppercase tracking-wide text-slate-400 min-[1150px]:inline"
 					aria-hidden="true">Day Dashboard</span
 				>
 				<a
 					href={dayViewHref}
-					class="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 transition-all hover:bg-slate-50 active:scale-[0.97] sm:px-3"
+					class="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 transition-all hover:bg-slate-50 active:scale-[0.97] md:px-3"
 					aria-label="Open day view for {dateLabel}"
+					title="Open Day View"
 				>
-					Open Day View
+					<svg
+						class="h-4 w-4 shrink-0 md:hidden"
+						fill="none"
+						viewBox="0 0 24 24"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<rect x="3" y="4" width="18" height="17" rx="2" />
+						<path d="M8 2v4M16 2v4M3 9h18M8 14h8" />
+					</svg>
+					<span class="hidden md:inline">Open Day View</span>
 				</a>
 			</div>
 		</header>
 
-		<div class="p-3 sm:p-4">
+		<div class="p-2 sm:p-4">
 			{#await data.data}
 				<div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch" aria-hidden="true">
 					<div class="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:contents">

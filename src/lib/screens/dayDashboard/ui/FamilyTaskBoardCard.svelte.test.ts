@@ -101,11 +101,11 @@ describe('FamilyTaskBoardCard', () => {
 		expect(screen.getByText(/3-week streak/)).toBeTruthy();
 	});
 
-	it('keeps the legacy "?" help between the title field and Add, opening the quick-add grammar', async () => {
+	it('keeps the small "?" help in the title field corner, before Add, opening the quick-add grammar', async () => {
 		renderCard([]);
 		const help = screen.getByRole('button', { name: 'Quick-add shortcuts help' });
 		expect(help).toHaveAttribute('aria-expanded', 'false');
-		expect(help).toHaveClass('h-11', 'w-11');
+		expect(help).toHaveClass('h-6', 'w-6');
 		// Legacy order: title field, "?", Add.
 		const add = screen.getByRole('button', { name: 'Add' });
 		expect(help.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

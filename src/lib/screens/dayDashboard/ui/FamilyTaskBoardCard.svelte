@@ -70,7 +70,7 @@
 	}
 </script>
 
-<div class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4">
+<div class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
 	<h2 class="mb-2.5 text-sm font-semibold text-slate-900 sm:mb-3">Family Task Board</h2>
 
 	<div
@@ -94,36 +94,43 @@
 			event.preventDefault();
 			void state.addFamilyTask();
 		}}
-		class="mb-3 flex flex-col gap-2 sm:flex-row sm:gap-2"
+		class="mb-3 flex flex-col gap-1.5"
 	>
-		<div class="flex min-w-0 flex-wrap items-center gap-2">
-			<div class="min-w-0 flex-1">
+		<!-- One compact row: title (one line, with the small "?" in its corner),
+		     an unlabelled Category field and Add. Phones put the title on its own
+		     line and Category + Add under it. -->
+		<div class="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+			<div class="relative min-w-0 basis-full sm:basis-auto sm:flex-1">
 				<MentionInput
 					value={state.quickTitle}
 					people={people}
+					rows={1}
+					class="block min-h-10 w-full rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-10 text-sm text-slate-900 placeholder:text-slate-500 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
 					placeholder="Add a family task… try &quot;saturday for Dad&quot;"
 					testid="board-quick-add"
 					onchange={(next) => (state.quickTitle = next)}
 					onsubmit={() => void state.addFamilyTask()}
 				/>
+				<span class="absolute right-2 top-2">
+					<BoardQuickAddHelp small />
+				</span>
 			</div>
-			<BoardQuickAddHelp />
-			<button
-				type="submit"
-				disabled={!state.quickTitle.trim() || state.quickBusy}
-				class="shrink-0 rounded-lg bg-primary-600 px-3 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50 sm:px-3.5 sm:py-2.5"
-			>
-				Add
-			</button>
-			<div class="min-w-0 basis-full">
+			<div class="min-w-0 flex-1 sm:w-36 sm:flex-none">
 				<BoardCategoryField
 					id="board-quick-add-category"
 					value={state.quickCategory}
 					{categories}
-					compact
+					hideLabel
 					onchange={(next) => (state.quickCategory = next)}
 				/>
 			</div>
+			<button
+				type="submit"
+				disabled={!state.quickTitle.trim() || state.quickBusy}
+				class="h-10 shrink-0 rounded-lg bg-primary-600 px-3.5 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
+			>
+				Add
+			</button>
 		</div>
 		{#if state.quickError}
 			<p class="text-xs text-red-600" role="alert">{state.quickError}</p>

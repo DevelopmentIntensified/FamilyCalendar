@@ -24,7 +24,7 @@
 </script>
 
 <section
-	class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4"
+	class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-3 sm:p-4"
 	aria-label={isToday ? 'Completed today' : 'Completed this day'}
 >
 	<h2 class="mb-3 text-sm font-semibold text-slate-900">
