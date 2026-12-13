@@ -21,6 +21,8 @@
 		row: CalendarPageDisplayRow;
 		calendars: readonly CalendarPageCalendar[];
 		density?: 'glyph' | 'word';
+		/** Draw the "by <First>" credit inside the chip (the list view moves it to its detail line). */
+		showCreator?: boolean;
 		selectionMode?: boolean;
 		selected?: boolean;
 		onopen?: (row: CalendarPageDisplayRow) => void;
@@ -35,6 +37,7 @@
 		row,
 		calendars,
 		density = 'glyph',
+		showCreator = true,
 		selectionMode = false,
 		selected = false,
 		onopen,
@@ -100,7 +103,7 @@
 	{/if}
 	<CalendarMark kind={chip.shell.kind} density={chip.shell.markDensity} />
 	<span class="min-w-0 truncate">{row.title}</span>
-	{#if row.creatorName && density === 'word'}
+	{#if row.creatorName && density === 'word' && showCreator}
 		<CalendarCreator name={row.creatorName} />
 	{/if}
 	{#if row.attendance && row.attendance.invited > 1}
