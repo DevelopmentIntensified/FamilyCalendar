@@ -70,6 +70,10 @@ data class Task(
 	val phoneFocusMinutes: Int = 0,
 	/** #293: start of my open phone session on this task; null = none. */
 	val phoneFocusStartedAt: Instant? = null,
+	/** #293 web sessions: the id of my open phone session on this task, when the server sent it. */
+	val phoneFocusSessionId: String? = null,
+	/** #345: parked by the owner — not done, sorts below active work. */
+	val inactive: Boolean = false,
 ) {
 	val recurrenceFrequency: String? get() = recurringLabel
 	val isRecurring: Boolean get() = recurringLabel != null
@@ -106,5 +110,6 @@ object TaskMapper {
 		tags = dto.tags,
 		phoneFocusMinutes = (dto.phoneFocusMinutes ?: 0).coerceAtLeast(0),
 		phoneFocusStartedAt = parseFocusInstant(dto.phoneFocusStartedAt),
+		inactive = dto.inactive == true,
 	)
 }

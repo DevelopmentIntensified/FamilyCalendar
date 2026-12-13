@@ -60,9 +60,11 @@ enum class TimeFilter(val label: String, val bucket: UrgencyBucket?) {
 	DONE("Done", UrgencyBucket.DONE),
 }
 
-/** A finished task is `DONE` whatever its date says. */
+/** A finished task is `DONE` whatever its date says; a parked one is `UPNEXT` (#345). */
 fun urgencyBucket(task: Task, clock: TaskClock): UrgencyBucket = when {
 	task.completed -> UrgencyBucket.DONE
+	// #345: parked work is never urgent, however late its date.
+	task.inactive -> UrgencyBucket.UPNEXT
 	isOverdue(task.dueDate, clock) -> UrgencyBucket.OVERDUE
 	isDueToday(task.dueDate, clock) -> UrgencyBucket.TODAY
 	else -> UrgencyBucket.UPNEXT
@@ -152,6 +154,9 @@ fun sortTasks(a: Task, b: Task, key: TaskSortKey, clock: TaskClock): Int = when 
 fun sortFlatTasks(a: Task, b: Task, key: TaskSortKey, clock: TaskClock): Int {
 	val done = a.completed.compareTo(b.completed)
 	if (done != 0) return done
+	// #345: parked work sinks below every active task, however late it is.
+	val parked = a.inactive.compareTo(b.inactive)
+	if (parked != 0) return parked
 	if (key == TaskSortKey.URGENCY) return compareUrgency(a, b, clock)
 	val primary = sortTasks(a, b, key, clock)
 	return if (primary != 0) primary else compareTitles(a.title, b.title)

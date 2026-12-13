@@ -34,6 +34,12 @@ data class TaskQuery(
 	val search: String = "",
 	val tag: String = "",
 	val sort: TaskSortKey = TaskSortKey.URGENCY,
+	/** #348: null = every category, "" = uncategorized, else a category name. */
+	val category: String? = null,
+	/** #348: the due chips. */
+	val due: TaskDueFilter = TaskDueFilter.ANY,
+	/** C's people chips: a roster user id, or null for anyone. */
+	val member: String? = null,
 ) {
 	val searchActive: Boolean get() = search.trim().isNotEmpty()
 
@@ -41,7 +47,12 @@ data class TaskQuery(
 
 	/** Any control narrowed the list (the empty state names the filters when so). */
 	val filtered: Boolean
-		get() = view != OwnerView.OPEN || scope != ScopeChip.EVERY || time != TimeFilter.ALL || searchActive || tagActive
+		get() = view != OwnerView.OPEN || scope != ScopeChip.EVERY || time != TimeFilter.ALL || searchActive ||
+			tagActive || activeFilterCount > 0
+
+	/** The narrowing chips C's top section adds (the "Reset filters" line shows while > 0). */
+	val activeFilterCount: Int
+		get() = listOf(category != null, due != TaskDueFilter.ANY, member != null).count { it }
 
 	/** Scope/owner/time reached a non-default setting (the sky "Showing …" line). */
 	val showingActive: Boolean
@@ -100,6 +111,8 @@ fun applyTaskQuery(tasks: List<Task>, query: TaskQuery, meId: String?, clock: Ta
 	val bucket = query.time.bucket
 	val rows = inView
 		.filter { matchesSearch(it, needle) && matchesTag(it, tag) && (bucket == null || urgencyBucket(it, clock) == bucket) }
+		.filter { matchesTaskCategory(it, query.category) && matchesTaskDue(it, query.due, clock) }
+		.filter { matchesTaskMember(it, query.member) }
 		.sortedWith { a, b -> sortFlatTasks(a, b, query.sort, clock) }
 	return TaskMatch(rows = rows, total = inView.size, counts = bucketCounts(inView, clock))
 }

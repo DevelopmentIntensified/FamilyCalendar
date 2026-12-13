@@ -17,9 +17,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -46,6 +51,8 @@ data class GroceriesActions(
 	val onSearch: (String) -> Unit = {},
 	val onInput: (String) -> Unit = {},
 	val onStoreInput: (String) -> Unit = {},
+	val onPickStore: (String) -> Unit = {},
+	val onPickEditStore: (String) -> Unit = {},
 	val onAddScope: (GroceryListScope) -> Unit = {},
 	val onUseSuggestion: () -> Unit = {},
 	val onAdd: () -> Unit = {},
@@ -168,12 +175,14 @@ private fun AddForm(state: GroceriesUiState, actions: GroceriesActions) {
 			PillChip("Store Memory: $store", "Use store $store", actions.onUseSuggestion, Modifier.testTag("store-memory"))
 		}
 		Spacer8()
+		var storeFocused by remember { mutableStateOf(false) }
 		GroceryField(
 			value = state.form.storeInput,
 			onValueChange = actions.onStoreInput,
 			look = FieldLook(placeholder = "Store (optional, comma = alternates)", label = "Store", vertical = 6.dp, textSize = 13),
-			modifier = Modifier.fillMaxWidth().testTag("store-input"),
+			modifier = Modifier.fillMaxWidth().onFocusChanged { storeFocused = it.isFocused }.testTag("store-input"),
 		)
+		StoreOptionList(state.storeOptions, storeFocused, actions.onPickStore)
 	}
 }
 

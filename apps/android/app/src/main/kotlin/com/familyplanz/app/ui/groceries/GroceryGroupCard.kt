@@ -16,10 +16,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -236,39 +241,39 @@ private fun StoreChips(item: GroceryItemDto, state: GroceriesUiState) {
 	}
 }
 
-/** The inline store editor behind ✎: one field, Save, Cancel. */
+/** The inline store editor behind ✎: one field (with the store picker under it), Save, Cancel. */
 @Composable
 private fun EditStoresRow(item: GroceryItemDto, state: GroceriesUiState, actions: GroceriesActions) {
-	Row(
-		horizontalArrangement = Arrangement.spacedBy(8.dp),
-		verticalAlignment = Alignment.CenterVertically,
-		modifier = Modifier.fillMaxWidth().rowRule().padding(top = 8.dp).testTag("store-editor"),
-	) {
-		GroceryField(
-			value = state.editStores,
-			onValueChange = actions.onEditStores,
-			look = FieldLook(placeholder = "stores, comma-separated", label = "Stores for ${item.name}", vertical = 6.dp, textSize = 12),
-			modifier = Modifier.weight(1f).testTag("store-editor-input"),
-		)
-		Text(
-			"Save",
-			fontSize = 12.sp,
-			fontWeight = FontWeight.SemiBold,
-			color = Slate.S700,
-			modifier = Modifier
-				.semantics { contentDescription = "Save stores for ${item.name}" }
-				.clickable(role = Role.Button) { actions.onSaveStores(item) }
-				.padding(4.dp),
-		)
-		Text(
-			"Cancel",
-			fontSize = 12.sp,
-			color = Slate.S500,
-			modifier = Modifier
-				.semantics { contentDescription = "Cancel editing ${item.name}" }
-				.clickable(role = Role.Button, onClick = actions.onCancelEdit)
-				.padding(4.dp),
-		)
+	var focused by remember { mutableStateOf(false) }
+	Column(Modifier.fillMaxWidth().rowRule().padding(top = 8.dp).testTag("store-editor")) {
+		Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+			GroceryField(
+				value = state.editStores,
+				onValueChange = actions.onEditStores,
+				look = FieldLook(placeholder = "stores, comma-separated", label = "Stores for ${item.name}", vertical = 6.dp, textSize = 12),
+				modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused }.testTag("store-editor-input"),
+			)
+			Text(
+				"Save",
+				fontSize = 12.sp,
+				fontWeight = FontWeight.SemiBold,
+				color = Slate.S700,
+				modifier = Modifier
+					.semantics { contentDescription = "Save stores for ${item.name}" }
+					.clickable(role = Role.Button) { actions.onSaveStores(item) }
+					.padding(4.dp),
+			)
+			Text(
+				"Cancel",
+				fontSize = 12.sp,
+				color = Slate.S500,
+				modifier = Modifier
+					.semantics { contentDescription = "Cancel editing ${item.name}" }
+					.clickable(role = Role.Button, onClick = actions.onCancelEdit)
+					.padding(4.dp),
+			)
+		}
+		StoreOptionList(state.editStoreOptions, focused, actions.onPickEditStore)
 	}
 }
 

@@ -46,6 +46,8 @@ data class TaskDto(
 	val phoneFocusMinutes: Int? = null,
 	/** #293: start of the caller's open phone session on this task (ISO); null = none. */
 	val phoneFocusStartedAt: String? = null,
+	/** #345: parked (not done, sorts below active work); absent on older servers = false. */
+	val inactive: Boolean? = null,
 )
 
 @Serializable
@@ -56,6 +58,7 @@ data class TaskMutationResponse(val success: Boolean = true, val task: TaskDto)
 
 /** Manual PUT body: only the fields the caller set are present in the JSON. */
 class TaskUpdatePatch private constructor(val json: kotlinx.serialization.json.JsonObject) {
+	@Suppress("TooManyFunctions")
 	companion object {
 		/**
 		 * Phone-side completion toggle. focusMinutes is desktop-write-only
@@ -106,6 +109,21 @@ class TaskUpdatePatch private constructor(val json: kotlinx.serialization.json.J
 				edit.category?.let { put("category", it.value) }
 			}
 		)
+
+		/** #345: park or un-park a task. */
+		fun inactive(value: Boolean): TaskUpdatePatch = TaskUpdatePatch(buildJsonObject { put("inactive", value) })
+
+		/** #346 bulk "set due": a local datetime (`YYYY-MM-DDT23:59:00`) or null to clear. */
+		fun dueDate(value: String?): TaskUpdatePatch = TaskUpdatePatch(buildJsonObject { put("dueDate", value) })
+
+		/** #346 bulk "assign": a roster user id, or null for nobody. */
+		fun assignee(userId: String?): TaskUpdatePatch = TaskUpdatePatch(buildJsonObject { put("assignedTo", userId) })
+
+		/** #346 bulk priority (`low|normal|high`). */
+		fun priority(value: String): TaskUpdatePatch = TaskUpdatePatch(buildJsonObject { put("priority", value) })
+
+		/** #346 bulk category: a name, or null for none. */
+		fun category(name: String?): TaskUpdatePatch = TaskUpdatePatch(buildJsonObject { put("category", name) })
 
 		/**
 		 * AC-TK-20: an edit that carries only the fields the user changed.

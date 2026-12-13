@@ -43,6 +43,10 @@ data class GroceryItemsResponse(val items: List<GroceryItemDto> = emptyList())
 @Serializable
 data class GrocerySuggestResponse(val store: String? = null)
 
+/** `GET /api/groceries?scope=&stores=1`: the scope's previously used stores, most used first. */
+@Serializable
+data class GroceryKnownStoresResponse(val stores: List<String> = emptyList())
+
 @Serializable
 data class StoreColoursResponse(val colours: List<StoreColourRow> = emptyList())
 
@@ -57,6 +61,9 @@ interface GrocerySource {
 
 	/** Store Memory: the store this name was last bought at, on [scope]'s list. */
 	suspend fun suggest(scope: GroceryListScope, name: String): ApiResult<String?>
+
+	/** Every store [scope]'s list has used (Store Memory + items, checked-off too), most used first. */
+	suspend fun stores(scope: GroceryListScope): ApiResult<List<String>>
 
 	suspend fun add(scope: GroceryListScope, input: String, stores: List<String>): ApiResult<Unit>
 
@@ -100,6 +107,9 @@ interface GroceryApi {
 		@Query("name") name: String,
 	): GrocerySuggestResponse
 
+	@GET("api/groceries")
+	suspend fun stores(@Query("scope") scope: String, @Query("stores") stores: String): GroceryKnownStoresResponse
+
 	@POST("api/groceries")
 	suspend fun add(@Body body: JsonElement): JsonElement
 
@@ -122,6 +132,8 @@ class NetworkGrocerySource(private val api: GroceryApi) : GrocerySource {
 	override suspend fun items(scope: GroceryListScope) = apiCall { api.items(scope.wire).items }
 
 	override suspend fun suggest(scope: GroceryListScope, name: String) = apiCall { api.suggest(scope.wire, "1", name).store }
+
+	override suspend fun stores(scope: GroceryListScope) = apiCall { api.stores(scope.wire, "1").stores }
 
 	override suspend fun add(scope: GroceryListScope, input: String, stores: List<String>) = apiCall {
 		api.add(

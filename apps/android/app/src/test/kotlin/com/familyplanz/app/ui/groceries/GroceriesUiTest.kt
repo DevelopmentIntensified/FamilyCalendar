@@ -37,6 +37,8 @@ class FakeGrocerySource(
 	private val viewer: GroceryViewerDto = GroceryViewerDto("u1", "fam-1"),
 	var items: List<GroceryItemDto> = emptyList(),
 	var suggestions: Map<String, String> = emptyMap(),
+	/** `GET /api/groceries?stores=1` per scope: the stores each list used before. */
+	var history: Map<GroceryListScope, List<String>> = emptyMap(),
 ) : GrocerySource {
 	val writes = mutableListOf<String>()
 	var fail: ApiError? = null
@@ -50,6 +52,9 @@ class FakeGrocerySource(
 
 	override suspend fun suggest(scope: GroceryListScope, name: String): ApiResult<String?> =
 		ApiResult.Ok(suggestions[name])
+
+	override suspend fun stores(scope: GroceryListScope): ApiResult<List<String>> =
+		ApiResult.Ok(history[scope].orEmpty())
 
 	override suspend fun add(scope: GroceryListScope, input: String, stores: List<String>): ApiResult<Unit> {
 		writes += "add:$scope:$input:${stores.joinToString(",")}"
@@ -300,5 +305,37 @@ class GroceriesUiTest {
 		rule.waitUntil(5_000) { vm.ui.value.checked.size == 1 }
 		rule.onNodeWithTag("checked-row-g1").assertExists()
 		rule.onAllNodesWithContentDescription("Uncheck milk").fetchSemanticsNodes().let { assertEquals(1, it.size) }
+	}
+
+	@Test
+	fun the_store_field_offers_previously_used_stores_and_picks_one() {
+		val source = FakeGrocerySource(history = mapOf(GroceryListScope.FAMILY to listOf("Costco", "Aldi")))
+		val vm = launch(source)
+		assertEquals(listOf("Costco", "Aldi"), vm.ui.value.knownStores)
+		rule.onNodeWithTag("store-input").performTextInput("co")
+		rule.waitUntil(5_000) { rule.onAllNodesWithTag("store-option").fetchSemanticsNodes().isNotEmpty() }
+		rule.onNodeWithContentDescription("Pick store Costco").performClick()
+		rule.waitUntil(5_000) { vm.ui.value.form.storeInput == "Costco" }
+	}
+
+	@Test
+	fun the_store_field_offers_add_for_a_new_store() {
+		val source = FakeGrocerySource(history = mapOf(GroceryListScope.MINE to listOf("Costco")))
+		val vm = launch(source)
+		rule.onNodeWithTag("store-input").performTextInput("Corner Shop")
+		rule.waitUntil(5_000) { rule.onAllNodesWithTag("store-option-add").fetchSemanticsNodes().isNotEmpty() }
+		rule.onNodeWithTag("store-option-add").assertTextEquals("Add “Corner Shop”")
+		rule.onNodeWithTag("store-option-add").performClick()
+		rule.waitUntil(5_000) { vm.ui.value.form.storeInput == "Corner Shop" }
+	}
+
+	@Test
+	fun the_picker_lists_history_first_then_open_list_stores() {
+		val source = FakeGrocerySource(
+			items = listOf(item("g1", "milk", "Aldi")),
+			history = mapOf(GroceryListScope.FAMILY to listOf("Kroger")),
+		)
+		val vm = launch(source)
+		assertEquals(listOf("Kroger", "Aldi"), vm.ui.value.knownStores)
 	}
 }

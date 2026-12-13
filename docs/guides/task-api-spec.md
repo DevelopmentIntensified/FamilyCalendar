@@ -24,7 +24,7 @@ Every endpoint can return these; treat them before endpoint-specific cases:
 
 | Status | Body | Meaning |
 |---|---|---|
-| 401 | `{"error":"Unauthorized"}` | Bearer header missing/invalid/revoked. Stop retrying; surface re-auth to the user. |
+| 401 | `{"error":"Unauthorized"}` | Bearer header missing/invalid/revoked. Stop retrying; surface re-auth to the user. A rejected token also carries `WWW-Authenticate: Bearer realm="FamilyPlanz", error="invalid_token"`. |
 | 500 | `{"error":"<message>"}` | Server fault. Message is developer-facing prose; safe to display raw, never parse fields from it beyond `error`. |
 
 Malformed JSON bodies also surface as a framework 500 (`{"error":<html?>}`-shaped
@@ -67,6 +67,7 @@ Task shape (`Task`; `tags` present on the list endpoint only):
   "focusMinutes": "integer|null (TaskFocus: whole focus minutes, desktop-written)",
   "focusStartedAt": "ISO datetime string|null (TaskFocus: current focus began; null = idle)",
   "category": "text|null (#280: category NAME shared with TaskFocus; null = uncategorized)",
+  "inactive": "boolean (#345: parked — not completed, not deleted; sinks below active tasks, never overdue in counts; default false)",
   "phoneFocusMinutes": "integer ≥ 0 (#293: whole minutes of the CALLER's closed, unabsorbed phone sessions on this task; 0 when none)",
   "phoneFocusStartedAt": "ISO datetime string|null (#293: start of the caller's open phone session on this task; null = none)",
   "eventCalendarId": "calendar id|null (#292 G5, GET only: the parent event's calendar; null = standalone task, which belongs to your personal calendar)",
@@ -81,8 +82,8 @@ Unknown/extra fields may appear; read fields optionally.
 JSON body (examples of accepted values): `title` (required, non-empty),
 `notes`, `dueDate`, `recurrenceFrequency`/`recurrenceInterval`,
 `priority`, `visibility` (`public` default), `tags` (array, normalized),
-`eventId`, `familyId` (omit/null → your own family; explicit id → must be
-a family you belong to), `assignedTo` (defaults you),
+`eventId`, `familyId` (omit → your own family; `null` → a personal task; explicit id → must be
+a family you belong to; the omit rule is changing, see Q-005 in `docs/rewrite/questions.md`), `assignedTo` (defaults you),
 `focusMinutes` (TaskFocus only: whole focus minutes, ≥ 0; omit → `null`),
 `focusStartedAt` (TaskFocus only: ISO datetime; omit/null → `null` = idle),
 `category` (#280: name string, trimmed, ≤ 80 chars; omit/null/blank → `null`.
@@ -126,6 +127,10 @@ Partial update; send only the fields you change. Mutations:
   `focusMinutes`, null is a value here. `400 {"error":"Invalid focusStartedAt"}`
   for non-string or unparseable values, rejected before any mutation. Live
   minutes for a running task = `focusMinutes + (now − focusStartedAt)`.
+- `inactive` (#345): **absent or not a boolean → unchanged**; `true` parks the
+  task (not completed, not deleted; lists sort it below every active task and
+  it never counts as overdue/today), `false` reactivates it. Same edit rights
+  as the plain fields.
 - `category` (#280): **absent → unchanged; `null` or blank → cleared; string
   → set** (trimmed, ≤ 80 chars). Any permitted editor may set it (owner,
   live assignee, family member); an unknown name is auto-added to the
@@ -328,7 +333,7 @@ What the device receives (FCM HTTP v1; every `data` value is a string):
 
 | Kind | `notification` | `data` | `android` |
 |---|---|---|---|
-| Activity notification (same fan-out as Web Push: every `createNotification`) | `{title, body}` | `{"type":"notification","link":"/path"}` (`link` omitted when none) | `priority: high` |
+| Activity notification (same fan-out as Web Push: every `createNotification`) | `{title, body}` | `{"type":"notification","link":"/path"}` — the Alert's own link, else the page its type answers: `/family` for `added_to_family`, `/calendar/tasks` for every task type (Q-021) | `priority: high` |
 | Sync nudge, silent | none | `{"type":"events_changed","actorId":"<user id>"}` | `priority: high`, `collapse_key: events_changed`, `ttl: 600s` |
 
 `events_changed` is sent once per mutating request (create / update / move /
@@ -468,10 +473,11 @@ unless stated otherwise.
 ### GET /api/tasks/sections (G9)
 
 The Tasks screen's three tabs, exactly as `/calendar/tasks` loads them
-(`loadTaskSections`, `src/lib/server/services/tasksData.ts`). Runs the
-Recurring Task cursor pin first, in your stored zone.
+(`loadTaskSections`, `src/lib/server/services/tasksData.ts`). A read never
+moves a Recurring Task cursor (Q-092): a stale one comes back as stored until
+its owner's next check-off/skip or the daily tasks sweep pins it.
 
-- `200 {"myTasks":[<Task+tags>],"pendingAssignments":[<Task+tags>],"requestedByMe":[<Task+tags>],"warnings":["myTasks"|"pending"|"requested"|"tasks+cursor", …]}`
+- `200 {"myTasks":[<Task+tags>],"pendingAssignments":[<Task+tags>],"requestedByMe":[<Task+tags>],"warnings":["myTasks"|"pending"|"requested", …]}`
   - `myTasks`: your personal tasks + accepted assignments.
   - `pendingAssignments`: assigned to you, waiting for accept/decline ("To accept").
   - `requestedByMe`: tasks you assigned to someone else ("Requested").

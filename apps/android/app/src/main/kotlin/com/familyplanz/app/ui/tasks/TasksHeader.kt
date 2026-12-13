@@ -28,7 +28,7 @@ fun TasksHeaderCard(open: Int, completed: Int, warnings: List<String> = emptyLis
 	) {
 		Column {
 			Text(
-				"Tasks",
+				"\uD83D\uDC6A Tasks",
 				style = MaterialTheme.typography.titleMedium,
 				fontWeight = FontWeight.Bold,
 				color = FpTheme.colors.textStrong,

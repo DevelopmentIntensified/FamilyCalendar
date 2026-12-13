@@ -8,12 +8,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import com.familyplanz.app.data.DataStoreTokenStore
+import com.familyplanz.app.phonecal.PhoneCalendarSetupSlot
 import com.familyplanz.app.push.ActivityNotifier
 import com.familyplanz.app.push.PushGraph
 import com.familyplanz.app.reminders.Reminders
 import com.familyplanz.app.sync.BackgroundRefresh
+import com.familyplanz.app.sync.RefreshOutcome
+import com.familyplanz.app.sync.refreshAndReplan
 import com.familyplanz.app.ui.FamilyPlanzHost
 import com.familyplanz.app.ui.ReminderPermissionSlot
+import com.familyplanz.app.ui.account.AccountSection
 import com.familyplanz.app.ui.nav.AppNav
 import com.familyplanz.app.ui.nav.AppRoute
 import com.familyplanz.app.ui.nav.DeepLinks
@@ -23,6 +27,7 @@ import com.familyplanz.app.ui.nav.rememberAppNav
 import com.familyplanz.app.ui.theme.FamilyPlanzTheme
 import com.familyplanz.app.ui.theme.STATUS_BAR_ARGB
 import com.familyplanz.app.ui.theme.SURFACE_ARGB
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
@@ -54,8 +59,26 @@ class MainActivity : ComponentActivity() {
 				// A push link's `#fragment` (`/account#calendar`) is the section its lane opens on.
 				val nav = rememberAppNav(routing.route, AppModules.DEEP_LINKS, arg = routing.arg)
 				this.nav = nav
-				FamilyPlanzHost(modules, nav) { ReminderPermissionSlot() }
+				FamilyPlanzHost(modules, nav) {
+					ReminderPermissionSlot()
+					// Shown once after sign-in; yes → calendar access, then Settings → Phone calendar.
+					PhoneCalendarSetupSlot { nav.open(AppRoute.ACCOUNT, AccountSection.PHONE_CALENDAR.hash) }
+				}
 			}
+		}
+	}
+
+	/**
+	 * Every foreground (#271): pull the reminder-horizon months so alarms follow
+	 * events added or moved elsewhere (the web, a family member) even when FCM's
+	 * `events_changed` nudge is off, then re-plan. Offline or signed out → re-plan
+	 * from the cache alone, so a reboot-dropped or stale alarm set still heals.
+	 */
+	override fun onStart() {
+		super.onStart()
+		val app = applicationContext
+		lifecycleScope.launch(Dispatchers.IO) {
+			if (refreshAndReplan(app) != RefreshOutcome.REFRESHED) Reminders.rescheduleFromCache(app)
 		}
 	}
 

@@ -7,7 +7,7 @@ import java.time.LocalDate
 /*
  * Port of src/lib/utils/taskQuickAdd.ts: one field captures the whole task.
  * Phrases are stripped from the title as they are consumed, in the web's
- * order: priority → cadence → date → #public/#private → @handles / assignee
+ * order (parsing.task.rules.ts): priority (bang token, else keyword) → cadence → date → #public/#private → @handles / assignee
  * → #tags. Dates are calendar days; the caller lands them at 23:59 local.
  * Test vectors: TaskQuickAddTest mirrors taskQuickAdd.test.ts.
  */
@@ -22,6 +22,8 @@ data class TaskQuickAddResult(
 	/** Target calendar day, or null when the input carries no date phrase. */
 	val due: LocalDate?,
 	val priority: TaskPriority,
+	/** True when the input named a priority (a bang token or a keyword), even "medium" → NORMAL. */
+	val priorityStated: Boolean,
 	val assignedTo: String?,
 	/** `#tag` tokens, lowercased, deduped, sorted. */
 	val tags: List<String>,
@@ -58,11 +60,27 @@ private val MONTH_INDEX: Map<String, Int> = buildMap {
 
 private val I = setOf(RegexOption.IGNORE_CASE)
 private val DATE_RE = Regex("""\b(today|tomorrow|${(WEEKDAY_FULL + WEEKDAY_SHORT).joinToString("|")})\b""", I)
+/** Priority keywords; "not urgent"/"not important" sit before the bare words so the longer phrase wins. */
 private val PRIORITY_RE = Regex(
-	"""\b(high\s*-?\s*priority|low\s*-?\s*priority|priority\s*[:=]?\s*(high|low)|not\s+urgent|urgent|asap)\b""",
+	"""\b(high\s*-?\s*priority|low\s*-?\s*priority|(?:medium|normal)\s*-?\s*priority|""" +
+		"""priority\s*[:=]?\s*(high|low|medium|normal)|not\s+urgent|not\s+important|urgent|important|asap)\b""",
 	I,
 )
-private val LOW_RE = Regex("""(low|not\s+urgent)""")
+private val LOW_RE = Regex("""low|not\s+urgent|not\s+important""")
+private val MEDIUM_RE = Regex("""medium|normal""")
+
+/**
+ * Bang tokens `!high`/`!h`/`!!!`, `!medium`/`!med`/`!m`/`!!`, `!low`/`!l`/`!`,
+ * whole words only (space or edge both sides): `Call mom!`, `Yahoo!mail` keep
+ * their `!`. A trailing "priority" is eaten with the token.
+ */
+private val BANG_RE = Regex("""(^|\s)(!{1,3}|!(?:high|h|medium|med|m|low|l))(?:\s+priority)?(?=$|\s)""", I)
+
+/** A due preposition ending the text before a matched date ("by ", "due on "). */
+private val DUE_PREP_RE = Regex("""(?:^|\s)((?:due\s+(?:by|on|before)|due|by|before|on)\s+)$""", I)
+
+/** "by the 15th": preposition and ordinal suffix required, so "the 5th chapter" is no date. */
+private val MONTH_DAY_RE = Regex("""\b(?:due\s+(?:by|on|before)|due|by|before|on)\s+the\s+(\d{1,2})(?:st|nd|rd|th)\b""", I)
 private val TAG_RE = Regex("""#[\p{L}\p{N}_-]+""")
 private val VISIBILITY_RE = Regex("""#(public|private)\b""", I)
 private val AT_TOKEN_RE = Regex("""@([\p{L}\p{N}_-]+)""")
@@ -152,33 +170,97 @@ private fun parseRecurrence(title: String, today: LocalDate): Recurrence =
 		?: matchCadence(title)?.let { Recurrence(it.cadence.unit.frequency, it.cadence.every, null, title.cut(it.range)) }
 		?: Recurrence(null, null, null, title)
 
-/** First date phrase that resolves: next-weekday → month+day → relative → bare word. */
-@Suppress("ReturnCount")
-private fun resolveDate(title: String, today: LocalDate): Pair<LocalDate, IntRange>? {
-	NEXT_WEEKDAY_RE.find(title)?.let { return nextWeekday(today, it.groupValues[1]) to it.range }
-	MONTH_DATE_RE.find(title)?.let { md ->
-		val month = MONTH_INDEX.getValue(md.groupValues[1].lowercase())
-		val year = md.groupValues[3].takeIf { it.isNotEmpty() }?.toInt()
-		val due = resolveMonthDay(today, month, md.groupValues[2].toInt(), year) ?: today
-		return due to md.range
-	}
-	RELATIVE_RE.find(title)?.let { rel ->
-		val amount = rel.groupValues[1]
-		if (rel.groupValues[2].isNotEmpty()) {
+private typealias DateHit = Pair<LocalDate, IntRange>
+
+private fun nextWeekdayDate(title: String, today: LocalDate): DateHit? =
+	NEXT_WEEKDAY_RE.find(title)?.let { nextWeekday(today, it.groupValues[1]) to it.range }
+
+private fun monthNameDate(title: String, today: LocalDate): DateHit? = MONTH_DATE_RE.find(title)?.let { md ->
+	val month = MONTH_INDEX.getValue(md.groupValues[1].lowercase())
+	val year = md.groupValues[3].takeIf { it.isNotEmpty() }?.toInt()
+	(resolveMonthDay(today, month, md.groupValues[2].toInt(), year) ?: today) to md.range
+}
+
+private fun ordinalDate(title: String, today: LocalDate): DateHit? = MONTH_DAY_RE.find(title)?.let { dom ->
+	val day = dom.groupValues[1].toInt()
+	if (day in 1..31) dayOfMonth(today, day) to dom.range else null
+}
+
+private fun relativeDate(title: String, today: LocalDate): DateHit? = RELATIVE_RE.find(title)?.let { rel ->
+	val amount = rel.groupValues[1]
+	val unit = rel.groupValues[2]
+	val nextUnit = rel.groupValues[3]
+	when {
+		unit.isNotEmpty() -> {
 			val n = if (amount.equals("a", true) || amount.equals("an", true)) 1L else amount.toLong()
-			return shift(today, n, rel.groupValues[2]) to rel.range
+			shift(today, n, unit) to rel.range
 		}
-		if (rel.groupValues[3].isNotEmpty()) return shift(today, 1, rel.groupValues[3]) to rel.range
+		nextUnit.isNotEmpty() -> shift(today, 1, nextUnit) to rel.range
+		else -> null
 	}
-	DATE_RE.find(title)?.let { bare ->
-		val due = when (val token = bare.groupValues[1].lowercase()) {
-			"today" -> today
-			"tomorrow" -> today.plusDays(1)
-			else -> nextWeekday(today, token)
+}
+
+private fun bareWordDate(title: String, today: LocalDate): DateHit? = DATE_RE.find(title)?.let { bare ->
+	val due = when (val token = bare.groupValues[1].lowercase()) {
+		"today" -> today
+		"tomorrow" -> today.plusDays(1)
+		else -> nextWeekday(today, token)
+	}
+	due to bare.range
+}
+
+/** First date phrase that resolves: next-weekday → month+day → ordinal → relative → bare word. */
+private fun resolveDate(title: String, today: LocalDate): DateHit? =
+	nextWeekdayDate(title, today)
+		?: monthNameDate(title, today)
+		?: ordinalDate(title, today)
+		?: relativeDate(title, today)
+		?: bareWordDate(title, today)
+
+/** "the 15th": this month's unless passed (today stays today), else next month's; short months clamp. */
+private fun dayOfMonth(today: LocalDate, day: Int): LocalDate {
+	val target = if (day >= today.dayOfMonth) today else today.plusMonths(1)
+	return resolveMonthDay(today, target.monthValue, day, target.year) ?: today
+}
+
+/** Cut a matched date AND the due preposition directly before it; elsewhere "by" is title text. */
+private fun cutDateWithPreposition(title: String, range: IntRange): String {
+	val prep = DUE_PREP_RE.find(title.substring(0, range.first))
+	val start = prep?.let { range.first - it.groupValues[1].length } ?: range.first
+	return title.removeRange(start, range.last + 1)
+}
+
+private fun bangPriority(token: String): TaskPriority {
+	val t = token.lowercase()
+	return when {
+		t == "!!!" || t.startsWith("!h") -> TaskPriority.HIGH
+		t == "!!" || t.startsWith("!m") -> TaskPriority.NORMAL
+		else -> TaskPriority.LOW
+	}
+}
+
+private fun wordPriority(phrase: String): TaskPriority {
+	val p = phrase.lowercase()
+	return when {
+		LOW_RE.containsMatchIn(p) -> TaskPriority.LOW
+		MEDIUM_RE.containsMatchIn(p) -> TaskPriority.NORMAL
+		else -> TaskPriority.HIGH
+	}
+}
+
+/** Bang token first, else a keyword; one source only. Returns (priority, stated, title without it). */
+private fun parsePriority(title: String): Triple<TaskPriority, Boolean, String> {
+	val bang = BANG_RE.find(title)
+	val word = if (bang == null) PRIORITY_RE.find(title) else null
+	return when {
+		bang != null -> {
+			// Keep the leading whitespace so the words around the token stay apart.
+			val start = bang.range.first + bang.groupValues[1].length
+			Triple(bangPriority(bang.groupValues[2]), true, title.removeRange(start, bang.range.last + 1))
 		}
-		return due to bare.range
+		word != null -> Triple(wordPriority(word.value), true, title.cut(word.range))
+		else -> Triple(TaskPriority.NORMAL, false, title)
 	}
-	return null
 }
 
 private data class AtHit(val userId: String?, val length: Int)
@@ -253,11 +335,8 @@ private fun applyHandles(title: String, members: List<QuickAddMember>, out: Hand
 fun parseTaskQuickAdd(raw: String, today: LocalDate, members: List<QuickAddMember> = emptyList()): TaskQuickAddResult {
 	var title = raw.trim()
 
-	var priority = TaskPriority.NORMAL
-	PRIORITY_RE.find(title)?.let { pm ->
-		priority = if (LOW_RE.containsMatchIn(pm.value.lowercase())) TaskPriority.LOW else TaskPriority.HIGH
-		title = title.cut(pm.range)
-	}
+	val (priority, priorityStated, afterPriority) = parsePriority(title)
+	title = afterPriority
 
 	val recurrence = parseRecurrence(title, today)
 	if (recurrence.frequency != null) title = recurrence.remaining
@@ -266,7 +345,7 @@ fun parseTaskQuickAdd(raw: String, today: LocalDate, members: List<QuickAddMembe
 	val resolved = resolveDate(title, today)
 	if (resolved != null) {
 		due = resolved.first
-		title = title.cut(resolved.second).replace(CLOCK_RE, "").replace(DUE_WORD_RE, "")
+		title = cutDateWithPreposition(title, resolved.second).replace(CLOCK_RE, "").replace(DUE_WORD_RE, "")
 	} else if (recurrence.due != null) {
 		due = recurrence.due
 	}
@@ -297,6 +376,7 @@ fun parseTaskQuickAdd(raw: String, today: LocalDate, members: List<QuickAddMembe
 		title = title,
 		due = due,
 		priority = priority,
+		priorityStated = priorityStated,
 		assignedTo = handles.assignedTo,
 		tags = tags,
 		recurrenceFrequency = recurrence.frequency,
