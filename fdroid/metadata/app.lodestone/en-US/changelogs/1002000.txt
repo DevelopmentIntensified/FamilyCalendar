@@ -1,0 +1,1 @@
+Fixes contact import from the phone failing when the same person is saved twice. Imports now keep nicknames, addresses, websites and relations. Cleaner phone screens: a simpler import, Call/Text/Email buttons on each person, plain-language times like "3 weeks overdue", and a tidier Today page.
