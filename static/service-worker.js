@@ -177,6 +177,8 @@ self.addEventListener('push', (event) => {
 			body: payload.body,
 			icon: '/icon-192.png',
 			badge: '/icon-192.png',
+			// Reminders carry a per-occurrence tag so a repeat replaces, never stacks.
+			...(payload.tag ? { tag: payload.tag, renotify: true } : {}),
 			data: { link: payload.link || '/calendar' }
 		})
 	);
@@ -192,12 +194,17 @@ self.addEventListener('notificationclick', (event) => {
 				includeUncontrolled: true
 			});
 			const client = clientList[0];
-			if (client) {
-				if ('navigate' in client) {
-					await client.navigate(link);
-				}
+			if (!client) {
+				await self.clients.openWindow(link);
+				return;
+			}
+			// Focus first, while the click still counts as a user gesture; then
+			// navigate. navigate() rejects for a tab this worker doesn't control
+			// (e.g. opened before the worker installed), so fall back to a new window.
+			try {
 				await client.focus();
-			} else {
+				if ('navigate' in client) await client.navigate(link);
+			} catch {
 				await self.clients.openWindow(link);
 			}
 		})()

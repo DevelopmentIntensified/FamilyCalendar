@@ -1,6 +1,6 @@
 /**
- * alerts repo: every query over `notifications`, `pushSubscriptions` and
- * `deviceTokens`, plus the declared foreign read/write of
+ * alerts repo: every query over `notifications`, `pushSubscriptions`,
+ * `deviceTokens` and `reminderDeliveries`, plus the declared foreign read/write of
  * `activeSubscriptions.notificationMethods` (rule R3, `FOREIGN_READS.alerts` in
  * scripts/arch/registry.mjs: billing owns the row and has no preference API
  * yet, so the preference switches read and update only that jsonb here).
@@ -24,6 +24,7 @@ import {
 	deviceTokens,
 	notifications,
 	pushSubscriptions,
+	reminderDeliveries,
 	subscriptions,
 	type NotificationRow,
 	type PushSubscriptionRow
@@ -267,4 +268,56 @@ export async function updateAlertPreferencesRow(
 		.update(subscriptions)
 		.set({ notificationMethods, updatedAt: now })
 		.where(eq(subscriptions.id, id));
+}
+
+// --- Event reminder deliveries ------------------------------------------------
+
+/** Every person with at least one browser subscription (the reminder sweep's audience). */
+export async function listWebPushUserIds(db: Db): Promise<string[]> {
+	const rows = await db
+		.selectDistinct({ userId: pushSubscriptions.userId })
+		.from(pushSubscriptions);
+	return rows.map((row) => row.userId);
+}
+
+/**
+ * Claim one reminder before sending it: `true` when this call inserted the
+ * row, `false` when an earlier run already did (send nothing).
+ */
+export async function claimReminderDelivery(
+	db: Db,
+	delivery: { readonly userId: string; readonly occurrenceId: string; readonly fireAt: Date },
+	now: Date
+): Promise<boolean> {
+	const rows = await db
+		.insert(reminderDeliveries)
+		.values({ ...delivery, sentAt: now })
+		.onConflictDoNothing()
+		.returning({ userId: reminderDeliveries.userId });
+	return rows.length > 0;
+}
+
+/** Give a claim back (nothing reached the person), so the next run retries it. */
+export async function releaseReminderDelivery(
+	db: Db,
+	delivery: { readonly userId: string; readonly occurrenceId: string; readonly fireAt: Date }
+): Promise<void> {
+	await db
+		.delete(reminderDeliveries)
+		.where(
+			and(
+				eq(reminderDeliveries.userId, delivery.userId),
+				eq(reminderDeliveries.occurrenceId, delivery.occurrenceId),
+				eq(reminderDeliveries.fireAt, delivery.fireAt)
+			)
+		);
+}
+
+/** Delete delivery rows whose fire time is before `cutoff`; returns the count. */
+export async function deleteReminderDeliveriesBefore(db: Db, cutoff: Date): Promise<number> {
+	const rows = await db
+		.delete(reminderDeliveries)
+		.where(lt(reminderDeliveries.fireAt, cutoff))
+		.returning({ userId: reminderDeliveries.userId });
+	return rows.length;
 }

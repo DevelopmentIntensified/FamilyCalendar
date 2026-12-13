@@ -25,6 +25,14 @@ export {
 	unregisterDevice
 } from './alerts.push.service.server';
 export {
+	listReminderRecipientIds,
+	pruneReminderDeliveries,
+	sendReminderPush,
+	webPushConfigured,
+	type ReminderPush,
+	type ReminderPushOutcome
+} from './alerts.reminders.service.server';
+export {
 	alertsPageLoad,
 	listAlertPreferencesEndpoint,
 	listAlertsEndpoint,

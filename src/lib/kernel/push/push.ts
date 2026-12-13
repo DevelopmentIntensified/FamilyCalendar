@@ -23,6 +23,8 @@ export type PushNotice = {
 	readonly title: string;
 	readonly body: string;
 	readonly link?: string;
+	/** Notification tag: a second push with the same tag replaces the first instead of stacking. */
+	readonly tag?: string;
 };
 
 /** One browser subscription, as `pushSubscriptions` stores it. */

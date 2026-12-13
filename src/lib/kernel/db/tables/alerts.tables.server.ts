@@ -1,6 +1,7 @@
 /**
- * Alerts tables: the in-app notification feed, web push subscriptions and the
- * Android FCM device tokens push fan-out writes to.
+ * Alerts tables: the in-app notification feed, web push subscriptions, the
+ * Android FCM device tokens push fan-out writes to, and the event reminder
+ * delivery log.
  *
  * Definitions moved verbatim out of the legacy `src/lib/server/db/schema.ts`
  * (task K-04); `alerts` owns them (scripts/arch/registry.mjs TABLE_OWNERS).
@@ -8,7 +9,7 @@
  *
  * Doc: src/lib/kernel/README.md#database
  */
-import { index, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { index, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { systemIds } from '../../ids/ids';
 import { users } from './identity.tables.server';
 
@@ -94,3 +95,26 @@ export const deviceTokens = pgTable(
 
 export type DeviceTokenRow = typeof deviceTokens.$inferSelect;
 export type NewDeviceTokenRow = typeof deviceTokens.$inferInsert;
+
+/**
+ * One event reminder push already sent (migration 027). The reminder sweep
+ * inserts before it sends; a conflict means another run already sent it, so a
+ * reminder goes out once per person, occurrence and fire time.
+ */
+export const reminderDeliveries = pgTable(
+	'reminder_deliveries',
+	{
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		occurrenceId: text('occurrence_id').notNull(),
+		fireAt: timestamp('fire_at', { withTimezone: true, mode: 'date' }).notNull(),
+		sentAt: timestamp('sent_at', { withTimezone: true, mode: 'date' }).notNull()
+	},
+	(table) => ({
+		pk: primaryKey({ columns: [table.userId, table.occurrenceId, table.fireAt] }),
+		fireAtIdx: index('reminder_deliveries_fire_at_idx').on(table.fireAt)
+	})
+);
+
+export type ReminderDeliveryRow = typeof reminderDeliveries.$inferSelect;

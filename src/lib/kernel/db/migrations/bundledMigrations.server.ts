@@ -41,6 +41,7 @@ import m023 from '../../../../../sql/migrations/023-device-tokens.sql?raw';
 import m024 from '../../../../../sql/migrations/024-task-categories.sql?raw';
 import m025 from '../../../../../sql/migrations/025-taskfocus-sessions.sql?raw';
 import m026 from '../../../../../sql/migrations/026-task-inactive.sql?raw';
+import m027 from '../../../../../sql/migrations/027-reminder-deliveries.sql?raw';
 
 export type BundledMigration = { name: string; sql: string };
 
@@ -72,7 +73,8 @@ const MIGRATIONS: BundledMigration[] = [
 	{ name: '023-device-tokens.sql', sql: m023 },
 	{ name: '024-task-categories.sql', sql: m024 },
 	{ name: '025-taskfocus-sessions.sql', sql: m025 },
-	{ name: '026-task-inactive.sql', sql: m026 }
+	{ name: '026-task-inactive.sql', sql: m026 },
+	{ name: '027-reminder-deliveries.sql', sql: m027 }
 ];
 
 /** Sorted ascending by numeric prefix. */

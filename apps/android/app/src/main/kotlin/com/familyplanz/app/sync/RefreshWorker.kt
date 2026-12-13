@@ -30,7 +30,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
 /**
  * Network → cache for tasks and the reminder-horizon months, then (#271)
- * re-plan alarms from the fresh cache. Shared by the 6h job and #273's
+ * re-plan alarms from the fresh cache. Shared by the hourly job, app foreground and #273's
  * `events_changed` push worker.
  */
 suspend fun refreshAndReplan(context: Context): RefreshOutcome {
@@ -60,9 +60,11 @@ fun RefreshOutcome.toWorkResult(): ListenableWorker.Result = when (this) {
 
 object BackgroundRefresh {
 	private const val WORK_NAME = "fp-cache-refresh"
-	private const val INTERVAL_HOURS = 6L
+	// 1h, not 6h: without FCM this job is how a closed app learns of events added
+	// elsewhere, and a reminder set a few hours out must not be missed (#271).
+	private const val INTERVAL_HOURS = 1L
 
-	/** Idempotent: KEEP leaves an already-scheduled job (and its timing) alone. */
+	/** Idempotent: UPDATE keeps an already-scheduled job's timing but applies a changed interval. */
 	fun schedule(context: Context) {
 		val constraints = Constraints.Builder()
 			.setRequiredNetworkType(NetworkType.CONNECTED)
@@ -72,6 +74,6 @@ object BackgroundRefresh {
 			.setConstraints(constraints)
 			.build()
 		WorkManager.getInstance(context)
-			.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+			.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
 	}
 }

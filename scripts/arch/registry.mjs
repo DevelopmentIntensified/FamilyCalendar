@@ -214,6 +214,7 @@ export const TABLE_OWNERS = {
 	notifications: 'alerts',
 	pushSubscriptions: 'alerts',
 	deviceTokens: 'alerts',
+	reminderDeliveries: 'alerts',
 	families: 'family',
 	familyMembers: 'family',
 	familyInviteCodes: 'family',

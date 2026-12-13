@@ -1,12 +1,12 @@
 /**
  * app http: the infrastructure endpoints the routes re-export — the cleanup
- * cron, the daily tasks-sweep cron, the health probe and the MCP server
+ * cron, the daily tasks-sweep cron, the reminder cron, the health probe and the MCP server
  * (`/api/mcp`, whose tools live in ./mcpTools.server.ts). No domain rules live
  * here; the cleanup is `runRetention` (./retention.server.ts), the sweep is
  * tasks' `sweepOverdueTaskCursors`, and the probe is the kernel's 1s-bounded
  * `pingDb`.
  *
- * Auth is the legacy route's: both crons require `CRON_SECRET` (Vercel sends
+ * Auth is the legacy route's: every cron requires `CRON_SECRET` (Vercel sends
  * `Authorization: Bearer <secret>`; a manual scheduler may use
  * `x-cron-secret`), and health is public by design — an uptime monitor cannot
  * sign in. The health body is the only thing it says: `{ok, db}` — no PII, no
@@ -20,6 +20,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { endpoint, ok, reply } from '$lib/kernel/http/endpoint.server';
 import { sweepOverdueTaskCursors } from '$lib/domains/tasks/index.server';
 import { createMcpServer } from './mcpTools.server';
+import { runReminderSweep } from './reminders.server';
 import { runRetention } from './retention.server';
 
 /** `GET|POST /api/cron/cleanup`: run every retention prune; 401 without the secret. */
@@ -39,6 +40,20 @@ export const tasksSweepCronEndpoint = endpoint({
 		const { scanned, pinned } = await sweepOverdueTaskCursors(ctx);
 		ctx.log.info('tasks_cursor_sweep', { scanned, pinned });
 		return ok({ success: true, scanned, pinned });
+	}
+});
+
+/**
+ * `GET|POST /api/cron/reminders`: send the Event reminders due in the last
+ * half hour as browser push (`runReminderSweep`); 401 without the secret.
+ * Meant to run every few minutes; repeat runs send nothing twice.
+ */
+export const remindersCronEndpoint = endpoint({
+	auth: 'cron',
+	handle: async ({ ctx }) => {
+		const report = await runReminderSweep(ctx);
+		ctx.log.info('reminder_sweep', report);
+		return ok({ success: true, ...report }, { 'cache-control': 'no-store' });
 	}
 });
 
