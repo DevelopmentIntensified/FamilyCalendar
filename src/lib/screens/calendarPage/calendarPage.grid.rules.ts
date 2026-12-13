@@ -29,9 +29,7 @@ export type CalendarWeekStart = (typeof CALENDAR_WEEK_STARTS)[number];
 export const CALENDAR_WEEK_START_DEFAULT: CalendarWeekStart = 'sunday';
 
 /** `'sunday'` | `'monday'`, case-insensitively; anything else is Sunday. */
-export function normaliseCalendarWeekStart(
-	value: string | null | undefined
-): CalendarWeekStart {
+export function normaliseCalendarWeekStart(value: string | null | undefined): CalendarWeekStart {
 	return (value ?? '').toLowerCase() === 'monday' ? 'monday' : CALENDAR_WEEK_START_DEFAULT;
 }
 
@@ -134,8 +132,7 @@ export function monthCellOverflow(eventCount: number, taskCount: number): Calend
 		events,
 		tasks,
 		overflow: totalEvents - events + totalTasks - tasks,
-		showOverflow:
-			totalEvents > CALENDAR_MONTH_EVENT_CHIPS || totalTasks > CALENDAR_MONTH_TASK_CHIPS
+		showOverflow: totalEvents > CALENDAR_MONTH_EVENT_CHIPS || totalTasks > CALENDAR_MONTH_TASK_CHIPS
 	};
 }
 
@@ -171,6 +168,57 @@ export function monthCellDensity<T>(
 	if (items.length <= capacity.icons) return { mode: 'icons', visible: [...items], overflow: 0 };
 	const shown = Math.max(0, capacity.icons - 1);
 	return { mode: 'icons', visible: items.slice(0, shown), overflow: items.length - shown };
+}
+
+// --- The desktop cell's density (#354) --------------------------------------
+
+/**
+ * What a desktop month cell (md and up) holds before it squashes. The chip area
+ * under the 28px disc is 44px tall at md (92px cell) and 56px at lg (104px):
+ * a glyph chip is 18px with a 2px gap, so md stacks two chips and lg three.
+ * A mark is a 16px button (calendar's 10px glyph with room to aim) with a 2px
+ * gap; how many fit in a row is the cell's measured width.
+ */
+export const MONTH_CELL_WIDE_CHIP_ROWS = { md: 2, lg: 3 } as const;
+export const MONTH_CELL_MARK_PX = 16;
+export const MONTH_CELL_MARK_GAP_PX = 2;
+
+/** Marks that fit across a chip area `widthPx` wide (at least one slot). */
+export function monthCellMarkSlots(widthPx: number): number {
+	if (!Number.isFinite(widthPx) || widthPx <= 0) return 4;
+	return Math.max(
+		1,
+		Math.floor((widthPx + MONTH_CELL_MARK_GAP_PX) / (MONTH_CELL_MARK_PX + MONTH_CELL_MARK_GAP_PX))
+	);
+}
+
+export interface MonthCellWideLayout<T> {
+	/** Full chips, titles showing, in order. */
+	chips: T[];
+	/** One clickable mark each, on the row under the chips. */
+	marks: T[];
+	/** Items behind the `+N` token (0: no token). */
+	overflow: number;
+}
+
+/**
+ * The phone's idea (#349) with a desktop's room: chips while every item fits as
+ * a chip; past that the LAST chip row becomes a row of marks, so the first items
+ * keep their titles and every other item is still one click away. Marks that
+ * overflow give their last slot to a `+N` token for the rest.
+ */
+export function monthCellWideLayout<T>(
+	items: readonly T[],
+	room: { chipRows: number; markSlots: number }
+): MonthCellWideLayout<T> {
+	const chipRows = Math.max(1, room.chipRows);
+	const markSlots = Math.max(1, room.markSlots);
+	if (items.length <= chipRows) return { chips: [...items], marks: [], overflow: 0 };
+	const chips = items.slice(0, chipRows - 1);
+	const rest = items.slice(chipRows - 1);
+	if (rest.length <= markSlots) return { chips, marks: rest, overflow: 0 };
+	const marks = rest.slice(0, markSlots - 1);
+	return { chips, marks, overflow: rest.length - marks.length };
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -255,7 +303,11 @@ export interface CalendarChipRowInput {
  */
 export function calendarChipRowOf(
 	row: CalendarChipRowInput,
-	calendars: readonly { readonly id: string; readonly name?: string; readonly color: string | null }[],
+	calendars: readonly {
+		readonly id: string;
+		readonly name?: string;
+		readonly color: string | null;
+	}[],
 	density: 'glyph' | 'word'
 ): CalendarChipRow {
 	const color = row.isAd

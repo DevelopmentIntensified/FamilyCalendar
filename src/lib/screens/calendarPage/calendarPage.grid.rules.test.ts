@@ -14,6 +14,9 @@ import {
 	gridWindow,
 	groupCalendarRowsByDay,
 	MONTH_CELL_NARROW_CAPACITY,
+	MONTH_CELL_WIDE_CHIP_ROWS,
+	monthCellMarkSlots,
+	monthCellWideLayout,
 	monthCellDensity,
 	monthCellOverflow,
 	monthCellSummary,
@@ -261,5 +264,44 @@ describe('monthCellSummary (#349): the busy cell says its count out loud', () =>
 		[4, 2, 'Dec 5, 6 items: 4 events, 2 tasks']
 	] as const)('%i events + %i tasks → %j', (events, tasks, said) => {
 		expect(monthCellSummary('Dec 5', events, tasks)).toBe(said);
+	});
+});
+
+describe('monthCellWideLayout (#354): desktop chips while they fit, a mark row after', () => {
+	const items = (n: number) => Array.from({ length: n }, (_, i) => `r${i + 1}`);
+
+	// [count, chipRows, markSlots, chips, marks, overflow]
+	it.each([
+		[0, 3, 8, 0, 0, 0],
+		[3, 3, 8, 3, 0, 0],
+		[4, 3, 8, 2, 2, 0],
+		[10, 3, 8, 2, 8, 0],
+		[11, 3, 8, 2, 7, 2],
+		[2, 2, 4, 2, 0, 0],
+		[3, 2, 4, 1, 2, 0],
+		[5, 2, 4, 1, 4, 0],
+		[6, 2, 4, 1, 3, 2],
+		[6, 2, 1, 1, 0, 5]
+	] as const)(
+		'%i items, %i chip rows, %i mark slots → %i chips, %i marks, +%i',
+		(count, chipRows, markSlots, chips, marks, overflow) => {
+			const plan = monthCellWideLayout(items(count), { chipRows, markSlots });
+			expect(plan.chips).toEqual(items(count).slice(0, chips));
+			expect(plan.marks).toEqual(items(count).slice(chips, chips + marks));
+			expect(plan.overflow).toBe(overflow);
+			expect(plan.chips.length + plan.marks.length + plan.overflow).toBe(count);
+		}
+	);
+
+	it('measures the desktop cell at two chip rows (md) and three (lg)', () => {
+		expect(MONTH_CELL_WIDE_CHIP_ROWS).toEqual({ md: 2, lg: 3 });
+	});
+
+	it('fits 16px marks with 2px gaps across the measured width, never fewer than one', () => {
+		expect(monthCellMarkSlots(87)).toBe(4);
+		expect(monthCellMarkSlots(88)).toBe(5);
+		expect(monthCellMarkSlots(155)).toBe(8);
+		expect(monthCellMarkSlots(10)).toBe(1);
+		expect(monthCellMarkSlots(0)).toBe(4);
 	});
 });
