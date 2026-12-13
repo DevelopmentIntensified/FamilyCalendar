@@ -586,15 +586,19 @@ export type TaskListRowWire = z.infer<typeof TaskListRowWire>;
 
 /**
  * A section row (my Tasks / To Accept / Requested): the row plus assignee and
- * creator names and the parent Event's title/start. It carries NEITHER
- * `eventCalendarId` NOR the phone overlay — the section shape never does.
+ * creator names and the parent Event's title/start. It never carries
+ * `eventCalendarId`. `myTasks` rows also carry the caller's phone overlay
+ * (the Android Tasks tab reads this shape and needs it to show and stop focus
+ * sessions); the other two queues never do.
  */
 export const TaskSectionRowWire = TaskWithTagsWire.extend({
 	assigneeFirstName: z.string().nullable(),
 	assigneeLastName: z.string().nullable(),
 	creatorFirstName: z.string().nullable(),
 	eventTitle: z.string().nullable(),
-	eventStart: z.string().nullable()
+	eventStart: z.string().nullable(),
+	phoneFocusMinutes: z.number().int().optional(),
+	phoneFocusStartedAt: isoInstant().nullable().optional()
 });
 export type TaskSectionRowWire = z.infer<typeof TaskSectionRowWire>;
 

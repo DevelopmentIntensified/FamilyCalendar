@@ -70,10 +70,51 @@ export const createTaskEndpoint = endpoint({
 		created({ success: true, task: await createTask(ctx, actor, body) })
 });
 
-/** `GET /api/tasks/sections`: the three queues plus the labels of failed legs. */
+/** The caller's phone overlay, or none plus a load warning: it never fails the read. */
+async function phoneFocusOrNone(
+	ctx: Parameters<typeof getPhoneFocusOverlay>[0],
+	actor: Parameters<typeof getPhoneFocusOverlay>[1],
+	warnings: string[]
+): Promise<Map<string, TaskPhoneFocus>> {
+	try {
+		return await getPhoneFocusOverlay(ctx, actor);
+	} catch (error: unknown) {
+		ctx.log.warn('tasks_focus_overlay_failed', {
+			message: error instanceof Error ? error.message : String(error)
+		});
+		warnings.push('focus sessions');
+		return new Map<string, TaskPhoneFocus>();
+	}
+}
+
+/**
+ * `GET /api/tasks/sections`: the three queues plus the labels of failed legs.
+ * `myTasks` carries the caller's phone overlay (`phoneFocusMinutes`,
+ * `phoneFocusStartedAt`, as `GET /api/tasks` does): the Android Tasks tab
+ * reads this shape, and without it phone focus minutes vanished on refresh and
+ * a session started elsewhere could not be seen or stopped.
+ */
 export const taskSectionsEndpoint = endpoint({
 	auth: 'user',
-	handle: async ({ ctx, actor }) => ok(await listTaskSections(ctx, actor))
+	handle: async ({ ctx, actor }) => {
+		const focusWarnings: string[] = [];
+		const [sections, focus] = await Promise.all([
+			listTaskSections(ctx, actor),
+			phoneFocusOrNone(ctx, actor, focusWarnings)
+		]);
+		return ok({
+			...sections,
+			myTasks: sections.myTasks.map((row) => {
+				const own = focus.get(row.id);
+				return {
+					...row,
+					phoneFocusMinutes: own?.phoneFocusMinutes ?? 0,
+					phoneFocusStartedAt: own?.phoneFocusStartedAt?.toISOString() ?? null
+				};
+			}),
+			warnings: [...sections.warnings, ...focusWarnings]
+		});
+	}
 });
 
 /** `DELETE /api/tasks/completed`: archives the caller's own completed rows. */
