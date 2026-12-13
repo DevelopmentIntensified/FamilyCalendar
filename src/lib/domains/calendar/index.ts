@@ -10,6 +10,7 @@ export {
 	resolveOccurrenceId
 } from './calendar.occurrence.rules';
 export { buildGoogleCalendarUrl, type GoogleCalendarInput } from './calendar.ics.rules';
+export { MAX_RANGE_DAYS } from './calendar.range.rules';
 export {
 	describeRecurrence,
 	RECURRENCE_FREQUENCIES,

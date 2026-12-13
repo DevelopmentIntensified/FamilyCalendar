@@ -77,6 +77,21 @@ async function canMutateTaskAs(ctx: Ctx, actor: Actor, task: TaskRow): Promise<b
 	return canMutateTask(task, actor.id, await isMemberOf(ctx, actor, task.familyId));
 }
 
+/**
+ * The Task row when the actor may mutate it, else `null`: an unknown id and a
+ * row without rights are indistinguishable, like the `PUT` 404. Lets a caller
+ * decide BEFORE a toggle (the MCP `complete_task` tool never un-completes).
+ */
+export async function getMutableTask(
+	ctx: Ctx,
+	actor: Actor,
+	input: { readonly taskId: string }
+): Promise<TaskRow | null> {
+	const task = await findTask(ctx.db, input.taskId);
+	if (!task || !(await canMutateTaskAs(ctx, actor, task))) return null;
+	return task;
+}
+
 /** The acting person's first name as an Alert names it (`Someone` when the row has none). */
 async function actorNameOf(ctx: Ctx, actor: Actor): Promise<string> {
 	const person = await getPerson(ctx, actor);

@@ -1,6 +1,7 @@
 /**
  * app http: the infrastructure endpoints the routes re-export — the cleanup
- * cron, the daily tasks-sweep cron and the health probe. No domain rules live
+ * cron, the daily tasks-sweep cron, the health probe and the MCP server
+ * (`/api/mcp`, whose tools live in ./mcpTools.server.ts). No domain rules live
  * here; the cleanup is `runRetention` (./retention.server.ts), the sweep is
  * tasks' `sweepOverdueTaskCursors`, and the probe is the kernel's 1s-bounded
  * `pingDb`.
@@ -15,8 +16,10 @@
  * Doc: ./README.md#public-interface
  */
 import { pingDb } from '$lib/kernel/db/database.server';
-import { endpoint, ok } from '$lib/kernel/http/endpoint.server';
+import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { endpoint, ok, reply } from '$lib/kernel/http/endpoint.server';
 import { sweepOverdueTaskCursors } from '$lib/domains/tasks/index.server';
+import { createMcpServer } from './mcpTools.server';
 import { runRetention } from './retention.server';
 
 /** `GET|POST /api/cron/cleanup`: run every retention prune; 401 without the secret. */
@@ -46,4 +49,61 @@ export const healthEndpoint = endpoint({
 		const dbUp = (await pingDb(ctx.db)) === 'up';
 		return ok({ ok: dbUp, db: dbUp ? 'up' : 'down' }, { 'cache-control': 'no-store' });
 	}
+});
+
+// --- MCP server (`/api/mcp`, docs/guides/mcp.md) ------------------------------
+//
+// Streamable HTTP in stateless JSON mode: one McpServer + transport per request,
+// nothing held between requests (Vercel serverless). Personal API tokens only:
+// the pipeline resolves the Bearer token into `locals.actor` (`via: 'token'`);
+// a cookie session or no credentials get 401 + the RFC 6750 challenge MCP
+// clients key off. The limit is per token owner, not per IP.
+
+export const MCP_RATE_LIMIT = 120;
+export const MCP_RATE_WINDOW_MS = 60_000;
+
+/** RFC 6750 §3: a request without a token gets the bare Bearer challenge. */
+export const MCP_BEARER_CHALLENGE = 'Bearer realm="FamilyPlanz"';
+
+/** A JSON-RPC error envelope with no request id (the transport never ran). */
+function rpcError(status: number, message: string, headers: HeadersInit): Response {
+	return reply(status, { jsonrpc: '2.0', id: null, error: { code: -32000, message } }, headers);
+}
+
+/** `POST /api/mcp`. */
+export const mcpEndpoint = endpoint({
+	auth: 'optional',
+	handle: async ({ ctx, actor, event }) => {
+		if (!actor || actor.via !== 'token') {
+			return reply(401, { error: 'Unauthorized' }, { 'www-authenticate': MCP_BEARER_CHALLENGE });
+		}
+		if (!ctx.limiter.allow(`mcp:${actor.id}`, MCP_RATE_LIMIT, MCP_RATE_WINDOW_MS)) {
+			return rpcError(429, 'Too many requests. Try again shortly.', {
+				'retry-after': String(MCP_RATE_WINDOW_MS / 1000)
+			});
+		}
+
+		const server = createMcpServer({
+			ctx,
+			actor,
+			user: event.locals.user,
+			origin: event.url.origin
+		});
+		const transport = new WebStandardStreamableHTTPServerTransport({
+			sessionIdGenerator: undefined,
+			enableJsonResponse: true
+		});
+		await server.connect(transport);
+		try {
+			return await transport.handleRequest(event.request);
+		} finally {
+			void server.close();
+		}
+	}
+});
+
+/** `GET|DELETE /api/mcp`: a stateless server has no standalone SSE stream and no session to end. */
+export const mcpMethodNotAllowedEndpoint = endpoint({
+	auth: 'public',
+	handle: async () => rpcError(405, 'Method not allowed. Use POST.', { allow: 'POST' })
 });
