@@ -46,10 +46,10 @@
 
 <div
 	data-testid="dashboard-empty"
-	class="flex min-h-36 flex-1 flex-col items-center justify-center gap-1 rounded-xl bg-slate-50/80 px-4 py-6 text-center ring-1 ring-slate-100 ring-inset"
+	class="flex min-h-28 flex-1 flex-col items-center justify-center gap-1 rounded-xl bg-slate-50/80 px-4 py-4 sm:min-h-36 sm:py-6 text-center ring-1 ring-slate-100 ring-inset"
 >
 	<span
-		class="mb-1.5 flex h-10 w-10 items-center justify-center rounded-full bg-white text-primary-500 shadow-sm ring-1 ring-slate-200"
+		class="mb-1 flex h-9 w-9 sm:mb-1.5 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white text-primary-500 shadow-sm ring-1 ring-slate-200"
 		aria-hidden="true"
 	>
 		<svg

@@ -57,7 +57,7 @@
 	}
 </script>
 
-<div class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4">
+<div class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
 	<h2 class="mb-3 flex items-center justify-between text-sm font-semibold text-slate-900">
 		Top-3 Priorities
 		{#if tasks.length === 0}
@@ -75,8 +75,8 @@
 		/>
 	{:else}
 		{#snippet ranked(task: DashboardUserTaskRow, displayNumber: number)}
-			<li class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/50 px-3 py-3">
-				<span class="w-4 shrink-0 select-none text-center text-xs font-bold text-slate-300">
+			<li class="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/50 px-2.5 py-2 sm:flex-wrap sm:gap-3 sm:px-3 sm:py-3">
+				<span class="hidden w-4 shrink-0 select-none text-center text-xs font-bold text-slate-300 sm:inline">
 					{displayNumber}
 				</span>
 				<button
@@ -97,10 +97,11 @@
 						>
 							→ {assigneeBadge(task)}
 						</span>
-					{:else}
-						<p class="text-[11px] text-slate-500">{memberName(task)}</p>
 					{/if}
 					<div class="mt-0.5 flex flex-wrap items-center gap-1">
+						{#if !assigneeBadge(task)}
+							<span class="mr-0.5 text-[11px] text-slate-500">{memberName(task)}</span>
+						{/if}
 						{#if task.familyId}
 							<span
 								class="inline-flex items-center rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700"
@@ -133,7 +134,9 @@
 						{dueLabel(task.dueDate)}
 					</span>
 				{/if}
-				<div class="flex shrink-0 flex-wrap items-center gap-0.5" title="Priority">
+				<!-- Phones: the three-way control is hidden (set priority in Tasks); the
+				     row stays one line. -->
+				<div class="hidden shrink-0 flex-wrap items-center gap-0.5 sm:flex" title="Priority">
 					{#each DASHBOARD_PRIORITY_ORDER as priority (priority)}
 						<button
 							type="button"

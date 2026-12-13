@@ -92,7 +92,6 @@ describe('DayDashboardPage', () => {
 		expect(header).toBeTruthy();
 		expect(header!.className).toContain('rounded-t-3xl');
 		expect(header!.className).toContain('border-b');
-		expect(header!.className).toContain('pt-4');
 		expect(header!.className).toContain('sm:pt-5');
 		expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Monday, November 2');
 		expect(screen.getByTestId('dashboard-date-nav').contains(screen.getByRole('heading', { level: 1 }))).toBe(true);

@@ -16,9 +16,19 @@
 		onchange: (value: string) => void;
 		label?: string;
 		compact?: boolean;
+		/** One-row forms: the label becomes screen-reader only and the field matches a 40px row. */
+		hideLabel?: boolean;
 	}
 
-	let { id, value, categories, onchange, label = 'Category', compact = false }: Props = $props();
+	let {
+		id,
+		value,
+		categories,
+		onchange,
+		label = 'Category',
+		compact = false,
+		hideLabel = false
+	}: Props = $props();
 
 	const listId = $derived(`${id}-options`);
 </script>
@@ -26,7 +36,9 @@
 <div>
 	<label
 		for={id}
-		class={compact
+		class={hideLabel
+			? 'sr-only'
+			: compact
 			? 'mb-0.5 block text-xs text-slate-500'
 			: 'mb-1 block text-sm font-medium text-slate-700'}>{label}</label
 	>
@@ -38,9 +50,13 @@
 			{value}
 			maxlength={80}
 			autocomplete="off"
-			placeholder={categories.length ? 'Pick or type a category' : 'e.g. Work, Home'}
+			placeholder={hideLabel
+				? 'Category'
+				: categories.length
+					? 'Pick or type a category'
+					: 'e.g. Work, Home'}
 			oninput={(event) => onchange(event.currentTarget.value)}
-			class="w-full rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-8 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+			class="{hideLabel ? 'h-10' : ''} w-full rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-8 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
 		/>
 		{#if value.trim()}
 			<button

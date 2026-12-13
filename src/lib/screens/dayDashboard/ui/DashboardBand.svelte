@@ -67,12 +67,12 @@
 	{/if}
 	<div
 		data-testid="dashboard-card-band"
-		class="grid grid-cols-1 gap-4 lg:block lg:columns-2 lg:gap-4"
+		class="grid grid-cols-1 gap-2 sm:gap-4 lg:block lg:columns-2 lg:gap-2 sm:gap-4"
 	>
 		{#if dayGroup}
 			<div
 				data-testid="dashboard-day-band"
-				class="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:contents lg:[&>*]:mb-4 lg:[&>*]:break-inside-avoid"
+				class="grid grid-cols-1 items-start gap-2 sm:gap-4 md:grid-cols-2 lg:contents lg:[&>*]:mb-4 lg:[&>*]:break-inside-avoid"
 			>
 				{#if shows('glance')}
 					<TodayGlanceCard {dateLabel} {isToday} dayDate={dayDate} events={data.dayEvents} {onEventClick} />
@@ -87,7 +87,7 @@
 		{/if}
 
 		{#if familyGroup}
-			<div data-testid="dashboard-family-row" class="grid grid-cols-1 items-start gap-4 lg:contents lg:[&>*]:mb-4 lg:[&>*]:break-inside-avoid">
+			<div data-testid="dashboard-family-row" class="grid grid-cols-1 items-start gap-2 sm:gap-4 lg:contents lg:[&>*]:mb-4 lg:[&>*]:break-inside-avoid">
 				{#if familyId && shows('board')}
 					<FamilyTaskBoardCard
 						tasks={data.familyTasks}

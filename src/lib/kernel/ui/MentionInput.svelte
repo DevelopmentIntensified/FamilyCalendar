@@ -49,6 +49,8 @@
 		'aria-label'?: string;
 		/** `data-testid` for the textarea, so two pickers on one page never collide. */
 		testid?: string;
+		/** Starting height in lines (it still auto-grows as text wraps). Default 2. */
+		rows?: number;
 	}
 
 	let {
@@ -62,7 +64,8 @@
 		class: klass = DEFAULT_CLASS,
 		id = undefined,
 		'aria-label': ariaLabel = undefined,
-		testid = 'mention-input'
+		testid = 'mention-input',
+		rows = 2
 	}: Props = $props();
 
 	/** Per-instance ids so two pickers on a page never collide (legacy used Math.random). */
@@ -264,7 +267,7 @@
 		class={klass + ' resize-none overflow-y-auto'}
 		{id}
 		{placeholder}
-		rows={2}
+		{rows}
 		aria-label={ariaLabel}
 		bind:this={area}
 		value={text}

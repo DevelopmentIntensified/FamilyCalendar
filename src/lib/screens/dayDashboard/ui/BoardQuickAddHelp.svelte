@@ -6,6 +6,11 @@
 	the grammar a person can type straight into the title.
 -->
 <script lang="ts">
+	interface Props {
+		/** Small: a 24px "?" meant to sit inside the title field's corner. */
+		small?: boolean;
+	}
+	let { small = false }: Props = $props();
 	let open = $state(false);
 </script>
 
@@ -16,7 +21,9 @@
 		aria-expanded={open}
 		aria-label="Quick-add shortcuts help"
 		title="Quick-add shortcuts"
-		class="flex h-11 w-11 items-center justify-center rounded-full text-base font-bold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-600"
+		class="relative flex items-center justify-center rounded-full font-bold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-600 {small
+			? 'h-6 w-6 text-xs ring-1 ring-slate-200 after:absolute after:-inset-2.5 after:content-[\'\']'
+			: 'h-11 w-11 text-base'}"
 	>
 		?
 	</button>

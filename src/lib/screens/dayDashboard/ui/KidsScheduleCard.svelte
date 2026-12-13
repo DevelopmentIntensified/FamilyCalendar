@@ -37,7 +37,7 @@
 	}
 </script>
 
-<div class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4">
+<div class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
 	<h2 class="mb-3 text-sm font-semibold text-slate-900">Kids' Schedule</h2>
 
 	{#if events.length === 0}

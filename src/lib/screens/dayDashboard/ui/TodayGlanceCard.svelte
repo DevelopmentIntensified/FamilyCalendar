@@ -42,12 +42,12 @@
 	}
 </script>
 
-<div class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4">
+<div class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
 	<div class="mb-3 flex items-baseline justify-between gap-2">
 		<h2 class="text-sm font-semibold text-slate-900">
 			{isToday ? 'Today at a Glance' : 'Day at a Glance'}
 		</h2>
-		<p class="text-xs text-slate-500">{dateLabel}</p>
+		<p class="hidden text-xs text-slate-500 sm:block">{dateLabel}</p>
 	</div>
 
 	{#snippet eventRow(event: DashboardDayEventRow, shell: string)}
