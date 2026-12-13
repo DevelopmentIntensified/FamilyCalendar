@@ -209,6 +209,21 @@ export const BugReportsBulkResponse = z.object({
 });
 export type BugReportsBulkResponse = z.infer<typeof BugReportsBulkResponse>;
 
+/**
+ * `POST /api/admin/nlp/resolve`: the phrase register's "Resolve all open".
+ * `ids` absent = every open phrase; present = only those of them still open.
+ */
+export const UnmatchedPhrasesResolveBody = z.object({ ids: BugReportIds.optional() });
+export type UnmatchedPhrasesResolveBody = z.infer<typeof UnmatchedPhrasesResolveBody>;
+
+/** `POST /api/admin/nlp/reopen`: the phrase bulk resolve's undo. */
+export const UnmatchedPhrasesReopenBody = z.object({ ids: BugReportIds.min(1) });
+export type UnmatchedPhrasesReopenBody = z.infer<typeof UnmatchedPhrasesReopenBody>;
+
+/** The phrase bulk calls answer the same `{success, count, ids}` as the bug ones. */
+export const UnmatchedPhrasesBulkResponse = BugReportsBulkResponse;
+export type UnmatchedPhrasesBulkResponse = BugReportsBulkResponse;
+
 /** `POST /api/admin/nlp/[id]/resolve`. */
 export const UnmatchedPhraseResolvedResponse = z.object({
 	success: z.literal(true),

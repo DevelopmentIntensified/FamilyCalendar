@@ -23,7 +23,6 @@
 	import { calendarQuickAddSettings } from '../calendarPage.quickAdd.rules';
 	import { calendarEditView } from '../calendarPage.view.rules';
 	import { CalendarPageState } from '../calendarPage.state.svelte';
-	import CalendarKeyStrip from './CalendarKeyStrip.svelte';
 	import CalendarToolbar from './CalendarToolbar.svelte';
 	import FilterEmpty from './FilterEmpty.svelte';
 	import FirstRunCard from './FirstRunCard.svelte';
@@ -199,11 +198,15 @@
 	{#if page.grid === null && !page.gridFailed}
 		<!-- The skeleton wears the SAME card and the same cell heights. -->
 		<div class="w-full px-3 pb-2 pt-2 sm:px-6" aria-hidden="true">
-			<div class="mx-auto w-full max-w-[80rem] rounded-3xl border border-slate-200 bg-white p-3 shadow-sm">
+			<div
+				class="mx-auto w-full max-w-[80rem] rounded-3xl border border-slate-200 bg-white p-3 shadow-sm"
+			>
 				<div class="mb-3 h-10 w-64 max-w-full animate-pulse rounded-xl bg-slate-100"></div>
 				<div class="grid grid-cols-7 gap-1.5">
 					{#each Array(35) as _, index (index)}
-						<div class="h-[72px] animate-pulse rounded-[14px] bg-slate-100 md:h-[92px] lg:h-[104px]"></div>
+						<div
+							class="h-[72px] animate-pulse rounded-[14px] bg-slate-100 md:h-[92px] lg:h-[104px]"
+						></div>
 					{/each}
 				</div>
 			</div>
@@ -220,14 +223,18 @@
 	{:else}
 		{#if warnings.length > 0}
 			<div class="mx-auto max-w-xl px-4 pt-4" role="alert">
-				<div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+				<div
+					class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
+				>
 					Couldn't load {warnings.join(', ')} just now — everything else is up to date.
 				</div>
 			</div>
 		{/if}
 		{#if page.editNotFound}
 			<div class="mx-auto max-w-xl px-4 pt-4" role="alert">
-				<div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+				<div
+					class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
+				>
 					{CALENDAR_EDIT_NOT_FOUND}
 				</div>
 			</div>
@@ -236,7 +243,7 @@
 			<FirstRunCard ondismiss={() => page.dismissFirstRun()} />
 		{/if}
 
-		<div class="w-full px-3 pb-2 sm:px-6">
+		<div class="w-full px-3 pb-2 pt-2 sm:px-6 sm:pt-3">
 			<div
 				data-testid="calendar-card"
 				class="mx-auto w-full max-w-[80rem] rounded-3xl border border-slate-200 bg-white shadow-sm"
@@ -279,26 +286,31 @@
 					{:else if page.view === 'week'}
 						{#await import('./WeekView.svelte')}
 							<!-- Reserved grid height: the card never collapses while the chunk lands. -->
-							<div class="min-h-[420px] animate-pulse rounded-xl bg-slate-50" aria-hidden="true"></div>
+							<div
+								class="min-h-[420px] animate-pulse rounded-xl bg-slate-50"
+								aria-hidden="true"
+							></div>
 						{:then { default: WeekView }}
 							<WeekView state={page} />
 						{/await}
 					{:else if page.view === 'day'}
 						{#await import('./DayView.svelte')}
-							<div class="min-h-[420px] animate-pulse rounded-xl bg-slate-50" aria-hidden="true"></div>
+							<div
+								class="min-h-[420px] animate-pulse rounded-xl bg-slate-50"
+								aria-hidden="true"
+							></div>
 						{:then { default: DayView }}
 							<DayView state={page} />
 						{/await}
 					{:else}
 						{#await import('./ListView.svelte')}
-							<div class="min-h-[420px] animate-pulse rounded-xl bg-slate-50" aria-hidden="true"></div>
+							<div
+								class="min-h-[420px] animate-pulse rounded-xl bg-slate-50"
+								aria-hidden="true"
+							></div>
 						{:then { default: ListView }}
 							<ListView state={page} />
 						{/await}
-					{/if}
-
-					{#if !page.showFilterEmpty && !page.showSearchEmpty && !page.showAssigneeEmpty}
-						<CalendarKeyStrip sampleColor={page.shell.calendars[0]?.color} />
 					{/if}
 				</div>
 			</div>

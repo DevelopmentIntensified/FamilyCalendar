@@ -24,7 +24,7 @@ Every endpoint can return these; treat them before endpoint-specific cases:
 
 | Status | Body | Meaning |
 |---|---|---|
-| 401 | `{"error":"Unauthorized"}` | Bearer header missing/invalid/revoked. Stop retrying; surface re-auth to the user. |
+| 401 | `{"error":"Unauthorized"}` | Bearer header missing/invalid/revoked. Stop retrying; surface re-auth to the user. A rejected token also carries `WWW-Authenticate: Bearer realm="FamilyPlanz", error="invalid_token"`. |
 | 500 | `{"error":"<message>"}` | Server fault. Message is developer-facing prose; safe to display raw, never parse fields from it beyond `error`. |
 
 Malformed JSON bodies also surface as a framework 500 (`{"error":<html?>}`-shaped

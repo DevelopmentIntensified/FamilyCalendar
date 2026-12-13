@@ -111,9 +111,13 @@ function sessionPipeline(ctx: Ctx): Handle {
 		if (pathname.startsWith('/api/')) {
 			const bearer = await resolveBearer(ctx, event.request.headers.get('authorization'));
 			if (bearer.kind === 'invalid') {
+				// RFC 6750 §3: a rejected token says so, which MCP clients key off.
 				return new Response(JSON.stringify({ error: 'Unauthorized' }), {
 					status: 401,
-					headers: { 'content-type': 'application/json' }
+					headers: {
+						'content-type': 'application/json',
+						'www-authenticate': 'Bearer realm="FamilyPlanz", error="invalid_token"'
+					}
 				});
 			}
 			if (bearer.kind === 'person') {

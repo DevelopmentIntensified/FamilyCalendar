@@ -18,6 +18,7 @@ import type {
 	PhraseReportedResponse,
 	UnmatchedPhraseBody,
 	UnmatchedPhraseResolvedResponse,
+	UnmatchedPhrasesBulkResponse,
 	UnmatchedPhrasesRegisterResponse
 } from './feedback.contract';
 
@@ -50,6 +51,18 @@ export function createFeedbackApi(client = createApiClient()) {
 		/** `POST /api/admin/nlp/[id]/resolve`. */
 		resolveUnmatchedPhrase(id: string): Promise<ApiResult<UnmatchedPhraseResolvedResponse>> {
 			return client.request('POST', `/api/admin/nlp/${encodeURIComponent(id)}/resolve`);
+		},
+		/** `POST /api/admin/nlp/resolve`: resolve the listed phrases that are still open. */
+		resolveUnmatchedPhrases(
+			ids: readonly string[]
+		): Promise<ApiResult<UnmatchedPhrasesBulkResponse>> {
+			return client.request('POST', '/api/admin/nlp/resolve', { ids: [...ids] });
+		},
+		/** `POST /api/admin/nlp/reopen`: the phrase bulk resolve's Undo. */
+		reopenUnmatchedPhrases(
+			ids: readonly string[]
+		): Promise<ApiResult<UnmatchedPhrasesBulkResponse>> {
+			return client.request('POST', '/api/admin/nlp/reopen', { ids: [...ids] });
 		}
 	};
 }
@@ -76,4 +89,10 @@ export type FeedbackBulkResult =
 export type FeedbackBugBulkApi = {
 	resolveBugReports(ids: readonly string[]): Promise<FeedbackBulkResult>;
 	reopenBugReports(ids: readonly string[]): Promise<FeedbackBulkResult>;
+};
+
+/** The phrase register's bulk calls: "Resolve all open" and its Undo. */
+export type FeedbackPhraseBulkApi = {
+	resolveUnmatchedPhrases(ids: readonly string[]): Promise<FeedbackBulkResult>;
+	reopenUnmatchedPhrases(ids: readonly string[]): Promise<FeedbackBulkResult>;
 };

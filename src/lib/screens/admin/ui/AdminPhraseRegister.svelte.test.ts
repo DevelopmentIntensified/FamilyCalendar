@@ -44,8 +44,13 @@ function phraseData(overrides: Partial<AdminPhraseRegisterData> = {}): AdminPhra
 /** The real api client over a fake transport, so the route path is what is asserted. */
 function fakeApi(paths: string[]) {
 	return createFeedbackApi(
-		createApiClient(async (path) => {
+		createApiClient(async (path, init) => {
 			paths.push(path);
+			if (path === '/api/admin/nlp/resolve' || path === '/api/admin/nlp/reopen') {
+				// SAFETY: the api client always posts `{ ids }` JSON to the bulk routes.
+				const { ids } = JSON.parse(String(init?.body)) as { ids: string[] };
+				return Response.json({ success: true, count: ids.length, ids });
+			}
 			return new Response('{}', { status: 200 });
 		})
 	);
@@ -94,5 +99,51 @@ describe('AdminPhraseRegister', () => {
 		if (!textarea) throw new Error('expected the phrase export textarea');
 		expect(textarea.value).toContain('UNMATCHED PHRASES EXPORT');
 		expect(textarea.value).toContain('call mom');
+	});
+
+	it('hides the bulk bar when nothing is open', () => {
+		render(AdminPhraseRegister, {
+			props: { data: phraseData({ open: [] }), api: fakeApi([]), toasts: memoryToasts() }
+		});
+		expect(screen.queryByRole('button', { name: /Resolve all open/ })).toBeNull();
+	});
+
+	it('resolves every open phrase after a confirm that states the count, with Undo', async () => {
+		const paths: string[] = [];
+		const toasts = memoryToasts();
+		const [first] = phraseData().open;
+		if (!first) throw new Error('expected a phrase row');
+		const open = [first, { ...first, id: 'phrase-2', phrase: 'pick up kids', count: 1 }];
+		render(AdminPhraseRegister, {
+			props: { data: phraseData({ open }), api: fakeApi(paths), toasts }
+		});
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Resolve all open (2)' }));
+		expect(screen.getByText('Resolve all 2 open phrases?')).toBeInTheDocument();
+		expect(paths).toEqual([]);
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Yes, resolve all' }));
+
+		await waitFor(() => expect(toasts.items[0]?.text).toBe('Resolved 2 phrases'));
+		expect(paths).toEqual(['/api/admin/nlp/resolve']);
+		expect(screen.getByText(/Nothing unmatched/)).toBeInTheDocument();
+		expect(screen.getByText(/Resolved \(2\)/)).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: /Resolve all open/ })).toBeNull();
+
+		toasts.items[0]?.action?.run();
+		await waitFor(() => expect(toasts.items[1]?.text).toBe('Reopened 2 phrases'));
+		expect(paths).toEqual(['/api/admin/nlp/resolve', '/api/admin/nlp/reopen']);
+		expect(screen.getByRole('heading', { name: /Event parse \(2\)/ })).toBeInTheDocument();
+	});
+
+	it('cancelling the confirm resolves nothing', async () => {
+		const paths: string[] = [];
+		render(AdminPhraseRegister, {
+			props: { data: phraseData(), api: fakeApi(paths), toasts: memoryToasts() }
+		});
+		await fireEvent.click(screen.getByRole('button', { name: 'Resolve all open (1)' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(paths).toEqual([]);
+		expect(screen.getByRole('heading', { name: /Event parse \(1\)/ })).toBeInTheDocument();
 	});
 });

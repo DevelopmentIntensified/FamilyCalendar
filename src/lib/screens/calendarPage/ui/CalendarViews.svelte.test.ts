@@ -9,7 +9,7 @@
  * Doc: ../README.md#day-and-week-views
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import type {
 	CalendarPageEventRow,
 	CalendarPageGrid,
@@ -58,7 +58,12 @@ function eventRow(overrides: Partial<CalendarPageEventRow> = {}): CalendarPageEv
 function model(
 	opts: { view?: CalendarView | null; defaultView?: string; events?: CalendarPageEventRow[] } = {}
 ): CalendarPageModel {
-	const grid: CalendarPageGrid = { events: opts.events ?? [eventRow()], tasks: [], ads: [], warnings: [] };
+	const grid: CalendarPageGrid = {
+		events: opts.events ?? [eventRow()],
+		tasks: [],
+		ads: [],
+		warnings: []
+	};
 	return {
 		shell: {
 			viewerId: 'me',
@@ -75,7 +80,9 @@ function model(
 				autoParseEventDetails: null,
 				useCloudAI: null
 			},
-			calendars: [{ id: 'personal', name: 'Personal Calendar', color: '#fa8072', kind: 'personal' }],
+			calendars: [
+				{ id: 'personal', name: 'Personal Calendar', color: '#fa8072', kind: 'personal' }
+			],
 			roster: [{ userId: 'me', firstName: 'Mia', lastName: 'R' }],
 			seeds: { date: null, view: opts.view ?? null, edit: null, create: null },
 			warnings: []
@@ -136,7 +143,10 @@ describe('the hour grids', () => {
 		const gutters = screen.getAllByTestId('hour-gutter');
 		expect(gutters.length).toBe(3);
 		const widths = gutters.map((node) =>
-			[...node.classList].filter((name) => /^(sm:)?w-/.test(name)).sort().join(' ')
+			[...node.classList]
+				.filter((name) => /^(sm:)?w-/.test(name))
+				.sort()
+				.join(' ')
 		);
 		expect(new Set(widths).size).toBe(1);
 		expect(widths[0]).toBe('sm:w-16 w-14');
@@ -164,31 +174,47 @@ describe('the list view', () => {
 		const day = await screen.findByTestId('calendar-list-day');
 		expect(day.querySelector('span.w-1.rounded-full')).toBeNull();
 	});
+
+	// Owner QA (2026-12): the calendar name under a chip repeated what its colour
+	// says; "by <First>" moves from the chip down to that detail line.
+	it('puts "by <First>" under the chip instead of the calendar name', async () => {
+		await renderPage({
+			view: 'list',
+			events: [eventRow({ title: 'Christmas Party', creatorName: 'Matthew' })]
+		});
+		const day = await screen.findByTestId('calendar-list-day');
+		const detail = within(day).getByTestId('calendar-list-detail');
+		expect(detail.textContent).toMatch(/by Matthew/);
+		expect(day.textContent).not.toMatch(/Personal Calendar/);
+		expect(day.textContent?.match(/by Matthew/g)).toHaveLength(1);
+	});
 });
 
-describe('the Key strip', () => {
-	// Owner QA (2026-12): a 96px gutter inside the card squeezed the claim into
-	// a narrow column and left the + button parked on the card. The key is a
-	// plain full-width card; the page's bottom reserve (pb-24 here + the shell
-	// main's pb-28 = 208px, more than the button's 160px footprint) lets it
-	// scroll fully clear. Measured at 412x915 in Playwright; jsdom pins classes.
-	it('reads full width and scrolls clear of the floating + button on a phone', async () => {
+describe('the Key', () => {
+	// Owner QA (2026-12): the Key moved from a strip under the grid to a key
+	// icon in the toolbar; it opens on hover or click.
+	it('lives in the toolbar, not under the grid', async () => {
 		await renderPage({ view: 'month' });
 		const key = screen.getByTestId('calendar-key');
-		expect(key.className).not.toMatch(/(^|\s)pr-24(\s|$)/);
-		expect(key.className).not.toMatch(/(^|\s)pb-24(\s|$)/);
-		const page = key.closest('[data-testid="calendar-page"]');
-		expect(page?.className).toMatch(/(^|\s)pb-24(\s|$)/);
+		expect(key.closest('[data-testid="calendar-card"]')).toBeTruthy();
+		expect(screen.getByTestId('toolbar-controls-row')).toContainElement(key);
+		expect(screen.queryByTestId('calendar-key-body')).toBeNull();
 	});
 
 	// #349: a busy phone cell trades chips for one mark per item; the Key says so.
-	it('explains the busy-day marks once opened', async () => {
+	it('explains shapes and the busy-day marks once clicked', async () => {
 		await renderPage({ view: 'month' });
 		screen.getByTestId('calendar-key-toggle').click();
-		await vi.waitFor(() =>
-			expect(screen.getByTestId('calendar-key-body').textContent).toMatch(
-				/Busy days show one mark per item/
-			)
-		);
+		await vi.waitFor(() => {
+			const body = screen.getByRole('dialog', { name: 'Key' });
+			expect(body.textContent).toMatch(/Shape says what an event is/);
+			expect(body.textContent).toMatch(/Busy days show one mark per item/);
+		});
+	});
+
+	it('opens on hover', async () => {
+		await renderPage({ view: 'month' });
+		await fireEvent.mouseEnter(screen.getByTestId('calendar-key'));
+		expect(await screen.findByTestId('calendar-key-body')).toBeTruthy();
 	});
 });

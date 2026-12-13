@@ -25,6 +25,8 @@ import { POST as postReopenBugReports } from '../../../routes/api/admin/bugs/reo
 import { POST as postResolveBugReports } from '../../../routes/api/admin/bugs/resolve/+server';
 import { GET as getAdminNlp } from '../../../routes/api/admin/nlp/+server';
 import { POST as postResolvePhrase } from '../../../routes/api/admin/nlp/[id]/resolve/+server';
+import { POST as postReopenPhrases } from '../../../routes/api/admin/nlp/reopen/+server';
+import { POST as postResolvePhrases } from '../../../routes/api/admin/nlp/resolve/+server';
 import { POST as postBugReport } from '../../../routes/api/bug-report/+server';
 import { POST as postReportPhrase } from '../../../routes/api/report-phrase/+server';
 
@@ -1122,5 +1124,126 @@ describe('POST /api/admin/nlp/[id]/resolve', () => {
 		);
 		expect(row.resolved).toBe(true);
 		expect(row.updatedAt.getTime()).toBeGreaterThan(seededAt.getTime());
+	});
+});
+
+describe('POST /api/admin/nlp/resolve (bulk) and /reopen (undo)', () => {
+	async function seedPhrases() {
+		const rows = await testDb()
+			.insert(unmatchedPhrases)
+			.values([
+				{ source: 'event_parse', phrase: 'open one', sample: 'open one', count: 2 },
+				{ source: 'bulk_edit', phrase: 'open two', sample: 'open two', count: 1 },
+				{
+					source: 'event_parse',
+					phrase: 'done before',
+					sample: 'done before',
+					count: 1,
+					resolved: true
+				}
+			])
+			.returning();
+		const [a, b, done] = rows;
+		if (!a || !b || !done) throw new Error('expected three seeded phrases');
+		return { a, b, done };
+	}
+
+	async function resolvedOf(id: string): Promise<boolean> {
+		const row = first(
+			await testDb().select().from(unmatchedPhrases).where(eq(unmatchedPhrases.id, id))
+		);
+		return row.resolved;
+	}
+
+	it('resolves every open phrase when no ids are sent, and reopens them on undo', async () => {
+		const admin = await seedUser(testDb(), { roles: ['admin'] });
+		const { a, b, done } = await seedPhrases();
+		const res = await invoke(postResolvePhrases, {
+			ctx: ctx(),
+			user: admin,
+			method: 'POST',
+			path: '/api/admin/nlp/resolve',
+			body: {}
+		});
+		expect(res.status).toBe(200);
+		expect(res.body).toEqual({
+			success: true,
+			count: 2,
+			ids: expect.arrayContaining([a.id, b.id])
+		});
+		expect(await resolvedOf(a.id)).toBe(true);
+		expect(await resolvedOf(b.id)).toBe(true);
+
+		const undo = await invoke(postReopenPhrases, {
+			ctx: ctx(),
+			user: admin,
+			method: 'POST',
+			path: '/api/admin/nlp/reopen',
+			body: { ids: [a.id, b.id] }
+		});
+		expect(undo.status).toBe(200);
+		expect(undo.body).toEqual({
+			success: true,
+			count: 2,
+			ids: expect.arrayContaining([a.id, b.id])
+		});
+		expect(await resolvedOf(a.id)).toBe(false);
+		expect(await resolvedOf(b.id)).toBe(false);
+		expect(await resolvedOf(done.id)).toBe(true);
+	});
+
+	it('resolves only the listed phrases that are still open', async () => {
+		const admin = await seedUser(testDb(), { roles: ['admin'] });
+		const { a, b, done } = await seedPhrases();
+		const res = await invoke(postResolvePhrases, {
+			ctx: ctx(),
+			user: admin,
+			method: 'POST',
+			path: '/api/admin/nlp/resolve',
+			body: { ids: [a.id, done.id, 'missing-phrase'] }
+		});
+		expect(res).toMatchObject({ status: 200, body: { success: true, count: 1, ids: [a.id] } });
+		expect(await resolvedOf(b.id)).toBe(false);
+	});
+
+	it('answers 400 for an empty reopen list', async () => {
+		const admin = await seedUser(testDb(), { roles: ['admin'] });
+		const res = await invoke(postReopenPhrases, {
+			ctx: ctx(),
+			user: admin,
+			method: 'POST',
+			path: '/api/admin/nlp/reopen',
+			body: { ids: [] }
+		});
+		expect(res.status).toBe(400);
+	});
+
+	it('answers 401 when signed out and 403 for a non-admin, flipping nothing', async () => {
+		const stranger = await seedUser(testDb());
+		const { a } = await seedPhrases();
+		const signedOut = await invoke(postResolvePhrases, {
+			ctx: ctx(),
+			method: 'POST',
+			path: '/api/admin/nlp/resolve',
+			body: {}
+		});
+		expect(signedOut).toMatchObject({ status: 401, body: { error: 'Unauthorized' } });
+		const forbidden = await invoke(postResolvePhrases, {
+			ctx: ctx(),
+			user: stranger,
+			method: 'POST',
+			path: '/api/admin/nlp/resolve',
+			body: {}
+		});
+		expect(forbidden).toMatchObject({ status: 403, body: { error: 'Forbidden' } });
+		const reopenForbidden = await invoke(postReopenPhrases, {
+			ctx: ctx(),
+			user: stranger,
+			method: 'POST',
+			path: '/api/admin/nlp/reopen',
+			body: { ids: [a.id] }
+		});
+		expect(reopenForbidden).toMatchObject({ status: 403, body: { error: 'Forbidden' } });
+		expect(await resolvedOf(a.id)).toBe(false);
 	});
 });
