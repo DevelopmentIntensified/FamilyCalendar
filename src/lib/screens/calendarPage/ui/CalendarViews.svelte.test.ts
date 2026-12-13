@@ -174,6 +174,20 @@ describe('the list view', () => {
 		const day = await screen.findByTestId('calendar-list-day');
 		expect(day.querySelector('span.w-1.rounded-full')).toBeNull();
 	});
+
+	// Owner QA (2026-12): the calendar name under a chip repeated what its colour
+	// says; "by <First>" moves from the chip down to that detail line.
+	it('puts "by <First>" under the chip instead of the calendar name', async () => {
+		await renderPage({
+			view: 'list',
+			events: [eventRow({ title: 'Christmas Party', creatorName: 'Matthew' })]
+		});
+		const day = await screen.findByTestId('calendar-list-day');
+		const detail = within(day).getByTestId('calendar-list-detail');
+		expect(detail.textContent).toMatch(/by Matthew/);
+		expect(day.textContent).not.toMatch(/Personal Calendar/);
+		expect(day.textContent?.match(/by Matthew/g)).toHaveLength(1);
+	});
 });
 
 describe('the Key', () => {
