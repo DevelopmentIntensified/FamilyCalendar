@@ -1,6 +1,7 @@
 package com.familyplanz.app
 
 import android.app.Application
+import com.familyplanz.app.phonecal.PhoneCalendarModule
 import com.familyplanz.app.push.ActivityNotifier
 import com.familyplanz.app.push.FirebasePush
 import com.familyplanz.app.ui.account.AccountModule
@@ -48,6 +49,7 @@ class AppModules(services: AppServices) {
 	val account = AccountModule(services)
 	val secondary = SecondaryModule(services)
 	val admin = AdminModule(services)
+	val phoneCalendar = PhoneCalendarModule(services)
 
 	companion object {
 		/** Web paths the app opens in-app (push `data.link`, alert links); each lane declares its own. */
