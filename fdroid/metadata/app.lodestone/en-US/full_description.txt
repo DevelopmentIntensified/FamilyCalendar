@@ -1,0 +1,16 @@
+Lodestone is a personal CRM: a calm place to keep up with the people you care about.
+
+The app opens your own Lodestone server and gives you everything the web app has:
+
+* Today: who needs you, open loops and what's coming up, with one-tap done and log.
+* Capture: type a sentence like "Coffee with Sarah, remind me next week" and see the people, note type, reminder and date it found before you save.
+* People: search, tags, relationship strength, cadence and priority, overdue badges.
+* Person drawer: history, dates, reminders, gifts and "Brief me" talking points.
+* Map: you at the centre, your people around you, and who is connected to whom.
+* Timeline, Dates (birthdays and events with lead time) and Gifts (idea to given).
+* Import contacts from an Apple/Android vCard or a Google Contacts CSV.
+* Agents: contacts can be AI agents, with tokens and a ready-made agent API.
+
+Made for Android: long-press the icon for Capture, the back button closes sheets first, links open in your browser, and you stay signed in.
+
+You need a Lodestone server (self-hosted). The first screen asks for its address.

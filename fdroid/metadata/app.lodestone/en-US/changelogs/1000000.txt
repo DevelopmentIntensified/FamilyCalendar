@@ -1,0 +1,1 @@
+First Android release: the full Lodestone web app with server setup, contact import from a file, a Capture shortcut, back-button support and an offline screen.

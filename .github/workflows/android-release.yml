@@ -241,7 +241,7 @@ jobs:
               echo "$branch already has this repo state"
             else
               if [ "$REINDEX" = true ]; then
-                git commit -m "chore(release): F-Droid reindex (Eruditio 1.0)"
+                git commit -m "chore(release): F-Droid reindex"
               else
                 git commit -m "chore(release): F-Droid repo for $TAG"
               fi
