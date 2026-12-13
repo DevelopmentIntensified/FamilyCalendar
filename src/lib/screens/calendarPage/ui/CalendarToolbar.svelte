@@ -99,7 +99,7 @@
 
 <svelte:window onkeydown={onkeydown} />
 
-<div class="relative flex flex-col gap-2 rounded-t-3xl border-b border-slate-200 px-4 py-3">
+<div class="relative flex flex-col gap-2 rounded-t-3xl border-b border-slate-200 px-4 pb-3 pt-4 sm:pt-5">
 	<div
 		data-testid="toolbar-controls-row"
 		class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 min-[1150px]:grid-cols-[1fr_auto_1fr]"

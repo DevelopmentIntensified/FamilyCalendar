@@ -236,7 +236,7 @@
 			<FirstRunCard ondismiss={() => page.dismissFirstRun()} />
 		{/if}
 
-		<div class="w-full px-3 pb-2 sm:px-6">
+		<div class="w-full px-3 pb-2 pt-2 sm:px-6 sm:pt-3">
 			<div
 				data-testid="calendar-card"
 				class="mx-auto w-full max-w-[80rem] rounded-3xl border border-slate-200 bg-white shadow-sm"
