@@ -32,12 +32,22 @@
 	 * which is also the SSR answer.
 	 */
 	let narrow = $state(false);
+	/** #354: Tailwind's `lg`, where the cell grows to 104px and stacks a third chip. */
+	let roomy = $state(true);
 	onMount(() => {
 		const mq = window.matchMedia(`(min-width: ${VIEW_BREAKPOINT_PX}px)`);
-		const apply = () => (narrow = !mq.matches);
+		const lg = window.matchMedia('(min-width: 1024px)');
+		const apply = () => {
+			narrow = !mq.matches;
+			roomy = lg.matches;
+		};
 		apply();
 		mq.addEventListener('change', apply);
-		return () => mq.removeEventListener('change', apply);
+		lg.addEventListener('change', apply);
+		return () => {
+			mq.removeEventListener('change', apply);
+			lg.removeEventListener('change', apply);
+		};
 	});
 </script>
 
@@ -50,6 +60,12 @@
 		</div>
 	{/each}
 	{#each cells as cell (cell.toMillis())}
-		<MonthCell state={page} day={cell} inMonth={cell.hasSame(page.date, 'month')} {narrow} />
+		<MonthCell
+			state={page}
+			day={cell}
+			inMonth={cell.hasSame(page.date, 'month')}
+			{narrow}
+			{roomy}
+		/>
 	{/each}
 </div>
