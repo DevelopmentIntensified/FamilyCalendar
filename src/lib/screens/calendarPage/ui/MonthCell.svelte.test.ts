@@ -52,7 +52,7 @@ const task: CalendarPageTaskRow = {
 function renderCell(
 	rows: CalendarPageDisplayRow[],
 	tasks: CalendarPageTaskRow[] = [],
-	{ narrow = false, selectionMode = false } = {}
+	{ narrow = false, selectionMode = false, roomy = true } = {}
 ) {
 	const opened: string[] = [];
 	const state = {
@@ -63,9 +63,12 @@ function renderCell(
 		selectedSet: new Set<string>(),
 		shell: { calendars: [{ id: 'personal', name: 'Personal', color: '#0ea5e9' }] },
 		openDaySheet: (day: DateTime) => opened.push(`sheet:${day.toISODate()}`),
-		openDay: (day: DateTime) => opened.push(`day:${day.toISODate()}`)
+		openDay: (day: DateTime) => opened.push(`day:${day.toISODate()}`),
+		openDayList: (day: DateTime) => opened.push(`list:${day.toISODate()}`),
+		openEdit: (id: string) => opened.push(`edit:${id}`),
+		openTaskDetail: (id: string) => opened.push(`task:${id}`)
 	} as unknown as CalendarPageState;
-	render(MonthCell, { props: { state, day: DAY, inMonth: true, narrow } });
+	render(MonthCell, { props: { state, day: DAY, inMonth: true, narrow, roomy } });
 	return opened;
 }
 
@@ -173,10 +176,71 @@ describe('MonthCell on a phone: busy days become one mark per item (#349)', () =
 		expect(screen.getByText('Event 1')).toBeTruthy();
 	});
 
-	it('leaves a wide cell as it was: chips, +N more, the plain name', () => {
+	it('keeps the plain name on a wide cell (its chips and marks name themselves)', () => {
 		renderCell(rows(6), [], { narrow: false });
-		expect(icons()).toBeNull();
-		expect(screen.getByText('+3 more')).toBeTruthy();
 		expect(screen.getByRole('button', { name: 'Open 03-10-2026' })).toBeTruthy();
+	});
+});
+
+describe('MonthCell on desktop: a busy day keeps titles, then a row of marks (#354)', () => {
+	const markRow = () => document.querySelector('[data-testid="month-mark-row"]');
+
+	it('stacks every item as a chip while they fit (three at lg)', () => {
+		renderCell(rows(2), tasks(1));
+		expect(markRow()).toBeNull();
+		for (const title of ['Event 1', 'Event 2', 'Task 1'])
+			expect(screen.getByText(title)).toBeTruthy();
+		expect(screen.queryByText(/more/)).toBeNull();
+	});
+
+	it('turns the last chip row into marks once they do not', () => {
+		renderCell(rows(4, 1), tasks(2));
+		expect(screen.getByText('Event 1')).toBeTruthy();
+		expect(screen.getByText('Event 2')).toBeTruthy();
+		expect(screen.queryByText('Event 3')).toBeNull();
+		// jsdom measures 0px, so the row falls back to four slots.
+		expect(marks().map((m) => m.dataset.monthIcon)).toEqual(['timed', 'timed', 'task', 'task']);
+		expect(marks()[0]!.style.getPropertyValue('--chip-color').trim()).toBe('#0ea5e9');
+		expect(marks()[2]!.style.getPropertyValue('--chip-color')).toBe('');
+		expect(screen.queryByText(/^\+/)).toBeNull();
+	});
+
+	it('gives the last mark slot to +N when even marks overflow', () => {
+		renderCell(rows(5), tasks(2));
+		expect(marks()).toHaveLength(3);
+		expect(screen.getByRole('button', { name: 'Mar 10: 2 more' }).textContent?.trim()).toBe('+2');
+	});
+
+	it('keeps one chip and the mark row at md, where only two chip rows fit', () => {
+		renderCell(rows(3), [], { roomy: false });
+		expect(screen.getByText('Event 1')).toBeTruthy();
+		expect(screen.queryByText('Event 2')).toBeNull();
+		expect(marks()).toHaveLength(2);
+	});
+
+	it('names each mark and opens its own item, not the day', () => {
+		const opened = renderCell(rows(3), tasks(1));
+		const event = screen.getByRole('button', { name: /Event 3/ });
+		expect(event.getAttribute('title')).toBe('Event 3');
+		event.click();
+		screen.getByRole('button', { name: 'Due task: Task 1' }).click();
+		expect(opened).toEqual(['edit:e3', 'task:t1']);
+	});
+
+	it('opens the day list from the +N token', () => {
+		const opened = renderCell(rows(12));
+		screen.getByRole('button', { name: 'Mar 10: 7 more' }).click();
+		expect(opened).toEqual(['list:2026-03-10']);
+	});
+
+	it('never squashes a chip: chips keep their height and the cell clips', () => {
+		renderCell(rows(3));
+		expect(screen.getByText('Event 1').closest('button')!.className).toMatch(/\bshrink-0\b/);
+	});
+
+	it('keeps chips and +N more in Selection mode so each event stays selectable', () => {
+		renderCell(rows(6), [], { selectionMode: true });
+		expect(markRow()).toBeNull();
+		expect(screen.getByText('+3 more')).toBeTruthy();
 	});
 });
