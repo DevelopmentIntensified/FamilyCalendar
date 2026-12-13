@@ -678,6 +678,7 @@ describe('POST /api/import/commit', () => {
 				masterId: importedId,
 				occurrenceDate: '2026-09-29T14:00:00.000Z',
 				date: '2026-09-29T14:00:00.000Z',
+				seriesStart: '2026-09-29T14:00:00.000Z',
 				rsvpStatus: 'going',
 				attendance: {
 					going: 1,
