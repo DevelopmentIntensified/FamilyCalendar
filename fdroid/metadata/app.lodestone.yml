@@ -1,0 +1,14 @@
+# F-Droid app metadata: Lodestone (personal CRM), third app in this repo.
+# Store texts live fastlane-style under app.lodestone/en-US/.
+# APK is built from DevelopmentIntensified/lodestone (android/, GitHub Actions
+# "Android build") and signed with the Lodestone release key, then added here
+# without merging the two projects. No Builds: entries — binary-only repo.
+Categories:
+  - Connectivity
+  - Time
+License: Proprietary
+AuthorName: Lodestone
+SourceCode: https://github.com/DevelopmentIntensified/lodestone
+IssueTracker: https://github.com/DevelopmentIntensified/lodestone/issues
+
+AutoName: Lodestone
