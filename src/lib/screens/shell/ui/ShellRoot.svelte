@@ -16,6 +16,10 @@
 	components (the feed, its toolbar and rows) then ride every page's first
 	paint: measured at 9.9 KB gzip on all twelve app pages (ADR 0010).
 
+	Web Event reminders (`calendar`'s `CalendarReminders`: in-tab timers plus
+	the "turn on reminders" card) mount here once, with the chrome, so they run
+	on every app page with a session and on no bare page.
+
 	The badge is read once per chrome mount, not per navigation, because the
 	chrome survives calendar ↔ family transitions. The offline REPLAY
 	(`initOfflineSync`) is initialized here too, so a group switch no longer
@@ -30,6 +34,8 @@
 	import { sharedToasts } from '$lib/kernel/client/toasts.svelte';
 	import { systemClock } from '$lib/kernel/time/clock';
 	import Toaster from '$lib/kernel/ui/Toaster.svelte';
+	// The file, not calendar's ui entry, so only the reminder clock joins first paint (ADR 0010).
+	import CalendarReminders from '$lib/domains/calendar/ui/CalendarReminders.svelte';
 	import type { ShellPorts, ShellUserSummary } from '../shell.contract';
 	import { shellChromeForRoute } from '../shell.frame.rules';
 	import { purgeShellDataCache } from '../shell.api';
@@ -80,6 +86,7 @@
 		{@render children()}
 		<ShellTabBar {pathname} unreadCount={badge.count} />
 		<Toaster items={sharedToasts.items} ondismiss={sharedToasts.dismiss} />
+		<CalendarReminders />
 	</div>
 {:else}
 	{@render children()}
