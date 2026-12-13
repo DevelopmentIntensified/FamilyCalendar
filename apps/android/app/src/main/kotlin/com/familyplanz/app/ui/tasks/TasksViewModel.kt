@@ -257,11 +257,18 @@ class TasksViewModel(
 		}
 	}
 
-	/** "Stop": closes the phone session when it is ours, else asks the desktop to stop. */
+	/**
+	 * "Stop": closes a running phone/web session (this phone's own, or one the
+	 * task list shows was started on the web or before a reinstall), else asks
+	 * the desktop to stop. [task] null = the header's "Stop focus": whichever
+	 * session runs.
+	 */
 	fun stopFocus(task: Task?) {
 		viewModelScope.launch {
-			if (phone.open != null) {
-				applyPhoneFocus(task, phone.stop(task))
+			val target = task ?: (_ui.value as? TasksUiState.Ready)?.tasks?.firstOrNull { it.phoneFocusStartedAt != null }
+			val sessionRuns = target?.phoneFocusStartedAt != null || (task == null && phone.open != null)
+			if (sessionRuns) {
+				applyPhoneFocus(target, phone.stop(target))
 			} else {
 				queueFocus(null)
 			}

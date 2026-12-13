@@ -1023,7 +1023,51 @@ describe('POST /api/tasks', () => {
 describe('GET /api/tasks/sections', () => {
 	beforeEach(truncateAll);
 
-	it('returns the three queues as whole rows, without the list-only fields', async () => {
+	it('keeps closed phone focus minutes on myTasks until the desktop absorbs them', async () => {
+		const db = testDb();
+		const mia = await seedUser(db, { firstName: 'Mia' });
+		const sam = await seedUser(db, { firstName: 'Sam' });
+		const task = await seedTask(db, { title: 'Read', userId: mia.id });
+		// Two closed sessions (6m30s + 3m) floor once on the sum: 9.
+		await seedTaskFocusSession(db, {
+			userId: mia.id,
+			taskId: task.id,
+			startedAt: new Date('2026-12-01T09:00:00.000Z'),
+			endedAt: new Date('2026-12-01T09:06:30.000Z')
+		});
+		await seedTaskFocusSession(db, {
+			userId: mia.id,
+			taskId: task.id,
+			startedAt: new Date('2026-12-01T10:00:00.000Z'),
+			endedAt: new Date('2026-12-01T10:03:00.000Z')
+		});
+		// Absorbed time is desktop history now; another user's time is theirs.
+		await seedTaskFocusSession(db, {
+			userId: mia.id,
+			taskId: task.id,
+			startedAt: new Date('2026-12-01T11:00:00.000Z'),
+			endedAt: new Date('2026-12-01T11:30:00.000Z'),
+			absorbedAt: new Date('2026-12-01T12:00:00.000Z')
+		});
+		await seedTaskFocusSession(db, {
+			userId: sam.id,
+			taskId: task.id,
+			startedAt: new Date('2026-12-01T11:00:00.000Z'),
+			endedAt: new Date('2026-12-01T11:30:00.000Z')
+		});
+
+		const res = await invoke(getSections, { ctx: ctx(), user: mia, path: '/api/tasks/sections' });
+
+		expect(res.status).toBe(200);
+		expect(res.body).toMatchObject({
+			myTasks: [
+				expect.objectContaining({ id: task.id, phoneFocusMinutes: 9, phoneFocusStartedAt: null })
+			],
+			warnings: []
+		});
+	});
+
+	it('returns the three queues as whole rows, myTasks with the caller`s phone overlay', async () => {
 		const db = testDb();
 		const mia = await seedUser(db, { firstName: 'Mia', lastName: 'Diaz' });
 		const sam = await seedUser(db, { firstName: 'Sam', lastName: 'Roy' });
@@ -1076,8 +1120,8 @@ describe('GET /api/tasks/sections', () => {
 			createdAt: new Date('2026-01-01T00:00:00.000Z'),
 			userId: mia.id
 		});
-		// An open phone session would show up in the LIST shape; the section
-		// shape never carries the phone overlay.
+		// An open phone session: myTasks carries the phone overlay (the Android
+		// Tasks tab reads this shape); the other two queues never do.
 		await seedTaskFocusSession(db, {
 			userId: mia.id,
 			taskId: mine.id,
@@ -1117,7 +1161,9 @@ describe('GET /api/tasks/sections', () => {
 					eventTitle: null,
 					eventStart: null,
 					creatorFirstName: 'Sam',
-					tags: []
+					tags: [],
+					phoneFocusMinutes: 0,
+					phoneFocusStartedAt: null
 				},
 				{
 					id: mine.id,
@@ -1146,7 +1192,9 @@ describe('GET /api/tasks/sections', () => {
 					eventTitle: 'Dentist',
 					eventStart: '2026-03-01 09:00:00+00',
 					creatorFirstName: 'Mia',
-					tags: []
+					tags: [],
+					phoneFocusMinutes: 0,
+					phoneFocusStartedAt: '2026-12-01T09:00:00.000Z'
 				},
 				{
 					id: stale.id,
@@ -1175,7 +1223,9 @@ describe('GET /api/tasks/sections', () => {
 					eventTitle: null,
 					eventStart: null,
 					creatorFirstName: 'Mia',
-					tags: []
+					tags: [],
+					phoneFocusMinutes: 0,
+					phoneFocusStartedAt: null
 				}
 			],
 			pendingAssignments: [
