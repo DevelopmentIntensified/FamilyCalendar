@@ -1,7 +1,7 @@
 <!--
 	The toolbar: the view toggle, the one centred date pill (kernel `DayNav` with
 	the period label — the month, or the day in Day view — as its leading segment), Add/Select, the Filters trigger with
-	its hidden count, the action strip and its sandwich, and the Search button,
+	its hidden count, the action strip and its sandwich, the Key icon, and the Search button,
 	which opens a popover with the field, the `N of M` status and Clear (⌘K /
 	Ctrl+K opens it too).
 
@@ -15,6 +15,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import DayNav from '$lib/kernel/ui/DayNav.svelte';
+	import CalendarKeyButton from './CalendarKeyButton.svelte';
 	import type { CalendarPageCalendar } from '../calendarPage.contract';
 	import type { CalendarPageState } from '../calendarPage.state.svelte';
 	import { calendarPeriodLabel } from '../calendarPage.view.rules';
@@ -214,7 +215,7 @@
 		>
 			<!-- Search: a button that opens a popover with the field (owner QA,
 			     2026-12). It stays highlighted while a query is filtering. -->
-			<div bind:this={searchAnchor} class="relative shrink-0">
+			<div bind:this={searchAnchor} class="shrink-0">
 				<button
 					type="button"
 					data-testid="search-trigger"
@@ -261,7 +262,7 @@
 						data-testid="search-popover"
 						role="dialog"
 						aria-label="Search"
-						class="absolute right-0 top-12 z-[50] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
+						class="absolute right-2 top-full z-[50] mt-1 flex w-[min(24rem,calc(100%-1rem))] flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
 					>
 						<div class="relative flex items-center">
 							<svg
@@ -318,6 +319,8 @@
 					</div>
 				{/if}
 			</div>
+
+			<CalendarKeyButton sampleColor={page.shell.calendars[0]?.color} />
 
 			<button
 				type="button"
