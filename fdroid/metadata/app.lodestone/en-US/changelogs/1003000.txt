@@ -1,0 +1,3 @@
+* Merge people: a Duplicates screen finds people who share a name, number or email, and Merge… in a person folds someone in. Notes, dates, reminders, gifts, numbers and emails all move over.
+* Merges reach your phone: people made of several phone contacts are joined in your address book (nothing on the phone is deleted). Needs the contacts write permission.
+* Syncing phone contacts again links people who are already in Lodestone.
