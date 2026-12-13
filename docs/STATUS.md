@@ -18,6 +18,7 @@ Short rollup of active work. The full history up to 2026-11-11 is in [archive/ST
 - [#342](issues/342-grocery-colour-500-prod.md) Grocery family colour 500 on prod: fixed on test by fd7ea7e, ships with the next merge to main (done).
 - [#343](issues/343-grocery-store-combobox.md) Grocery store field is a type-ahead drop-down with "Add new", web + Android (done).
 - [#349](issues/349-month-dense-day-marks.md) Phone month grid: a busy day (3+ items) draws one kind mark per item in its calendar colour, 3×3 then `+N`; cell name says the count. Web + Android (done).
+- [#351](archive/issues/351-android-launcher-icon.md) Android launcher icon: production orange mark generated from the brand geometry, inside the 66dp safe zone, with a real themed (monochrome) icon; was the test-teal tile, clipped by round masks (done).
 
 ## Performance (active tickets)
 
