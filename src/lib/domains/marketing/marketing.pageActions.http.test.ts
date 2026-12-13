@@ -15,6 +15,7 @@ import { invokeAction, invokeLoad } from '$lib/kernel/testing/invokeHandlers.ser
 import { testCtx } from '$lib/kernel/testing/testCtx.server';
 import { androidPageLoad, marketingLayoutLoad, strayRootPostAction } from './marketing.http.server';
 import type { UserRow } from '$lib/kernel/db/tables.server';
+import published from '$lib/fdroid/published.json';
 
 describe('the (marketing) layout load', () => {
 	it('returns the origin and pathname the request arrived on', async () => {
@@ -114,11 +115,15 @@ describe('GET /android', () => {
 				'fdroidrepos://www.familyplanz.com/fdroid/repo?fingerprint=E59447D790A760573B59FA0769F7A073C91142F3FA61D3B775B2486824E571EF',
 			qrUrl: '/fdroid/qr.svg'
 		});
+		// Read from the committed record so each F-Droid release does not break this
+		// test; the size rule (MB, one decimal) is pinned by marketing.android.rules.test.ts.
+		const latest = published.latest;
+		if (!latest) throw new Error('published.json has no release');
 		expect(release.apk).toEqual({
-			url: '/fdroid/repo/com.familyplanz.app_4000.apk',
-			versionName: '0.4.0',
-			sizeMb: '3.4',
-			sha256: 'a3d793dd6f0b2a7cb5f73ea81783212a8bb892b0674fca39947638637c74a0b3'
+			url: `/fdroid/repo/${latest.apk}`,
+			versionName: latest.versionName,
+			sizeMb: (latest.size / 1_000_000).toFixed(1),
+			sha256: latest.sha256
 		});
 	});
 });
