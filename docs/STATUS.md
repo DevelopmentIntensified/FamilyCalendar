@@ -21,6 +21,8 @@ Short rollup of active work. The full history up to 2026-11-11 is in [archive/ST
 - [#349](issues/349-month-dense-day-marks.md) Phone month grid: a busy day (3+ items) draws one kind mark per item in its calendar colour, 3×3 then `+N`; cell name says the count. Web + Android (done).
 - [#351](archive/issues/351-android-launcher-icon.md) Android launcher icon: production orange mark generated from the brand geometry, inside the 66dp safe zone, with a real themed (monochrome) icon; was the test-teal tile, clipped by round masks (done).
 
+- [#353](issues/353-mcp-server.md) MCP server `/api/mcp` (from PR #5, ported to v2): Streamable HTTP over personal API tokens, 13 tools through the real `/api` endpoints, 401 + `WWW-Authenticate`, 120/min per owner. Phase 2 (OAuth 2.1) open.
+
 ## Performance (active tickets)
 
 - [#325](issues/325-calendar-share-target-under-1s-mobile-repeat.md) Calendar month + share-target under 1 s on mobile repeat: server-render the grid and the Quick Add modal, then remove the ADR 0010 §6 exception.
