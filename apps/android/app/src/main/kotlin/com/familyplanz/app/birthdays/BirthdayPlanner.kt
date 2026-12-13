@@ -96,6 +96,7 @@ object BirthdayPlanner {
 	 * birthday. A series shows once per occurrence, so it is kept once (by
 	 * series id); the day comes from the occurrence.
 	 */
+	@Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements")
 	fun birthdaysIn(events: List<EventDto>): List<FpBirthday> {
 		val out = linkedMapOf<String, FpBirthday>()
 		for (e in events) {

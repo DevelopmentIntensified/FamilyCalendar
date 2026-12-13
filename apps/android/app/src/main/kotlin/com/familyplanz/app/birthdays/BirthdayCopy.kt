@@ -3,7 +3,12 @@ package com.familyplanz.app.birthdays
 enum class BirthdayDirection { IMPORT, EXPORT }
 
 /** The inline result under the buttons. [details] lists conflicts, unmatched names and errors. */
-data class BirthdayResult(val direction: BirthdayDirection, val line: String, val details: List<String> = emptyList(), val ok: Boolean = true)
+data class BirthdayResult(
+	val direction: BirthdayDirection,
+	val line: String,
+	val details: List<String> = emptyList(),
+	val ok: Boolean = true,
+)
 
 /** The card's words. */
 object BirthdayCopy {
@@ -18,10 +23,13 @@ object BirthdayCopy {
 		"Contacts access is turned off for FamilyPlanz. Open the app's settings, choose Permissions › Contacts and allow it, " +
 			"then come back here."
 	const val PICK_A_CALENDAR = "Pick the FamilyPlanz calendar to add birthdays to."
-	const val EXPORT_NOTE = "Matched by the contact's full name. A FamilyPlanz birthday is an all-day event that repeats yearly, titled like “Sam's birthday”."
+	const val EXPORT_NOTE =
+		"Matched by the contact's full name. A FamilyPlanz birthday is an all-day event that repeats yearly, " +
+			"titled like “Sam's birthday”."
 
 	private const val SEP = " · "
 
+	@Suppress("CyclomaticComplexMethod", "ReturnCount")
 	fun result(direction: BirthdayDirection, r: BirthdayReport): BirthdayResult {
 		val head = when (direction) {
 			BirthdayDirection.IMPORT -> when {
@@ -43,7 +51,8 @@ object BirthdayCopy {
 			if (r.unmatched.isNotEmpty()) add("${r.unmatched.size} with no matching contact")
 			if (r.errors.isNotEmpty()) add(if (r.errors.size == 1) "1 error" else "${r.errors.size} errors")
 		}
-		val details = r.errors + r.conflicts + if (r.unmatched.isEmpty()) emptyList() else listOf("No contact named " + r.unmatched.joinToString(", "))
+		val unmatched = if (r.unmatched.isEmpty()) emptyList() else listOf("No contact named " + r.unmatched.joinToString(", "))
+		val details = r.errors + r.conflicts + unmatched
 		return BirthdayResult(direction, (listOf(head) + tail).joinToString(SEP) + ".", details, ok = r.errors.isEmpty())
 	}
 

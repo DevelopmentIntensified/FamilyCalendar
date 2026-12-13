@@ -41,7 +41,10 @@ class BirthdaySyncTest {
 	}
 
 	/** A server holding events (the ranged read) that grows as imports commit. */
-	private class FakeServer(val events: MutableList<EventDto> = mutableListOf(), val refuse: ApiError? = null) : ImportSource, FamilyPlanzEvents {
+	private class FakeServer(
+		val events: MutableList<EventDto> = mutableListOf(),
+		val refuse: ApiError? = null,
+	) : ImportSource, FamilyPlanzEvents {
 		var reads = 0
 		var commits = 0
 
@@ -64,7 +67,8 @@ class BirthdaySyncTest {
 					put("day", day)
 				}
 			}
-			return ApiResult.Ok(ImportPreviewDto(request.calendarId, items = items, defaultSelection = items.map { it["key"]!!.jsonPrimitive.content }))
+			val selection = items.map { it["key"]!!.jsonPrimitive.content }
+			return ApiResult.Ok(ImportPreviewDto(request.calendarId, items = items, defaultSelection = selection))
 		}
 
 		override suspend fun commit(request: ImportCommitRequest): ApiResult<ImportCommitDto> {

@@ -56,6 +56,7 @@ class BirthdayPlannerTest {
 		assertTrue(plan.conflicts.any { it.startsWith("Bo: contact has 5 May, FamilyPlanz has 6 May") })
 	}
 
+	@Suppress("LongParameterList")
 	private fun event(
 		id: String,
 		title: String,
@@ -96,7 +97,12 @@ class BirthdayPlannerTest {
 			listOf(contact(1, "Sam, Jr.", Birthday(3, 14, 1985)), contact(2, "Ana", Birthday(2, 29))),
 			Instant.parse("2026-12-13T00:00:00Z"),
 		)
-		assertTrue(ics.contains("SUMMARY:Sam\\, Jr.'s birthday\r\nDTSTART;VALUE=DATE:19850314\r\nDTEND;VALUE=DATE:19850315\r\nRRULE:FREQ=YEARLY\r\n"))
+		assertTrue(
+			ics.contains(
+				"SUMMARY:Sam\\, Jr.'s birthday\r\nDTSTART;VALUE=DATE:19850314\r\n" +
+					"DTEND;VALUE=DATE:19850315\r\nRRULE:FREQ=YEARLY\r\n",
+			),
+		)
 		assertTrue(ics.contains("DTSTART;VALUE=DATE:20000229\r\nDTEND;VALUE=DATE:20000301\r\n"))
 		assertEquals(2, Regex("BEGIN:VEVENT").findAll(ics).count())
 	}

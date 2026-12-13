@@ -44,6 +44,7 @@ data class Birthday(val month: Int, val day: Int, val year: Int? = null) {
 		)
 
 		/** A contact's START_DATE, or null when it is not a readable day. */
+		@Suppress("ReturnCount")
 		fun parse(raw: String?): Birthday? {
 			val text = raw?.trim().orEmpty()
 			if (text.isEmpty()) return null
@@ -107,6 +108,7 @@ object BirthdayTitles {
 	private val NOT_A_NAME = setOf("my", "your", "his", "her", "their", "our", "happy", "the", "a", "family")
 
 	/** The person a birthday title names, or null when the title is not a birthday. */
+	@Suppress("ReturnCount")
 	fun nameIn(title: String?): String? {
 		val t = title?.trim()?.replace(LEADING_SYMBOLS, "")?.replace(TRAILING_SYMBOLS, "")?.trim().orEmpty()
 		if (t.isEmpty()) return null
