@@ -95,9 +95,7 @@ describe('CalendarToolbar one coherent bar', () => {
 			screen.getByTestId('daynav').querySelector('button'), // the date pill's label
 			screen.getByTitle('Add by dragging a time range'),
 			screen.getByTitle('Select events to edit in bulk'),
-			screen.getByTestId('action-strip'),
-			screen.getByTestId('action-menu-trigger'),
-			screen.getByTestId('search-trigger')
+			screen.getByTestId('action-group')
 		];
 		for (const control of controls) {
 			expect(control?.className, control?.tagName).toMatch(/\bh-10\b/);
@@ -171,5 +169,24 @@ describe('CalendarToolbar search button', () => {
 		expect(document.activeElement).toBe(field);
 		await fireEvent.keyDown(window, { key: 'Escape' });
 		expect(screen.queryByTestId('search-popover')).toBeNull();
+	});
+});
+
+describe('CalendarToolbar icon group', () => {
+	it('puts Search first and the Key last, around the strip and the ⋯ button', async () => {
+		await toolbar();
+		const group = screen.getByTestId('action-group');
+		const order = [
+			screen.getByTestId('search-trigger'),
+			screen.getByTestId('action-strip'),
+			screen.getByTestId('action-menu-trigger'),
+			screen.getByTestId('calendar-key-toggle')
+		];
+		for (const control of order) expect(group).toContainElement(control);
+		for (let i = 1; i < order.length; i++) {
+			expect(
+				order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING
+			).toBeTruthy();
+		}
 	});
 });
