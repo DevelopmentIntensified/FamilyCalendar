@@ -11,6 +11,11 @@ The app opens your own Lodestone server and gives you everything the web app has
 * Import contacts from an Apple/Android vCard or a Google Contacts CSV.
 * Agents: contacts can be AI agents, with tokens and a ready-made agent API.
 
-Made for Android: long-press the icon for Capture, the back button closes sheets first, links open in your browser, and you stay signed in.
+Made for Android:
+
+* Sync contacts from your phone into Lodestone; people already there are skipped.
+* Select or share text in any app and choose "Add to Lodestone" to add it to a person.
+* Calls and texts with your people count as being in touch, so "Who needs you" stays accurate. Only the number, time and call length are used, never message content.
+* Long-press the icon for Capture; the back button closes sheets first; links open in your browser; you stay signed in.
 
 You need a Lodestone server (self-hosted). The first screen asks for its address.
