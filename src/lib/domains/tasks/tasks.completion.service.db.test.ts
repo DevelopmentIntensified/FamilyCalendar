@@ -20,6 +20,7 @@ import { seedUser } from '$lib/kernel/testing/seedRows.server';
 import { testCtx } from '$lib/kernel/testing/testCtx.server';
 import { rollbackTest, testDb, truncateAll } from '$lib/kernel/testing/testDb.server';
 import {
+	getMutableTask,
 	skipTaskOccurrence,
 	toggleTaskCompletion,
 	undoTaskCompletion
@@ -202,6 +203,20 @@ describe('toggleTaskCompletion', () => {
 		await expect(
 			toggleTaskCompletion(ctx, actorFromUser(stranger, 'session'), { taskId: task.id })
 		).rejects.toMatchObject({ status: 404, message: 'Task not found' });
+	});
+});
+
+describe('getMutableTask', () => {
+	rollbackTest('answers the row to the owner and a family member, null to an outsider or an unknown id', async (db) => {
+		const { mia, sam, home } = await seedHousehold(db);
+		const outsider = await seedUser(db, { firstName: 'Ola', lastName: 'Nyx' });
+		const task = await seedTask(db, { title: 'Rake leaves', userId: mia.id, familyId: home.id });
+		const ctx = testCtx({ db, now: NOW });
+
+		expect((await getMutableTask(ctx, actorFromUser(mia, 'token'), { taskId: task.id }))?.id).toBe(task.id);
+		expect((await getMutableTask(ctx, actorFromUser(sam, 'token'), { taskId: task.id }))?.id).toBe(task.id);
+		expect(await getMutableTask(ctx, actorFromUser(outsider, 'token'), { taskId: task.id })).toBeNull();
+		expect(await getMutableTask(ctx, actorFromUser(mia, 'token'), { taskId: crypto.randomUUID() })).toBeNull();
 	});
 });
 

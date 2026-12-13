@@ -1,7 +1,9 @@
 <!--
 	List view (legacy `ListView`): the month's Events and due Tasks grouped under
 	sticky day headers, today marked with a pill, and the legacy empty line when
-	the whole month is bare. Event rows carry the calendar name and the clock;
+	the whole month is bare. Event rows carry the creator ("by Matthew"), the
+	clock and the place under the chip; the chip's colour already says whose
+	calendar it is, so the calendar name is not repeated (owner QA 2026-12);
 	Task rows carry their kind word and cadence.
 -->
 <script lang="ts">
@@ -83,7 +85,6 @@
 			</h3>
 			<div class="space-y-2">
 				{#each bucket.rows as row (row.id)}
-					{@const calendar = state.calendarOf(row.calendarId)}
 					{@const time = clock(row)}
 					<!-- The chip carries the calendar colour itself: no second bar beside it (QA). -->
 					<div class="flex items-center gap-3">
@@ -92,22 +93,22 @@
 								{row}
 								calendars={state.shell.calendars}
 								density="word"
+								showCreator={false}
 								selectionMode={state.selectionMode}
 								selected={state.selectedSet.has(row.id)}
 								onopen={(target) => state.openEdit(target.id)}
 								onselect={(target) => state.toggleSelect(target.id)}
 								class="w-full px-2 py-1.5 text-sm"
 							/>
-							{#if calendar || time || row.location}
-								<div class="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-slate-500">
-									{#if calendar}
-										<span class="flex items-center gap-1">
-											<span
-												class="h-2 w-2 rounded-full"
-												style="background-color: {calendar.color}"
-											></span>
-											{calendar.name}
-										</span>
+							{#if row.creatorName || time || row.location}
+								<div
+									class="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-slate-500"
+									data-testid="calendar-list-detail"
+								>
+									{#if row.creatorName}
+										<span class="max-w-[10rem] truncate" title="Created by {row.creatorName}"
+											>by {row.creatorName}</span
+										>
 									{/if}
 									{#if time}
 										<span>{time}</span>

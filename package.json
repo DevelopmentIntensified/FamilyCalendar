@@ -97,6 +97,7 @@
 		"vitest": "^3.0.0"
 	},
 	"dependencies": {
+		"@modelcontextprotocol/sdk": "^1.32.2",
 		"@ngneat/falso": "^7.3.0",
 		"@oslojs/crypto": "^1.0.1",
 		"@oslojs/encoding": "^1.1.0",

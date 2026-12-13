@@ -7,6 +7,7 @@
 	Legacy reference: `components/dashboard/TodayGlanceCard.svelte` (#314/#067).
 -->
 <script lang="ts">
+	import DashboardEmptyState from './DashboardEmptyState.svelte';
 	import GlanceAttendanceBadge from './GlanceAttendanceBadge.svelte';
 	import type { DashboardDayEventRow } from '../dayDashboard.contract';
 	import { glanceChip, glanceRsvpVisual } from '../dayDashboard.cards.rules';
@@ -41,7 +42,7 @@
 	}
 </script>
 
-<div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+<div class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4">
 	<div class="mb-3 flex items-baseline justify-between gap-2">
 		<h2 class="text-sm font-semibold text-slate-900">
 			{isToday ? 'Today at a Glance' : 'Day at a Glance'}
@@ -129,16 +130,12 @@
 			{/each}
 		</div>
 	{:else if allDayEvents.length === 0}
-		<div
-			class="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-sm text-slate-500"
-		>
-			<p>{isToday ? 'No events scheduled today' : 'No events scheduled on this day'}</p>
-			<a
-				href={dayViewHref}
-				class="mt-1 inline-block text-xs font-semibold text-primary-600 hover:text-primary-700 hover:underline"
-			>
-				Open day view →
-			</a>
-		</div>
+		<DashboardEmptyState
+			icon="calendar"
+			title={isToday ? 'No events scheduled today' : 'No events scheduled on this day'}
+			hint={isToday ? 'An open day. Add something from the day view.' : null}
+			href={dayViewHref}
+			linkLabel="Open day view →"
+		/>
 	{/if}
 </div>

@@ -41,6 +41,8 @@ fun AccountScreen(
 	actions: AccountActions,
 	menu: @Composable () -> Unit = {},
 	modifier: Modifier = Modifier,
+	/** Settings → Phone calendar: device-bound, so the route supplies it (tests leave it empty). */
+	phoneCalendar: @Composable () -> Unit = {},
 ) {
 	Column(modifier = modifier.fillMaxSize().background(Slate.S50)) {
 		FpHeader("Account") { menu() }
@@ -67,7 +69,7 @@ fun AccountScreen(
 			if (state.loading) {
 				Text("Loading your settings\u2026", style = MaterialTheme.typography.bodyMedium, color = FpTheme.colors.textMuted)
 			} else {
-				AccountSectionCard(state, actions)
+				AccountSectionCard(state, actions, phoneCalendar)
 			}
 		}
 	}
@@ -179,12 +181,13 @@ private fun AccountBannerView(banner: AccountBanner) {
 
 /** The one section whose card shows (AC-AC-2). */
 @Composable
-private fun AccountSectionCard(state: AccountState, actions: AccountActions) {
+private fun AccountSectionCard(state: AccountState, actions: AccountActions, phoneCalendar: @Composable () -> Unit) {
 	when (state.section) {
 		AccountSection.PROFILE -> ProfileSection(state, actions)
 		AccountSection.FAMILIES -> FamiliesSection(state, actions)
 		AccountSection.NOTIFICATIONS -> NotificationsSection(state, actions)
 		AccountSection.CALENDAR -> CalendarSettingsSection(state, actions)
+		AccountSection.PHONE_CALENDAR -> phoneCalendar()
 		AccountSection.DASHBOARD -> DashboardModulesSection(state, actions)
 		AccountSection.PLAN -> PlanSection(state, actions)
 		AccountSection.EMAIL -> EmailSection(state, actions)

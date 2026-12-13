@@ -42,6 +42,7 @@ export {
 	type TaskListInput
 } from './tasks.items.service.server';
 export type { TaskUpdatedRow } from './tasks.completion.service.server';
+export { getMutableTask } from './tasks.completion.service.server';
 export {
 	sweepOverdueTaskCursors,
 	type TaskCursorSweepReport,

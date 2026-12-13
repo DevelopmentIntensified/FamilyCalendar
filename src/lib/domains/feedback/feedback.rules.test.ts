@@ -26,7 +26,10 @@ import {
 	markBugReportsReopened,
 	markBugReportsResolved,
 	markUnmatchedPhraseResolved,
+	markUnmatchedPhrasesReopened,
+	markUnmatchedPhrasesResolved,
 	normalizePhrase,
+	unmatchedPhraseCountLabel,
 	unmatchedPhraseUpsert,
 	unmatchedSourceLabel,
 	UNMATCHED_SOURCE_LABEL,
@@ -439,5 +442,63 @@ describe('markUnmatchedPhraseResolved', () => {
 	it('changes nothing for an id that is not open', () => {
 		const register = { open: [phraseRow('a')], resolved: [] };
 		expect(markUnmatchedPhraseResolved(register, 'missing', NOW)).toBe(register);
+	});
+});
+
+describe('markUnmatchedPhrasesResolved', () => {
+	it('moves every listed open phrase to the top of resolved, stamped now', () => {
+		const marked = markUnmatchedPhrasesResolved(
+			{ open: [phraseRow('a'), phraseRow('b'), phraseRow('c')], resolved: [phraseRow('z')] },
+			['a', 'c', 'missing'],
+			NOW
+		);
+		expect(marked.open.map((row) => row.id)).toEqual(['b']);
+		expect(marked.resolved.map((row) => [row.id, row.resolved, row.updatedAt])).toEqual([
+			['a', true, NOW],
+			['c', true, NOW],
+			['z', false, ROW_AT]
+		]);
+	});
+
+	it('changes nothing when no listed id is open', () => {
+		const register = { open: [phraseRow('a')], resolved: [] };
+		expect(markUnmatchedPhrasesResolved(register, ['missing'], NOW)).toBe(register);
+	});
+});
+
+describe('markUnmatchedPhrasesReopened', () => {
+	it('moves the listed phrases back to open, most seen first', () => {
+		const marked = markUnmatchedPhrasesReopened(
+			{
+				open: [phraseRow('b', { count: 3 })],
+				resolved: [
+					phraseRow('a', { resolved: true, count: 1 }),
+					phraseRow('c', { resolved: true, count: 5 }),
+					phraseRow('z', { resolved: true })
+				]
+			},
+			['a', 'c']
+		);
+		expect(marked.open.map((row) => [row.id, row.resolved])).toEqual([
+			['c', false],
+			['b', false],
+			['a', false]
+		]);
+		expect(marked.resolved.map((row) => row.id)).toEqual(['z']);
+	});
+
+	it('changes nothing when no listed id is resolved', () => {
+		const register = { open: [phraseRow('a')], resolved: [] };
+		expect(markUnmatchedPhrasesReopened(register, ['a'])).toBe(register);
+	});
+});
+
+describe('unmatchedPhraseCountLabel', () => {
+	it.each([
+		[0, '0 phrases'],
+		[1, '1 phrase'],
+		[8, '8 phrases']
+	])('%i → %s', (count, label) => {
+		expect(unmatchedPhraseCountLabel(count)).toBe(label);
 	});
 });

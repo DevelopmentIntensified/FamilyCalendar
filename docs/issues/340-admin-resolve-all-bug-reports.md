@@ -5,7 +5,9 @@ Status: done
 Owner (voice): "And the admin allow, um, resolving all current tasks." — said
 right after pasting the `/admin/bugs` "BUG REPORTS EXPORT" (Open: 8). Read as:
 let the admin close every open bug report in one go. (Alternative reading — an
-admin resolving all of a user's _tasks_ — not built; confirm with owner.)
+admin resolving all of a user's _tasks_ — not built.) Confirmed 2026-12-13:
+the owner asked for "resolve all in bug reports and phrases"; phrases followed
+in #352.
 
 ## Done
 
@@ -31,5 +33,4 @@ admin resolving all of a user's _tasks_ — not built; confirm with owner.)
 
 ## Needs doing
 
-- Owner: confirm "tasks" meant bug reports, not a user's tasks.
 - Android admin screen has no bulk action (apps/android untouched).

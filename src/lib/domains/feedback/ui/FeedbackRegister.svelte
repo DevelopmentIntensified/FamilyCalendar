@@ -190,7 +190,7 @@
 									<button
 										type="button"
 										onclick={() => onresolve(phrase.id)}
-										disabled={pendingId === phrase.id}
+										disabled={pendingId === phrase.id || bulkPending}
 										data-testid="resolve-feedback"
 										class="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400"
 									>

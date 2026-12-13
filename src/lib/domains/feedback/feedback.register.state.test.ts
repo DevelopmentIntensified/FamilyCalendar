@@ -10,6 +10,7 @@ import { memoryToasts } from '$lib/kernel/client/toasts.svelte.js';
 import type {
 	FeedbackBugBulkApi,
 	FeedbackBulkResult,
+	FeedbackPhraseBulkApi,
 	FeedbackRegisterApi,
 	FeedbackResolveResult
 } from './feedback.api';
@@ -69,7 +70,7 @@ function phraseRegister(): FeedbackPhraseRegister {
 /** An api that answers every resolve with the given result and counts calls. */
 function fakeApi(
 	result: FeedbackResolveResult
-): FeedbackRegisterApi & FeedbackBugBulkApi & { calls: string[] } {
+): FeedbackRegisterApi & FeedbackBugBulkApi & FeedbackPhraseBulkApi & { calls: string[] } {
 	const calls: string[] = [];
 	const bulk = (ids: readonly string[]): FeedbackBulkResult =>
 		result.ok ? { ok: true, data: { ids } } : result;
@@ -89,6 +90,14 @@ function fakeApi(
 		},
 		reopenBugReports: async (ids) => {
 			calls.push(`reopen:${ids.join(',')}`);
+			return bulk(ids);
+		},
+		resolveUnmatchedPhrases: async (ids) => {
+			calls.push(`phrases:${ids.join(',')}`);
+			return bulk(ids);
+		},
+		reopenUnmatchedPhrases: async (ids) => {
+			calls.push(`reopen-phrases:${ids.join(',')}`);
 			return bulk(ids);
 		}
 	};
@@ -347,5 +356,59 @@ describe('FeedbackPhraseRegisterState', () => {
 		expect(state.resolved).toEqual([]);
 		expect(state.exportText).toContain('"dinner at six"');
 		expect(toasts.items).toEqual([{ kind: 'error', text: 'Phrase not found' }]);
+	});
+
+	it('resolves every open phrase in one call, clears the export, and offers Undo', async () => {
+		const toasts = memoryToasts();
+		const api = fakeApi(OK);
+		const state = new FeedbackPhraseRegisterState(api, toasts, phraseRegister(), NOW, ZONE);
+
+		await state.resolveAllOpen();
+
+		expect(api.calls).toEqual(['phrases:p1,p2']);
+		expect(state.open).toEqual([]);
+		expect(state.resolved.map((row) => [row.id, row.resolved, row.updatedAt])).toEqual([
+			['p1', true, NOW],
+			['p2', true, NOW]
+		]);
+		expect(state.exportText).not.toContain('"call mom"');
+		expect(state.bulkPending).toBe(false);
+		expect(toasts.items[0]?.text).toBe('Resolved 2 phrases');
+
+		toasts.items[0]?.action?.run();
+		await state.settled();
+
+		expect(api.calls).toEqual(['phrases:p1,p2', 'reopen-phrases:p1,p2']);
+		expect(state.open.map((row) => [row.id, row.resolved])).toEqual([
+			['p1', false],
+			['p2', false]
+		]);
+		expect(state.resolved).toEqual([]);
+		expect(toasts.items[1]?.text).toBe('Reopened 2 phrases');
+	});
+
+	it('holds single resolves while a bulk resolve is in flight', async () => {
+		const toasts = memoryToasts();
+		const api = fakeApi(OK);
+		const state = new FeedbackPhraseRegisterState(api, toasts, phraseRegister(), NOW, ZONE);
+
+		const run = state.resolveAllOpen();
+		expect(state.bulkPending).toBe(true);
+		await state.resolve('p1');
+		await run;
+
+		expect(api.calls).toEqual(['phrases:p1,p2']);
+	});
+
+	it('rolls a bulk resolve back and explains when the server refuses', async () => {
+		const toasts = memoryToasts();
+		const api = fakeApi({ ok: false, status: 403, error: 'Forbidden' });
+		const state = new FeedbackPhraseRegisterState(api, toasts, phraseRegister(), NOW, ZONE);
+
+		await state.resolveAllOpen();
+
+		expect(state.open.map((row) => row.id)).toEqual(['p1', 'p2']);
+		expect(state.resolved).toEqual([]);
+		expect(toasts.items).toEqual([{ kind: 'error', text: 'Forbidden' }]);
 	});
 });

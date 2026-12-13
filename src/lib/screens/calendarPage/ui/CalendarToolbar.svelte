@@ -1,8 +1,9 @@
 <!--
 	The toolbar: the view toggle, the one centred date pill (kernel `DayNav` with
 	the period label — the month, or the day in Day view — as its leading segment), Add/Select, the Filters trigger with
-	its hidden count, the action strip and its sandwich, and the full-width search
-	row with a visible `⌘K` hint, the `N of M` status and Clear.
+	its hidden count, the action strip and its sandwich, the Key icon, and the Search button,
+	which opens a popover with the field, the `N of M` status and Clear (⌘K /
+	Ctrl+K opens it too).
 
 	Layout is Prototype E's, transcribed (#128 gaps 3/7/8, #202), made one bar by
 	#326/#327: the view toggle owns its column (`auto`), the actions take the
@@ -12,7 +13,9 @@
 	collapses into one ⋯ button that opens the same actions as rows.
 -->
 <script lang="ts">
+	import { tick } from 'svelte';
 	import DayNav from '$lib/kernel/ui/DayNav.svelte';
+	import CalendarKeyButton from './CalendarKeyButton.svelte';
 	import type { CalendarPageCalendar } from '../calendarPage.contract';
 	import type { CalendarPageState } from '../calendarPage.state.svelte';
 	import { calendarPeriodLabel } from '../calendarPage.view.rules';
@@ -55,7 +58,9 @@
 
 	let showPicker = $state(false);
 	let showActionMenu = $state(false);
+	let showSearch = $state(false);
 	let searchInput = $state<HTMLInputElement | null>(null);
+	let searchAnchor = $state<HTMLDivElement | null>(null);
 
 	const filterable: readonly CalendarPageCalendar[] = $derived(
 		page.shell.calendars.filter((calendar) => calendar.id)
@@ -77,29 +82,45 @@
 		['/account#calendar', 'Calendar settings']
 	]);
 
-	function focusSearch() {
+	async function openSearch() {
+		showSearch = true;
+		await tick();
 		searchInput?.focus();
 		searchInput?.select();
+	}
+
+	// Close when a press lands outside the button and its popover.
+	function onpointerdown(event: PointerEvent) {
+		if (showSearch && searchAnchor && !searchAnchor.contains(event.target as Node)) {
+			showSearch = false;
+		}
 	}
 
 	function onkeydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
 			showPicker = false;
 			showActionMenu = false;
+			showSearch = false;
 			page.filtersOpen = false;
 			return;
 		}
-		// The `⌘K` pill on the field is a real shortcut, not decoration.
-		if ((event.key === 'k' || event.key === 'K') && (event.metaKey || event.ctrlKey) && !event.altKey) {
+		// The `⌘K` hint on the Search button is a real shortcut, not decoration.
+		if (
+			(event.key === 'k' || event.key === 'K') &&
+			(event.metaKey || event.ctrlKey) &&
+			!event.altKey
+		) {
 			event.preventDefault();
-			focusSearch();
+			void openSearch();
 		}
 	}
 </script>
 
-<svelte:window onkeydown={onkeydown} />
+<svelte:window {onkeydown} {onpointerdown} />
 
-<div class="relative flex flex-col gap-2 rounded-t-3xl border-b border-slate-200 px-4 py-3">
+<div
+	class="relative flex flex-col gap-2 rounded-t-3xl border-b border-slate-200 px-4 pb-3 pt-4 sm:pt-5"
+>
 	<div
 		data-testid="toolbar-controls-row"
 		class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 min-[1150px]:grid-cols-[1fr_auto_1fr]"
@@ -226,21 +247,27 @@
 				<span class="sr-only sm:not-sr-only">Select</span>
 			</button>
 
-			<!-- Icon-only strip (#326): names are aria-label + title, never a
-			     visible word, so the strip is fixed-width and cannot overflow. -->
+			<!-- One icon group (owner QA, 2026-12): Search first, the Key last, and
+			     between them the strip, which collapses into ⋯ below md. Names are
+			     aria-label + title, never a visible word, so the group is
+			     fixed-width and cannot overflow (#326). -->
 			<div
-				data-testid="action-strip"
-				class="hidden h-10 shrink-0 items-center gap-0.5 rounded-xl border border-slate-200 bg-white p-1 shadow-sm md:flex"
+				data-testid="action-group"
+				class="flex h-10 shrink-0 items-center gap-0.5 rounded-xl border border-slate-200 bg-white p-1 shadow-sm"
 			>
-				{#if filterable.length > 0 || page.assigneeRows.length > 0}
+				<!-- Search: a button that opens a popover with the field (owner QA,
+				     2026-12). It stays highlighted while a query is filtering. -->
+				<div bind:this={searchAnchor} class="shrink-0">
 					<button
 						type="button"
-						data-testid="calendar-filter-trigger"
-						onclick={() => (page.filtersOpen = !page.filtersOpen)}
-						aria-expanded={page.filtersOpen}
-						aria-label="Filters"
-						title="Choose which calendars and people to show"
-						class="relative flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 transition-colors {page.filtersOpen
+						data-testid="search-trigger"
+						onclick={() => (showSearch ? (showSearch = false) : void openSearch())}
+						aria-expanded={showSearch}
+						aria-haspopup="dialog"
+						aria-label="Search"
+						title="Search (⌘K / Ctrl+K)"
+						class="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors {showSearch ||
+						page.search
 							? 'bg-primary-50 text-primary-700'
 							: 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}"
 					>
@@ -252,173 +279,222 @@
 							stroke-width="2"
 							aria-hidden="true"
 						>
-							<path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M6 12h12M10 19h4" />
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"
+							/>
 						</svg>
-						{#if hiddenFilterCount > 0}
+						{#if page.search && !showSearch}
 							<span
-								data-testid="calendar-filter-badge"
-								class="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-slate-700 px-1 text-[10px] font-bold leading-none text-white"
+								class="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-primary-500 ring-2 ring-white"
 								aria-hidden="true"
-							>
-								{hiddenFilterCount}
-							</span>
+							></span>
 						{/if}
 					</button>
-				{/if}
-				<a
-					href="/calendar/import"
-					aria-label="Import"
-					title="Import from Google / Apple / Outlook (.ics)"
-					class={stripIcon}
+					{#if showSearch}
+						<div
+							data-testid="search-popover"
+							role="dialog"
+							aria-label="Search"
+							class="absolute right-2 top-full z-[50] mt-1 flex w-[min(24rem,calc(100%-1rem))] flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
+						>
+							<div class="relative flex items-center">
+								<svg
+									class="pointer-events-none absolute left-3 h-4 w-4 text-slate-500"
+									fill="none"
+									viewBox="0 0 24 24"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
+								>
+									<path
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"
+									/>
+								</svg>
+								<input
+									type="search"
+									bind:this={searchInput}
+									aria-label="Search events"
+									placeholder="Search events, places, notes…"
+									value={page.search}
+									oninput={(event) => page.setSearch(event.currentTarget.value)}
+									onkeydown={(event) => {
+										if (event.key === 'Enter') showSearch = false;
+									}}
+									class="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-500 focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+								/>
+							</div>
+							{#if page.search}
+								<div class="flex items-center justify-between gap-2 px-1">
+									<span
+										data-testid="search-status"
+										aria-live="polite"
+										class="whitespace-nowrap text-xs tabular-nums text-slate-500"
+									>
+										{page.searchMatches === 0
+											? 'No matches'
+											: `${page.searchMatches} of ${page.searchTotal}`}
+									</span>
+									<button
+										type="button"
+										onclick={() => {
+											page.setSearch('');
+											searchInput?.focus();
+										}}
+										aria-label="Clear search"
+										class="h-8 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+									>
+										Clear
+									</button>
+								</div>
+							{/if}
+						</div>
+					{/if}
+				</div>
+
+				<div data-testid="action-strip" class="hidden shrink-0 items-center gap-0.5 md:flex">
+					{#if filterable.length > 0 || page.assigneeRows.length > 0}
+						<button
+							type="button"
+							data-testid="calendar-filter-trigger"
+							onclick={() => (page.filtersOpen = !page.filtersOpen)}
+							aria-expanded={page.filtersOpen}
+							aria-label="Filters"
+							title="Choose which calendars and people to show"
+							class="relative flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 transition-colors {page.filtersOpen
+								? 'bg-primary-50 text-primary-700'
+								: 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}"
+						>
+							<svg
+								class="h-4 w-4"
+								fill="none"
+								viewBox="0 0 24 24"
+								stroke="currentColor"
+								stroke-width="2"
+								aria-hidden="true"
+							>
+								<path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M6 12h12M10 19h4" />
+							</svg>
+							{#if hiddenFilterCount > 0}
+								<span
+									data-testid="calendar-filter-badge"
+									class="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-slate-700 px-1 text-[10px] font-bold leading-none text-white"
+									aria-hidden="true"
+								>
+									{hiddenFilterCount}
+								</span>
+							{/if}
+						</button>
+					{/if}
+					<a
+						href="/calendar/import"
+						aria-label="Import"
+						title="Import from Google / Apple / Outlook (.ics)"
+						class={stripIcon}
+					>
+						<svg
+							class="h-4 w-4"
+							fill="none"
+							viewBox="0 0 24 24"
+							stroke="currentColor"
+							stroke-width="2"
+							aria-hidden="true"
+						>
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"
+							/>
+						</svg>
+					</a>
+					<a
+						href="/calendar/print"
+						aria-label="Print"
+						title="Print for the fridge"
+						class={stripIcon}
+					>
+						<svg
+							class="h-4 w-4"
+							fill="none"
+							viewBox="0 0 24 24"
+							stroke="currentColor"
+							stroke-width="2"
+							aria-hidden="true"
+						>
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
+							/>
+						</svg>
+					</a>
+					<a
+						href="/calendar/dashboard?date={dashboardDate}"
+						aria-label="Day dashboard"
+						title="Day dashboard"
+						class={stripIcon}
+					>
+						<svg
+							class="h-4 w-4"
+							fill="none"
+							viewBox="0 0 24 24"
+							stroke="currentColor"
+							stroke-width="1.5"
+							aria-hidden="true"
+						>
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"
+							/>
+						</svg>
+					</a>
+					<a
+						href="/account#calendar"
+						aria-label="Calendar settings"
+						title="Calendar settings"
+						class={stripIcon}
+					>
+						<svg
+							class="h-4 w-4"
+							fill="none"
+							viewBox="0 0 24 24"
+							stroke="currentColor"
+							stroke-width="2"
+							aria-hidden="true"
+						>
+							<path
+								d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+							/>
+							<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+						</svg>
+					</a>
+				</div>
+
+				<!-- Below md the strip collapses into one ⋯ button (#327). -->
+				<button
+					type="button"
+					data-testid="action-menu-trigger"
+					onclick={() => (showActionMenu = !showActionMenu)}
+					aria-expanded={showActionMenu}
+					aria-haspopup="dialog"
+					aria-label="Calendar actions"
+					title="More actions"
+					class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 md:hidden"
 				>
-					<svg
-						class="h-4 w-4"
-						fill="none"
-						viewBox="0 0 24 24"
-						stroke="currentColor"
-						stroke-width="2"
-						aria-hidden="true"
-					>
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"
-						/>
+					<svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+						<circle cx="5" cy="12" r="1.75" />
+						<circle cx="12" cy="12" r="1.75" />
+						<circle cx="19" cy="12" r="1.75" />
 					</svg>
-				</a>
-				<a href="/calendar/print" aria-label="Print" title="Print for the fridge" class={stripIcon}>
-					<svg
-						class="h-4 w-4"
-						fill="none"
-						viewBox="0 0 24 24"
-						stroke="currentColor"
-						stroke-width="2"
-						aria-hidden="true"
-					>
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
-						/>
-					</svg>
-				</a>
-				<a
-					href="/calendar/dashboard?date={dashboardDate}"
-					aria-label="Day dashboard"
-					title="Day dashboard"
-					class={stripIcon}
-				>
-					<svg
-						class="h-4 w-4"
-						fill="none"
-						viewBox="0 0 24 24"
-						stroke="currentColor"
-						stroke-width="1.5"
-						aria-hidden="true"
-					>
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"
-						/>
-					</svg>
-				</a>
-				<a
-					href="/account#calendar"
-					aria-label="Calendar settings"
-					title="Calendar settings"
-					class={stripIcon}
-				>
-					<svg
-						class="h-4 w-4"
-						fill="none"
-						viewBox="0 0 24 24"
-						stroke="currentColor"
-						stroke-width="2"
-						aria-hidden="true"
-					>
-						<path
-							d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-						/>
-						<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-					</svg>
-				</a>
+				</button>
+
+				<CalendarKeyButton sampleColor={page.shell.calendars[0]?.color} />
 			</div>
-
-			<!-- Below md the strip collapses into one ⋯ button, the same height
-			     as every other control on the bar (#327). -->
-			<button
-				type="button"
-				data-testid="action-menu-trigger"
-				onclick={() => (showActionMenu = !showActionMenu)}
-				aria-expanded={showActionMenu}
-				aria-haspopup="dialog"
-				aria-label="Calendar actions"
-				title="More actions"
-				class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:bg-slate-50 md:hidden"
-			>
-				<svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-					<circle cx="5" cy="12" r="1.75" />
-					<circle cx="12" cy="12" r="1.75" />
-					<circle cx="19" cy="12" r="1.75" />
-				</svg>
-			</button>
 		</div>
-	</div>
-
-	<!-- Search: full width, every width, a field rather than a pill -->
-	<div data-testid="toolbar-search-row" class="flex w-full items-center gap-2">
-		<div class="relative flex min-w-0 flex-1 items-center">
-			<svg
-				class="pointer-events-none absolute left-3 h-4 w-4 text-slate-500"
-				fill="none"
-				viewBox="0 0 24 24"
-				stroke="currentColor"
-				stroke-width="2"
-				aria-hidden="true"
-			>
-				<path
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"
-				/>
-			</svg>
-			<input
-				type="search"
-				bind:this={searchInput}
-				aria-label="Search events"
-				placeholder="Search events, places, notes…"
-				value={page.search}
-				oninput={(event) => page.setSearch(event.currentTarget.value)}
-				class="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-16 text-sm text-slate-900 shadow-sm outline-none transition-colors placeholder:text-slate-500 focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
-			/>
-			<span
-				data-testid="search-shortcut-hint"
-				aria-hidden="true"
-				class="pointer-events-none absolute right-3 hidden select-none rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 sm:block"
-			>
-				⌘K
-			</span>
-		</div>
-		{#if page.search}
-			<span
-				data-testid="search-status"
-				aria-live="polite"
-				class="shrink-0 whitespace-nowrap text-xs tabular-nums text-slate-500"
-			>
-				{page.searchMatches === 0
-					? 'No matches'
-					: `${page.searchMatches} of ${page.searchTotal}`}
-			</span>
-			<button
-				type="button"
-				onclick={() => page.setSearch('')}
-				aria-label="Clear search"
-				class="h-10 shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
-			>
-				Clear
-			</button>
-		{/if}
 	</div>
 
 	<!-- The sandwich sheet: the strip's actions as full-width 44px rows -->

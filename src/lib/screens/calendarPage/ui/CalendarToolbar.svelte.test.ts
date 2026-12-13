@@ -9,7 +9,7 @@
  * Doc: ../README.md#files
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import type { CalendarPageGrid, CalendarPageModel } from '../calendarPage.contract';
 import CalendarPage from './CalendarPage.svelte';
 
@@ -34,7 +34,9 @@ function model(): CalendarPageModel {
 				autoParseEventDetails: null,
 				useCloudAI: null
 			},
-			calendars: [{ id: 'personal', name: 'Personal Calendar', color: '#fa8072', kind: 'personal' }],
+			calendars: [
+				{ id: 'personal', name: 'Personal Calendar', color: '#fa8072', kind: 'personal' }
+			],
 			roster: [{ userId: 'me', firstName: 'Mia', lastName: 'R' }],
 			seeds: { date: null, view: null, edit: null, create: null },
 			warnings: []
@@ -93,9 +95,7 @@ describe('CalendarToolbar one coherent bar', () => {
 			screen.getByTestId('daynav').querySelector('button'), // the date pill's label
 			screen.getByTitle('Add by dragging a time range'),
 			screen.getByTitle('Select events to edit in bulk'),
-			screen.getByTestId('action-strip'),
-			screen.getByTestId('action-menu-trigger'),
-			screen.getByRole('searchbox', { name: 'Search events' })
+			screen.getByTestId('action-group')
 		];
 		for (const control of controls) {
 			expect(control?.className, control?.tagName).toMatch(/\bh-10\b/);
@@ -148,6 +148,45 @@ describe('CalendarToolbar view switch icons', () => {
 			// 32px button + 6px above and below = 44px; the group stays h-10.
 			expect(button.className, name).toMatch(/\bafter:-inset-y-1\.5\b/);
 			expect(button.className, name).toMatch(/\brelative\b/);
+		}
+	});
+});
+
+describe('CalendarToolbar search button', () => {
+	it('has no full-width search field until the button opens it', async () => {
+		await toolbar();
+		expect(screen.queryByRole('searchbox')).toBeNull();
+		await fireEvent.click(screen.getByTestId('search-trigger'));
+		const field = await screen.findByRole('searchbox', { name: 'Search events' });
+		expect(screen.getByTestId('search-popover')).toContainElement(field);
+		expect(document.activeElement).toBe(field);
+	});
+
+	it('opens and focuses the search on Ctrl+K and closes on Escape', async () => {
+		await toolbar();
+		await fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+		const field = await screen.findByRole('searchbox', { name: 'Search events' });
+		expect(document.activeElement).toBe(field);
+		await fireEvent.keyDown(window, { key: 'Escape' });
+		expect(screen.queryByTestId('search-popover')).toBeNull();
+	});
+});
+
+describe('CalendarToolbar icon group', () => {
+	it('puts Search first and the Key last, around the strip and the ⋯ button', async () => {
+		await toolbar();
+		const group = screen.getByTestId('action-group');
+		const order = [
+			screen.getByTestId('search-trigger'),
+			screen.getByTestId('action-strip'),
+			screen.getByTestId('action-menu-trigger'),
+			screen.getByTestId('calendar-key-toggle')
+		];
+		for (const control of order) expect(group).toContainElement(control);
+		for (let i = 1; i < order.length; i++) {
+			expect(
+				order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING
+			).toBeTruthy();
 		}
 	});
 });

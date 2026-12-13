@@ -59,6 +59,16 @@
 		}).format(new Date(data.dayISO))
 	);
 
+	/** Phones: "Tue, Mar 4", so the date pill never truncates the heading. */
+	const shortDateLabel = $derived(
+		new Intl.DateTimeFormat('en-US', {
+			weekday: 'short',
+			month: 'short',
+			day: 'numeric',
+			timeZone: data.zone
+		}).format(new Date(data.dayISO))
+	);
+
 	/** `YYYY-MM-DD` shifted by whole calendar days (UTC arithmetic on the key). */
 	function shiftDay(key: string, days: number): string {
 		const at = new Date(`${key}T00:00:00.000Z`);
@@ -95,77 +105,125 @@
 	<title>Day Dashboard - {dateLabel} - Family Planz</title>
 </svelte:head>
 
-<div class="mx-auto w-full px-2 py-4 sm:px-4 lg:px-8">
-	<!-- #330: same max-w-5xl / mx-auto container the cards use (DashboardBand), so
-	     the header lines up with them. A centered stack at every width: title +
-	     date, then the nav pill and the two links grouped on one wrapping row. -->
-	<header class="mx-auto mb-4 flex w-full max-w-5xl flex-col items-center gap-3 text-center">
-		<div>
-			<h1 class="text-xl font-bold text-slate-900">Day Dashboard</h1>
-			<p class="text-sm text-slate-500">{dateLabel}{data.isToday ? ' · today' : ''}</p>
-		</div>
-		<div class="flex w-full flex-wrap items-center justify-center gap-2">
-			<DayNav
-				period="day"
-				isToday={data.isToday}
-				todayHref="/calendar/dashboard"
-				previousHref={previousHref}
-				{nextHref}
-			/>
-			<div class="flex flex-wrap items-center justify-center gap-2">
+<!-- #330 + calendar parity: the dashboard wears the calendar page's frame. The
+     same outer padding, ONE max-w-[80rem] rounded-3xl card, and a toolbar welded
+     to its top edge with the calendar toolbar's padding (PR 15: pt-4 sm:pt-5,
+     pb-3, a border under it). The date pill sits centred with the date as the
+     page heading inside it, exactly as the calendar names its period; Back to
+     Calendar sits where the calendar's view toggle does, and Open Day View where
+     its actions do. The cards then sit inside the card body. -->
+<div data-testid="dashboard-page" class="w-full px-3 pb-6 pt-2 sm:px-6 sm:pt-3">
+	<div
+		data-testid="dashboard-card"
+		class="mx-auto w-full max-w-[80rem] rounded-3xl border border-slate-200 bg-white shadow-sm"
+	>
+		<header
+			class="mx-auto grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-t-3xl border-b border-slate-200 px-4 pb-3 pt-4 sm:pt-5 min-[1150px]:grid-cols-[1fr_auto_1fr]"
+		>
+			<div class="col-start-1 row-start-2 flex min-w-0 items-center min-[1150px]:row-start-1">
+				<a
+					href={backHref}
+					class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 transition-all hover:bg-slate-50 active:scale-[0.97] sm:px-3"
+				>
+					<svg
+						class="h-4 w-4 shrink-0"
+						fill="none"
+						viewBox="0 0 24 24"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M15 18l-6-6 6-6" />
+					</svg>
+					Back to Calendar
+				</a>
+			</div>
+
+			<div
+				data-testid="dashboard-date-nav"
+				class="col-span-2 col-start-1 row-start-1 flex items-center justify-center min-[1150px]:col-span-1 min-[1150px]:col-start-2"
+			>
+				<DayNav
+					period="day"
+					isToday={data.isToday}
+					todayHref="/calendar/dashboard"
+					previousHref={previousHref}
+					{nextHref}
+				>
+					{#snippet leading()}
+						<h1
+							class="flex h-10 min-w-0 items-center px-3 text-lg font-bold tracking-tight text-slate-900 sm:px-4 sm:text-2xl"
+						>
+							<span class="sr-only">Day Dashboard: </span>
+							<span class="truncate sm:hidden">{shortDateLabel}</span>
+							<span class="hidden truncate sm:inline">{dateLabel}</span>
+						</h1>
+						<span class="h-6 w-px shrink-0 bg-slate-200" aria-hidden="true"></span>
+					{/snippet}
+				</DayNav>
+			</div>
+
+			<div
+				class="col-start-2 row-start-2 flex min-w-0 items-center justify-end gap-2 min-[1150px]:col-start-3 min-[1150px]:row-start-1"
+			>
+				<span
+					class="hidden text-xs font-semibold uppercase tracking-wide text-slate-400 sm:inline"
+					aria-hidden="true">Day Dashboard</span
+				>
 				<a
 					href={dayViewHref}
-					class="inline-flex h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+					class="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 transition-all hover:bg-slate-50 active:scale-[0.97] sm:px-3"
 					aria-label="Open day view for {dateLabel}"
 				>
 					Open Day View
 				</a>
-				<a
-					href={backHref}
-					class="inline-flex h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
-				>
-					Back to Calendar
-				</a>
 			</div>
-		</div>
-	</header>
+		</header>
 
-	{#await data.data}
-		<div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch" aria-hidden="true">
-			<div class="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:contents">
-				{#each Array(3) as _, index (index)}
-					<div class="h-44 animate-pulse rounded-2xl bg-slate-100"></div>
-				{/each}
-			</div>
-			<div class="grid grid-cols-1 items-start gap-4 lg:contents">
-				{#each Array(3) as _, index (index)}
-					<div class="h-56 animate-pulse rounded-2xl bg-slate-100"></div>
-				{/each}
-			</div>
+		<div class="p-3 sm:p-4">
+			{#await data.data}
+				<div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch" aria-hidden="true">
+					<div class="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:contents">
+						{#each Array(3) as _, index (index)}
+							<div class="h-44 animate-pulse rounded-2xl bg-slate-100"></div>
+						{/each}
+					</div>
+					<div class="grid grid-cols-1 items-start gap-4 lg:contents">
+						{#each Array(3) as _, index (index)}
+							<div class="h-56 animate-pulse rounded-2xl bg-slate-100"></div>
+						{/each}
+					</div>
+				</div>
+			{:then loaded}
+				<DashboardBand
+					data={loaded}
+					warnings={[...data.loadWarnings, ...loaded.warnings]}
+					modules={data.modules}
+					{dateLabel}
+					dayDate={dayKey}
+					isToday={data.isToday}
+					meId={data.meId}
+					familyId={data.familyId}
+					taskCategories={data.taskCategories}
+					state={pageState}
+					{now}
+					onEventClick={(event) => (selectedEvent = event)}
+				/>
+			{:catch}
+				<div
+					class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+					role="alert"
+				>
+					Couldn't load the dashboard.
+					<button type="button" onclick={() => void refresh()} class="font-semibold underline">
+						Retry
+					</button>
+				</div>
+			{/await}
 		</div>
-	{:then loaded}
-		<DashboardBand
-			data={loaded}
-			warnings={[...data.loadWarnings, ...loaded.warnings]}
-			modules={data.modules}
-			{dateLabel}
-			dayDate={dayKey}
-			isToday={data.isToday}
-			meId={data.meId}
-			familyId={data.familyId}
-			taskCategories={data.taskCategories}
-			state={pageState}
-			{now}
-			onEventClick={(event) => (selectedEvent = event)}
-		/>
-	{:catch}
-		<div class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-			Couldn't load the dashboard.
-			<button type="button" onclick={() => void refresh()} class="font-semibold underline">
-				Retry
-			</button>
-		</div>
-	{/await}
+	</div>
 </div>
 
 {#if selectedEvent}

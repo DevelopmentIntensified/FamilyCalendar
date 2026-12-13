@@ -5,6 +5,7 @@
 	Legacy reference: `components/dashboard/CompletedTodayCard.svelte`.
 -->
 <script lang="ts">
+	import DashboardEmptyState from './DashboardEmptyState.svelte';
 	import type { DashboardCompletedRow } from '../dayDashboard.contract';
 
 	interface Props {
@@ -23,20 +24,22 @@
 </script>
 
 <section
-	class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+	class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4"
 	aria-label={isToday ? 'Completed today' : 'Completed this day'}
 >
-	<h2 class="text-sm font-semibold text-slate-900">
+	<h2 class="mb-3 text-sm font-semibold text-slate-900">
 		{isToday ? 'Completed today' : 'Completed this day'}
 	</h2>
 	{#if tasks.length === 0}
-		<p class="mt-2 text-sm text-slate-500">
-			{isToday
+		<DashboardEmptyState
+			icon="check"
+			title={isToday
 				? 'Nothing checked off yet — your wins will land here.'
 				: 'Nothing was completed this day.'}
-		</p>
+			hint={isToday ? 'Tick off a priority or a board task to start the count.' : null}
+		/>
 	{:else}
-		<p class="mt-1 text-2xl font-bold text-emerald-600">
+		<p class="-mt-2 text-2xl font-bold text-emerald-600">
 			{tasks.length}
 			<span class="text-sm font-medium text-slate-500">{tasks.length === 1 ? 'win' : 'wins'}</span>
 		</p>

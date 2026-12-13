@@ -233,7 +233,7 @@ describe('Bearer tokens (only on /api/*)', () => {
 		expect(stored.lastUsedAt).toEqual(new Date(NOW));
 	});
 
-	rollbackTest('answers 401 JSON for an unknown token and never resolves', async (db) => {
+	rollbackTest('answers 401 JSON with the invalid_token challenge for an unknown token and never resolves', async (db) => {
 		const { handle } = pipeline(db);
 		const event = makeEvent({ pathname: '/api/tasks', auth: 'Bearer fp_not_a_real_token' });
 		let resolved = false;
@@ -245,6 +245,9 @@ describe('Bearer tokens (only on /api/*)', () => {
 
 		expect(response.status).toBe(401);
 		expect(await response.json()).toEqual({ error: 'Unauthorized' });
+		expect(response.headers.get('www-authenticate')).toBe(
+			'Bearer realm="FamilyPlanz", error="invalid_token"'
+		);
 		expect(response.headers.get('x-content-type-options')).toBe('nosniff');
 		expect(resolved).toBe(false);
 	});
