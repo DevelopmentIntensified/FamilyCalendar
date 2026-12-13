@@ -12,6 +12,8 @@ export {
 	resolveBugReportsEndpoint,
 	reopenBugReportsEndpoint,
 	resolveUnmatchedPhraseEndpoint,
+	resolveUnmatchedPhrasesEndpoint,
+	reopenUnmatchedPhrasesEndpoint,
 	reportBugPageLoad,
 	submitBugReportAction
 } from './feedback.http.server';
@@ -24,8 +26,10 @@ export {
 	openUnmatchedPhraseCount,
 	pruneFeedbackOlderThan,
 	reopenBugReports,
+	reopenUnmatchedPhrases,
 	reportUnmatchedPhrase,
 	resolveFeedback,
-	resolveOpenBugReports
+	resolveOpenBugReports,
+	resolveOpenUnmatchedPhrases
 } from './feedback.service.server';
 export type { FeedbackBugRegister, FeedbackPhraseRegister } from './feedback.contract';

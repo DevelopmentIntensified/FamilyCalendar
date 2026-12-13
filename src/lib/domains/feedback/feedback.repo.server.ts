@@ -247,6 +247,44 @@ export async function resolveUnmatchedPhrase(
 	return row ?? null;
 }
 
+/**
+ * Resolve every open phrase (`ids` null) or the listed ones that are still
+ * open, stamped like `resolveUnmatchedPhrase`. Already-resolved rows are left
+ * alone. Returns the ids it resolved.
+ */
+export async function resolveOpenUnmatchedPhraseRows(
+	db: Db,
+	ids: readonly string[] | null,
+	now: Date
+): Promise<string[]> {
+	if (ids !== null && ids.length === 0) return [];
+	const open = eq(unmatchedPhrases.resolved, false);
+	const rows = await db
+		.update(unmatchedPhrases)
+		.set({ resolved: true, updatedAt: now })
+		.where(ids === null ? open : and(open, inArray(unmatchedPhrases.id, [...ids])))
+		.returning({ id: unmatchedPhrases.id });
+	return rows.map((row) => row.id);
+}
+
+/**
+ * The phrase bulk resolve's undo: the listed resolved phrases go back to open.
+ * Open or unknown ids are skipped. Returns the ids it reopened.
+ */
+export async function reopenUnmatchedPhraseRows(
+	db: Db,
+	ids: readonly string[],
+	now: Date
+): Promise<string[]> {
+	if (ids.length === 0) return [];
+	const rows = await db
+		.update(unmatchedPhrases)
+		.set({ resolved: false, updatedAt: now })
+		.where(and(eq(unmatchedPhrases.resolved, true), inArray(unmatchedPhrases.id, [...ids])))
+		.returning({ id: unmatchedPhrases.id });
+	return rows.map((row) => row.id);
+}
+
 /** Open phrases for the admin nav badge. */
 export async function countOpenUnmatchedPhrases(db: Db): Promise<number> {
 	const [row] = await db

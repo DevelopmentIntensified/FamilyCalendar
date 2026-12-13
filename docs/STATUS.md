@@ -11,7 +11,8 @@ Short rollup of active work. The full history up to 2026-11-11 is in [archive/ST
 - [#350](archive/issues/350-tasks-toolbar-tidy.md) Tasks toolbar tidy-up: one control row (people menu, Select, Filters · N), one status row, category/due/search/#tag/scope/sort in the Filters panel, removable summary chips, count once, Top 3 titles get the width; web + Android (done).
 - [#332](issues/332-test-site-regression-sweep.md) test.familyplanz.com regression sweep: crash, titles, series-edit data loss, QA + WCAG 2.2 AA fixes; owner decisions open.
 - [#333](issues/333-calendar-view-icons-key-fab.md) Calendar view-switch icons + Key strip clear of the + button (done).
-- [#340](issues/340-admin-resolve-all-bug-reports.md) Admin bug register: "Resolve all open" + resolve selected, with confirm and Undo (done; owner to confirm "tasks" meant bug reports).
+- [#340](issues/340-admin-resolve-all-bug-reports.md) Admin bug register: "Resolve all open" + resolve selected, with confirm and Undo (done; owner confirmed bug reports, 2026-12-13).
+- [#352](archive/issues/352-admin-resolve-all-phrases.md) Admin unmatched-phrases register: "Resolve all open" with confirm and Undo, same as bug reports (done).
 - [#336](archive/issues/336-create-sheet-touch-scroll.md) Create New Event sheet scrolls on mobile touch again (nested form scroller removed) — done 2026-12-11.
 - [#337](archive/issues/337-day-sheet-legacy-rows.md) Day actions sheet: legacy event rows restored, larger tap targets, padded heading — done 2026-12-11.
 - [#341](issues/341-grocery-store-field-no-options.md) Grocery store field offers the family's previously used stores, not only open items' (done).

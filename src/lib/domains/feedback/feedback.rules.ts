@@ -283,3 +283,49 @@ export function markUnmatchedPhraseResolved(
 		resolved: [{ ...row, resolved: true, updatedAt: now }, ...register.resolved]
 	};
 }
+
+/**
+ * The phrase twin of `markBugReportsResolved`: every listed open phrase moves
+ * to the top of `resolved` stamped `now`; unknown or resolved ids are ignored.
+ */
+export function markUnmatchedPhrasesResolved(
+	register: FeedbackPhraseRegister,
+	ids: readonly string[],
+	now: Date
+): FeedbackPhraseRegister {
+	const wanted = new Set(ids);
+	const moving = register.open.filter((phrase) => wanted.has(phrase.id));
+	if (moving.length === 0) return register;
+	return {
+		open: register.open.filter((phrase) => !wanted.has(phrase.id)),
+		resolved: [
+			...moving.map((phrase) => ({ ...phrase, resolved: true, updatedAt: now })),
+			...register.resolved
+		]
+	};
+}
+
+/**
+ * The Undo of a phrase bulk resolve: the listed resolved phrases go back to
+ * `open`, which is sorted again as the server lists it (most seen, then newest).
+ */
+export function markUnmatchedPhrasesReopened(
+	register: FeedbackPhraseRegister,
+	ids: readonly string[]
+): FeedbackPhraseRegister {
+	const wanted = new Set(ids);
+	const moving = register.resolved.filter((phrase) => wanted.has(phrase.id));
+	if (moving.length === 0) return register;
+	const reopened = moving.map((phrase) => ({ ...phrase, resolved: false }));
+	return {
+		open: [...register.open, ...reopened].sort(
+			(a, b) => b.count - a.count || b.createdAt.getTime() - a.createdAt.getTime()
+		),
+		resolved: register.resolved.filter((phrase) => !wanted.has(phrase.id))
+	};
+}
+
+/** "1 phrase" / "3 phrases", for the phrase bulk toasts and the confirm line. */
+export function unmatchedPhraseCountLabel(count: number): string {
+	return `${count} phrase${count === 1 ? '' : 's'}`;
+}
