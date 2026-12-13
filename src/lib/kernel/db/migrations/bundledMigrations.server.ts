@@ -42,6 +42,7 @@ import m024 from '../../../../../sql/migrations/024-task-categories.sql?raw';
 import m025 from '../../../../../sql/migrations/025-taskfocus-sessions.sql?raw';
 import m026 from '../../../../../sql/migrations/026-task-inactive.sql?raw';
 import m027 from '../../../../../sql/migrations/027-reminder-deliveries.sql?raw';
+import m028 from '../../../../../sql/migrations/028-lodestone-links.sql?raw';
 
 export type BundledMigration = { name: string; sql: string };
 
@@ -74,7 +75,8 @@ const MIGRATIONS: BundledMigration[] = [
 	{ name: '024-task-categories.sql', sql: m024 },
 	{ name: '025-taskfocus-sessions.sql', sql: m025 },
 	{ name: '026-task-inactive.sql', sql: m026 },
-	{ name: '027-reminder-deliveries.sql', sql: m027 }
+	{ name: '027-reminder-deliveries.sql', sql: m027 },
+	{ name: '028-lodestone-links.sql', sql: m028 }
 ];
 
 /** Sorted ascending by numeric prefix. */

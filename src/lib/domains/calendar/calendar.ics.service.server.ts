@@ -110,7 +110,7 @@ export type CalendarImportUndoPayload = {
 };
 
 /** The label the picker shows for a calendar row (legacy `calendarName`). */
-function importCalendarName(calendar: { readonly familyId: string | null }): string {
+export function importCalendarName(calendar: { readonly familyId: string | null }): string {
 	return calendar.familyId ? 'Family Calendar' : 'Personal Calendar';
 }
 
@@ -120,7 +120,7 @@ function importCalendarName(calendar: { readonly familyId: string | null }): str
  * named, then "not yours" (403).
  */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- boundary: the posted calendarId is untyped JSON.
-async function resolveImportTarget(
+export async function resolveImportTarget(
 	ctx: Ctx,
 	actor: Actor,
 	calendarId: unknown

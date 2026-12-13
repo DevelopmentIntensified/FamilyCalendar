@@ -227,6 +227,8 @@ export const TABLE_OWNERS = {
 	events: 'calendar',
 	eventExceptions: 'calendar',
 	eventAttendance: 'calendar',
+	lodestoneLinks: 'calendar',
+	lodestoneEventLinks: 'calendar',
 	tasks: 'tasks',
 	taskTags: 'tasks',
 	taskCompletions: 'tasks',

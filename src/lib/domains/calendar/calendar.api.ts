@@ -25,6 +25,9 @@ import type {
 	CalendarImportUndoBody,
 	CalendarImportUndoResponse,
 	CalendarListResponse,
+	CalendarLodestoneLinkBody,
+	CalendarLodestoneLinkResponse,
+	CalendarLodestoneSyncResponse,
 	CalendarLocationResponse,
 	CalendarPrintResponse,
 	CalendarRsvpResponse,
@@ -69,6 +72,12 @@ export interface CalendarApi {
 	importUndo(body: CalendarImportUndoBody): Promise<ApiResult<CalendarImportUndoResponse>>;
 	printMonth(year: number, month: number): Promise<ApiResult<CalendarPrintResponse>>;
 	searchLocations(query: string): Promise<ApiResult<CalendarLocationResponse>>;
+	getLodestoneLink(): Promise<ApiResult<CalendarLodestoneLinkResponse>>;
+	saveLodestoneLink(
+		body: CalendarLodestoneLinkBody
+	): Promise<ApiResult<CalendarLodestoneLinkResponse>>;
+	removeLodestoneLink(): Promise<ApiResult<{ readonly removed: boolean }>>;
+	syncLodestone(): Promise<ApiResult<CalendarLodestoneSyncResponse>>;
 }
 
 const EVENTS = '/api/events';
@@ -132,6 +141,13 @@ export function createCalendarApi(client: ApiClient): CalendarApi {
 			client.request<CalendarLocationResponse>(
 				'GET',
 				`/api/location-search?q=${encodeURIComponent(query)}`
-			)
+			),
+		getLodestoneLink: () => client.request<CalendarLodestoneLinkResponse>('GET', '/api/lodestone'),
+		saveLodestoneLink: (body) =>
+			client.request<CalendarLodestoneLinkResponse>('PUT', '/api/lodestone', body),
+		removeLodestoneLink: () =>
+			client.request<{ readonly removed: boolean }>('DELETE', '/api/lodestone'),
+		syncLodestone: () =>
+			client.request<CalendarLodestoneSyncResponse>('POST', '/api/lodestone/sync')
 	};
 }

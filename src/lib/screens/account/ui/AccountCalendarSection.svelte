@@ -2,7 +2,8 @@
 	Calendar settings: week start, the full IANA zone list (UTC when the browser
 	has no `Intl.supportedValuesOf`), default view, the default calendar, the
 	colour, the family-sync checkbox, the smart-parsing switch, the sponsorship
-	opt-in with its consent trail, Save, and the ICS import link.
+	opt-in with its consent trail, Save, the ICS import link, and the Lodestone
+	link card (calendar's `CalendarLodestoneLink`, #361).
 
 	Fields re-sync from the loader only when the settings identity changes (a
 	post-submit reload), never on a user edit — a `$effect` reading the model, not
@@ -15,6 +16,7 @@
 		accountConsentLabel,
 		accountTimeZones
 	} from '../account.calendar.rules';
+	import { CalendarLodestoneLink } from '$lib/domains/calendar/ui';
 	import type { AccountSectionModel } from '../account.contract';
 	import type { AccountFormEnhancer } from '../account.state.svelte';
 
@@ -238,4 +240,5 @@
 			</svg>
 		</a>
 	</form>
+	<CalendarLodestoneLink />
 </div>
