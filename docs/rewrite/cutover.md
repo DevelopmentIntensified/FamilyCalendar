@@ -75,6 +75,14 @@ Follow-up branch `rewrite/qall`, merged as `78569f25` and pushed to `test` after
 - Legacy bug fixed: "Start planning — no account needed" on `/login` and `/signup` now forces a full page load (`data-sveltekit-reload`). The visitor gets an Anonymous Account instead of bouncing back to `/login`; a Playwright spec pins each page.
 - `perf:check` enforces the admin register pages' JS ceilings again: their baseline entries are re-keyed to `admin/admin-*`.
 
+## Since the gate (re-checked 2026-12-13 on `5d04fd78`)
+
+`test` took 23 more commits after `rewrite/qall` (#326-#351: the #332 QA sweep, the Tasks A+C redesign, grocery store picker, guest login, admin resolve-all, Android icon). The local gate was re-run on `5d04fd78`:
+
+- `arch` OK; typecheck 0 errors (needs `ADAPTER` set, as Vercel has it); production build OK; Playwright 82 passed, 2 skipped, 0 failed on that build with migrations 001-026 applied to an empty database.
+- Module suites: 8,233 passed, 4 failed. All four were stale expectations for two **additive** wire fields: tasks carry `inactive` (default `false`, #345) and every event occurrence carries `seriesStart` (#332). The tests now pin both. Android 0.4.0 decodes with `ignoreUnknownKeys = true`, so phones in the field are unaffected. Definition-of-done row 5 ("goldens unchanged") is therefore true only up to these two added fields.
+- `docs:check` had 17 findings (December files missing from module READMEs, a link to the deleted `TaskDoneRow.svelte`); fixed.
+
 ## Performance
 
 Every catalog page's initial JavaScript is at or under its legacy ceiling ([ADR 0010](../adr/0010-performance-budget.md), baselines in [perf-baseline.md](perf-baseline.md)), measured by the final gate on a production build (`npm run perf:check`, medians of 5 runs, 2026-11-24, gate commit `19fa2528`). Initial JS is gzip bytes transferred before the `load` event; on the desktop profile `load` fires before most route chunks land, so the mobile figure is the page's real initial JS. The ceiling is legacy's recorded figure; the check allows +2%.
@@ -129,8 +137,9 @@ Harness finding, 2026-11-22: local builds inherited `NODE_ENV=development` from 
 
 ## Deployment notes
 
-- **Environment:** v2 reads exactly the same variables as legacy (`ADAPTER`, `BETTER_AUTH_SECRET`, `CEREBRAS_API_KEY`, `CEREBRAS_API_URL`, `CEREBRAS_MODEL`, `CRON_SECRET`, `DATABASE_DISABLE_MIGRATIONS`, `DATABASE_URL`, `EMAILSECRET`, `FCM_SERVICE_ACCOUNT_JSON`, `NODE_ENV`, `NOREPLYEMAIL`, `RESEND_API_KEY`, `TZ`, `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`). Nothing to add in Vercel.
-- **Schema:** no DDL. `sql/migrations` holds the same 27 files as at the rewrite's start.
+- **Environment (checked against Vercel 2026-12-13):** `EMAILSECRET` is required in production (boot refuses without it) and is set. Gaps that legacy production already has, unchanged by the cutover: `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` are set for preview only (no web push in production), `FCM_SERVICE_ACCOUNT_JSON` is set nowhere (no Android push), and the Cerebras key answers 402 payment required. A `test`-branch `DATABASE_URL` marked TEMP points the test site at the production database.
+- **Environment (rewrite):** v2 reads exactly the same variables as legacy (`ADAPTER`, `BETTER_AUTH_SECRET`, `CEREBRAS_API_KEY`, `CEREBRAS_API_URL`, `CEREBRAS_MODEL`, `CRON_SECRET`, `DATABASE_DISABLE_MIGRATIONS`, `DATABASE_URL`, `EMAILSECRET`, `FCM_SERVICE_ACCOUNT_JSON`, `NODE_ENV`, `NOREPLYEMAIL`, `RESEND_API_KEY`, `TZ`, `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`). Nothing to add in Vercel.
+- **Schema:** one additive DDL since the rewrite's start: `sql/migrations/026-task-inactive.sql` (`tasks.inactive boolean DEFAULT false NOT NULL`, `IF NOT EXISTS`, #345). It applies itself at the first cold start (Vercel sets no `DATABASE_DISABLE_MIGRATIONS`); the migration runs in the background, so task reads can fail for the first seconds of that cold start until the column exists. Legacy code ignores the column, so an instant rollback stays safe.
 - **Data:** no backfill. `npm run db:seed` works again on v2 (dev/e2e only: tiers, discounts, demo ads; idempotent).
 - **Dependencies:** `@vercel/blob` and its unused subtree removed (#180).
 

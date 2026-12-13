@@ -158,6 +158,7 @@ describe('GET /api/events', () => {
 			masterId: 'evtoneoff01',
 			occurrenceDate: '2026-10-05T09:00:00.000Z',
 			date: '2026-10-05T09:00:00.000Z',
+			seriesStart: '2026-10-05T09:00:00.000Z',
 			rsvpStatus: 'going',
 			attendance: { going: 1, invited: 1, required: 0, requiredPending: 0, goingNames: ['Mia'] },
 			creatorName: 'Mia'
@@ -186,6 +187,8 @@ describe('GET /api/events', () => {
 			masterId: 'evtweekly01',
 			occurrenceDate: '2026-10-06T15:00:00.000Z',
 			date: '2026-10-06T15:00:00.000Z',
+			// #332: every occurrence names its series' first start (the edit form's anchor).
+			seriesStart: '2026-10-06T15:00:00.000Z',
 			creatorName: 'Mia'
 		});
 		expect(
