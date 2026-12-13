@@ -85,6 +85,14 @@ export {
 	type CalendarBulkFailure
 } from './calendar.bulk.service.server';
 export { searchLocations, type CalendarLocationResult } from './calendar.locations.service.server';
+export {
+	getLodestoneLink,
+	saveLodestoneLink,
+	removeLodestoneLink,
+	syncLodestone,
+	type LodestoneLinkView,
+	type LodestoneSyncReport
+} from './calendar.lodestone.service.server';
 
 // --- HTTP handlers ------------------------------------------------------------
 
@@ -109,6 +117,12 @@ export {
 	printMonthEndpoint,
 	searchLocationsEndpoint
 } from './calendar.bulk.http.server';
+export {
+	getLodestoneLinkEndpoint,
+	saveLodestoneLinkEndpoint,
+	removeLodestoneLinkEndpoint,
+	syncLodestoneEndpoint
+} from './calendar.lodestone.http.server';
 
 // --- Page loads ---------------------------------------------------------------
 

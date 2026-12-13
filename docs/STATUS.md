@@ -36,3 +36,5 @@ Short rollup of active work. The full history up to 2026-11-11 is in [archive/ST
 - [#294](issues/294-android-shell-theme.md) Android shell/theme: owner review of screenshots.
 - [#309](issues/309-android-event-form-controls.md) Android event form controls: location suggestions.
 - [#323](issues/323-android-phone-calendar-sync.md) Phone calendar sync (Settings › Phone calendar import/export): on-device check still open.
+- [#360](issues/360-contact-birthdays-sync.md) Contact birthdays (Settings › Phone calendar): import contact birthdays as yearly events, add FamilyPlanz birthdays to contacts; on-device check open.
+- [#361](issues/361-lodestone-link.md) Two-way Lodestone link (Account › Calendar): Lodestone dates onto a calendar, birthdays back to Lodestone; needs lodestone PR 6 deployed.

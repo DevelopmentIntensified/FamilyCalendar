@@ -587,3 +587,34 @@ export interface EventAttendanceSummary {
 	requiredPending: number;
 	goingNames: string[];
 }
+
+// --- Lodestone link (#361) ----------------------------------------------------
+
+/** `GET|PUT /api/lodestone`: the link as the page shows it. The token is never sent back. */
+export interface CalendarLodestoneLinkResponse {
+	readonly linked: boolean;
+	readonly baseUrl: string | null;
+	readonly calendarId: string | null;
+	readonly calendarName: string | null;
+	readonly lastSyncedAt: string | null;
+	readonly needsNewToken: boolean;
+	readonly calendars: readonly { readonly id: string; readonly name: string }[];
+}
+
+/** `PUT /api/lodestone`: an empty token keeps the stored one. */
+export interface CalendarLodestoneLinkBody {
+	readonly baseUrl: string;
+	readonly token: string | null;
+	readonly calendarId: string;
+}
+
+/** `POST /api/lodestone/sync`: what one run did. */
+export interface CalendarLodestoneSyncResponse {
+	readonly added: number;
+	readonly updated: number;
+	readonly sent: number;
+	readonly skipped: number;
+	readonly unmatched: readonly string[];
+	readonly errors: readonly string[];
+	readonly lastSyncedAt: string;
+}

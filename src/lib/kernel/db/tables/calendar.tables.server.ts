@@ -13,6 +13,7 @@ import {
 	index,
 	integer,
 	pgTable,
+	primaryKey,
 	text,
 	timestamp,
 	uniqueIndex
@@ -150,3 +151,39 @@ export const eventExceptions = pgTable('event_exceptions', {
 
 export type EventExceptionRow = typeof eventExceptions.$inferSelect;
 export type NewEventExceptionRow = typeof eventExceptions.$inferInsert;
+
+/**
+ * The two-way Lodestone link (#361, migration 028): one row per person, the
+ * agent token stored encrypted (calendar.lodestone.service.server.ts).
+ */
+export const lodestoneLinks = pgTable('lodestone_links', {
+	userId: text('user_id')
+		.primaryKey()
+		.references(() => users.id, { onDelete: 'cascade' }),
+	baseUrl: text('base_url').notNull(),
+	tokenCiphertext: text('token_ciphertext').notNull(),
+	calendarId: text('calendar_id')
+		.notNull()
+		.references(() => calendars.id, { onDelete: 'cascade' }),
+	lastSyncedAt: timestamp('last_synced_at', { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+});
+
+export type LodestoneLinkRecord = typeof lodestoneLinks.$inferSelect;
+
+/** Which Lodestone date is which Event; `eventId` goes null when the Event is deleted. */
+export const lodestoneEventLinks = pgTable(
+	'lodestone_event_links',
+	{
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		lodestoneEventId: text('lodestone_event_id').notNull(),
+		eventId: text('event_id').references(() => events.id, { onDelete: 'set null' }),
+		direction: text('direction').notNull()
+	},
+	(table) => ({
+		pk: primaryKey({ columns: [table.userId, table.lodestoneEventId] }),
+		eventIdx: index('lodestone_event_links_event_idx').on(table.eventId)
+	})
+);
