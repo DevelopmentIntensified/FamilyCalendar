@@ -6,6 +6,7 @@
 	Legacy reference: `components/dashboard/GroceriesCard.svelte` (081).
 -->
 <script lang="ts">
+	import DashboardEmptyState from './DashboardEmptyState.svelte';
 	import { groceryStoreGroups } from '$lib/domains/groceries';
 	import type { DashboardGroceryRow } from '../dayDashboard.contract';
 
@@ -36,7 +37,7 @@
 	const emptyHref = $derived(hasFamily ? '/calendar/groceries?scope=family' : '/calendar/groceries?scope=mine');
 </script>
 
-<div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" data-testid="groceries-card">
+<div class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4" data-testid="groceries-card">
 	<div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
 		<h2 class="text-sm font-semibold text-slate-900">Groceries</h2>
 		{#if openTotal > 0}
@@ -45,14 +46,14 @@
 	</div>
 
 	{#if scopes.length === 0}
-		<p class="text-sm text-slate-500">Nothing on the list yet.</p>
-		<a
+		<DashboardEmptyState
+			icon="cart"
+			title="Nothing on the list yet."
+			hint="Add what the house needs and it shows up here by store."
 			href={emptyHref}
-			data-testid="groceries-link"
-			class="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary-600 hover:text-primary-700"
-		>
-			Open the list →
-		</a>
+			linkLabel="Open the list →"
+			linkTestId="groceries-link"
+		/>
 	{:else}
 		<div class="space-y-3">
 			{#each scopes as scope (scope.key)}

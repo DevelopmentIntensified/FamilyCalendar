@@ -81,16 +81,21 @@ describe('DayDashboardPage', () => {
 		await waitFor(() => expect(screen.getByText('Day at a Glance')).toBeTruthy());
 	});
 
-	it('centers the header in the same max-width container as the cards', async () => {
-		const { container } = render(DayDashboardPage, {
+	it('wears the calendar page frame: one 80rem card with the toolbar welded on top', async () => {
+		render(DayDashboardPage, {
 			props: { data: pageData(), refresh: async () => {} }
 		});
-		const header = container.querySelector('header');
+		const card = screen.getByTestId('dashboard-card');
+		expect(card.className).toContain('max-w-[80rem]');
+		expect(card.className).toContain('rounded-3xl');
+		const header = card.querySelector('header');
 		expect(header).toBeTruthy();
-		expect(header!.className).toContain('max-w-5xl');
-		expect(header!.className).toContain('mx-auto');
-		expect(header!.className).toContain('items-center');
-		expect(header!.className).not.toContain('justify-between');
+		expect(header!.className).toContain('rounded-t-3xl');
+		expect(header!.className).toContain('border-b');
+		expect(header!.className).toContain('pt-4');
+		expect(header!.className).toContain('sm:pt-5');
+		expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Monday, November 2');
+		expect(screen.getByTestId('dashboard-date-nav').contains(screen.getByRole('heading', { level: 1 }))).toBe(true);
 		expect(screen.getByRole('link', { name: /open day view/i }).className).toContain('h-10');
 		expect(screen.getByRole('link', { name: 'Back to Calendar' }).className).toContain('h-10');
 		await waitFor(() => expect(screen.getByText('Day at a Glance')).toBeTruthy());

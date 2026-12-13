@@ -7,6 +7,7 @@
 	Legacy reference: `components/dashboard/TopPrioritiesCard.svelte` (203).
 -->
 <script lang="ts">
+	import DashboardEmptyState from './DashboardEmptyState.svelte';
 	import { splitTasksByRecurrence, taskPriorityLabel } from '$lib/domains/tasks';
 	import type { DashboardUserTaskRow } from '../dayDashboard.contract';
 	import {
@@ -56,7 +57,7 @@
 	}
 </script>
 
-<div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+<div class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4">
 	<h2 class="mb-3 flex items-center justify-between text-sm font-semibold text-slate-900">
 		Top-3 Priorities
 		{#if tasks.length === 0}
@@ -65,17 +66,13 @@
 	</h2>
 
 	{#if tasks.length === 0}
-		<div
-			class="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-sm text-slate-500"
-		>
-			<p>All clear — nothing needs you right now.</p>
-			<a
-				href="/calendar/tasks"
-				class="mt-1 inline-block text-xs font-semibold text-primary-600 hover:text-primary-700 hover:underline"
-			>
-				View all tasks →
-			</a>
-		</div>
+		<DashboardEmptyState
+			icon="star"
+			title="All clear — nothing needs you right now."
+			hint="Your most pressing open tasks will show up here."
+			href="/calendar/tasks"
+			linkLabel="View all tasks →"
+		/>
 	{:else}
 		{#snippet ranked(task: DashboardUserTaskRow, displayNumber: number)}
 			<li class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/50 px-3 py-3">

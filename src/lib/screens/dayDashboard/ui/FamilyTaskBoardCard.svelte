@@ -70,7 +70,7 @@
 	}
 </script>
 
-<div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+<div class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4">
 	<h2 class="mb-2.5 text-sm font-semibold text-slate-900 sm:mb-3">Family Task Board</h2>
 
 	<div

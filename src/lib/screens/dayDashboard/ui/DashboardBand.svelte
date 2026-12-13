@@ -1,8 +1,10 @@
 <!--
-	The Day Dashboard band: one grid that flows six cards through two columns at
-	≥1024px (each group is `display: contents`, so a hidden card leaves its row
-	instead of holding an empty lane) and stays a single column below it, with
-	the day group pairing at `md`.
+	The Day Dashboard band: six cards that flow through two balanced CSS columns
+	at ≥1024px (each group is `display: contents`, so a hidden card simply drops
+	out of the flow) and stay a single column below it, with the day group
+	pairing at `md`. Columns, not grid rows: a short card is never stretched to
+	its row-mate's height, so a quiet card stays compact instead of framing a
+	blank field (the empty states keep their own comfortable minimum).
 
 	Legacy reference: `components/dashboard/DayDashboard.svelte` (118/316).
 -->
@@ -54,7 +56,7 @@
 	);
 </script>
 
-<div class="mx-auto w-full max-w-5xl space-y-4">
+<div class="w-full space-y-4">
 	{#if warnings.length > 0}
 		<div
 			class="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
@@ -63,11 +65,14 @@
 			Couldn't load {warnings.join(', ')} just now — everything else is up to date.
 		</div>
 	{/if}
-	<div data-testid="dashboard-card-band" class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
+	<div
+		data-testid="dashboard-card-band"
+		class="grid grid-cols-1 gap-4 lg:block lg:columns-2 lg:gap-4"
+	>
 		{#if dayGroup}
 			<div
 				data-testid="dashboard-day-band"
-				class="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:contents"
+				class="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:contents lg:[&>*]:mb-4 lg:[&>*]:break-inside-avoid"
 			>
 				{#if shows('glance')}
 					<TodayGlanceCard {dateLabel} {isToday} dayDate={dayDate} events={data.dayEvents} {onEventClick} />
@@ -82,7 +87,7 @@
 		{/if}
 
 		{#if familyGroup}
-			<div data-testid="dashboard-family-row" class="grid grid-cols-1 items-start gap-4 lg:contents">
+			<div data-testid="dashboard-family-row" class="grid grid-cols-1 items-start gap-4 lg:contents lg:[&>*]:mb-4 lg:[&>*]:break-inside-avoid">
 				{#if familyId && shows('board')}
 					<FamilyTaskBoardCard
 						tasks={data.familyTasks}

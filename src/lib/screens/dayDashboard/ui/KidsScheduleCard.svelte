@@ -6,6 +6,7 @@
 	Legacy reference: `components/dashboard/KidsScheduleCard.svelte` (072).
 -->
 <script lang="ts">
+	import DashboardEmptyState from './DashboardEmptyState.svelte';
 	import type { DashboardKidsEventRow } from '../dayDashboard.contract';
 	import { groupKidsSchedule, initialsFromName } from '../dayDashboard.cards.rules';
 	import { idColor } from '$lib/kernel/ui/colorHash';
@@ -36,21 +37,16 @@
 	}
 </script>
 
-<div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+<div class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4">
 	<h2 class="mb-3 text-sm font-semibold text-slate-900">Kids' Schedule</h2>
 
 	{#if events.length === 0}
-		<div
-			class="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-sm text-slate-500"
-		>
-			<p>{isToday ? "No kids' events today — free afternoon!" : "No kids' events this day"}</p>
-			<a
-				href={familyHref}
-				class="mt-1 inline-block text-xs font-semibold text-primary-600 hover:text-primary-700 hover:underline"
-			>
-				View family →
-			</a>
-		</div>
+		<DashboardEmptyState
+			icon="kids"
+			title={isToday ? "No kids' events today — free afternoon!" : "No kids' events this day"}
+			href={familyHref}
+			linkLabel="View family →"
+		/>
 	{:else}
 		<div class="space-y-3">
 			{#each groups as group (group.kid.id)}
