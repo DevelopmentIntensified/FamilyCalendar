@@ -51,19 +51,21 @@ fun GroceryCardTitle(text: String) {
 }
 
 /**
- * Everything under the add form: the checked-off card, the store colours
- * card, then either the empty line or one card per store (§2.5).
+ * Everything under the add form: either the empty line or one card per store, then the
+ * checked-off and store colours cards (§2.5).
  */
 fun LazyListScope.items(state: GroceriesUiState, actions: GroceriesActions) {
-	if (state.checked.isNotEmpty()) item { CheckedCard(state, actions) }
-	item { StoreColoursCard(state, actions) }
+	// The list comes first so a search's matches sit right under the search box
+	// instead of below the checked-off and colour cards, off-screen.
 	if (state.items.isEmpty()) {
 		item { EmptyListNote(state) }
-		return
+	} else {
+		state.groups.forEach { group ->
+			item(key = "group-${storeKey(group.store)}") { StoreGroupCard(group, state, actions) }
+		}
 	}
-	state.groups.forEach { group ->
-		item(key = "group-${storeKey(group.store)}") { StoreGroupCard(group, state, actions) }
-	}
+	if (state.checked.isNotEmpty()) item { CheckedCard(state, actions) }
+	item { StoreColoursCard(state, actions) }
 }
 
 /** "Checked off (n)": each row unchecks, which is the only UI an undo has here. */
