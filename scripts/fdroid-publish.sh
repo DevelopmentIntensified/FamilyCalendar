@@ -272,8 +272,34 @@ fi
 cp "$APK" "$WORK_DIR/repo/$APK_NAME"
 fi
 
+# Every APK in the repo must keep a metadata file, or fdroid update silently
+# drops that app from the index (what removed Lodestone and Ledger in 0.6.1).
+pkg_of() { local n="${1##*/}"; echo "${n%_*.apk}"; }
+for apk in "$WORK_DIR"/repo/*.apk "$WORK_DIR"/archive/*.apk; do
+	[ -e "$apk" ] || continue
+	pkg="$(pkg_of "$apk")"
+	[ -f "$WORK_DIR/metadata/$pkg.yml" ] ||
+		die "${apk##*/} has no fdroid/metadata/$pkg.yml; publishing would drop $pkg from the index (take it from main)"
+done
+
 log "fdroid update"
 (cd "$WORK_DIR" && "$FDROID_BIN" update)
+
+# And check the result: every package that has an APK must be in the new index.
+for apk in "$WORK_DIR"/repo/*.apk "$WORK_DIR"/archive/*.apk; do
+	[ -e "$apk" ] || continue
+	pkg="$(pkg_of "$apk")"
+	"$FDROID_PYTHON" -I -c '
+import json, sys
+pkgs = set()
+for f in sys.argv[2:]:
+    try:
+        pkgs |= set(json.load(open(f))["packages"])
+    except FileNotFoundError:
+        pass
+sys.exit(0 if sys.argv[1] in pkgs else 1)' "$pkg" "$WORK_DIR/repo/index-v2.json" "$WORK_DIR/archive/index-v2.json" ||
+		die "$pkg has an APK (${apk##*/}) but is missing from the new index; refusing to publish"
+done
 
 # --- verify like the client, write the public outputs --------------------------
 
