@@ -121,6 +121,7 @@ class GroceriesUiTest {
 		rule.onNodeWithTag("scope-mine").assertExists()
 		rule.onNodeWithTag("grocery-search").assertExists()
 		rule.onNodeWithTag("grocery-input").assertExists()
+		rule.onNodeWithTag("grocery-fab").performClick()
 		rule.onNodeWithTag("store-input").assertExists()
 	}
 
@@ -128,6 +129,7 @@ class GroceriesUiTest {
 	fun ac_gr_2_add_toasts_and_fills_the_chosen_scope() {
 		val source = FakeGrocerySource()
 		launch(source)
+		rule.onNodeWithTag("grocery-fab").performClick()
 		rule.onNodeWithTag("grocery-input").performTextInput("milk 2")
 		rule.onNodeWithText("Family (shared)").performClick()
 		rule.onNodeWithText("Add").performClick()
@@ -140,6 +142,7 @@ class GroceriesUiTest {
 	fun ac_gr_3_store_memory_fills_the_store_field() {
 		val source = FakeGrocerySource(suggestions = mapOf("milk" to "Aldi"))
 		launch(source)
+		rule.onNodeWithTag("grocery-fab").performClick()
 		rule.onNodeWithTag("grocery-input").performTextInput("milk")
 		rule.waitUntil(5_000) { rule.onAllNodesWithTag("store-memory").fetchSemanticsNodes().isNotEmpty() }
 		rule.onNodeWithTag("store-memory").assertTextEquals("Store Memory: Aldi")
@@ -167,6 +170,8 @@ class GroceriesUiTest {
 		val vm = launch(source)
 		rule.onNodeWithContentDescription("Check off milk").performClick()
 		rule.waitUntil(5_000) { vm.ui.value.checked.size == 1 }
+		rule.onNodeWithTag("grocery-options").performClick()
+		rule.onNodeWithTag("option-checked").performClick()
 		rule.onNodeWithTag("checked-off").assertExists()
 		rule.onNodeWithText("Checked off (1)").assertExists()
 		rule.waitUntil(5_000) { shell.snacks.any { it.startsWith("Checked off \"milk\"") } }
@@ -221,6 +226,8 @@ class GroceriesUiTest {
 			items = listOf(item("g1", "milk", "Aldi"), item("g2", "bread", "Lidl"), item("g3", "eggs", null, family = false)),
 		)
 		launch(source)
+		rule.onNodeWithTag("grocery-options").performClick()
+		rule.onNodeWithTag("option-colours").performClick()
 		rule.onNodeWithTag("store-colours").assertExists()
 		rule.onAllNodesWithTag("store-colour-row").fetchSemanticsNodes().let { assertEquals(2, it.size) }
 		rule.onNodeWithTag("store-colours-footer").assertExists()
@@ -254,6 +261,7 @@ class GroceriesUiTest {
 	@Test
 	fun ac_gr_10_no_family_offers_mine_only_and_says_why() {
 		launch(FakeGrocerySource(GroceryViewerDto("u1", null)))
+		rule.onNodeWithTag("grocery-fab").performClick()
 		rule.onNodeWithTag("add-to-mine").assertIsSelected()
 		rule.onNodeWithTag("add-to-family").assertDoesNotExist()
 		rule.onNodeWithTag("no-family-note").assertIsDisplayed()
@@ -283,6 +291,8 @@ class GroceriesUiTest {
 	@Test
 	fun the_store_colours_empty_copy_shows_before_any_shop_is_typed() {
 		launch(FakeGrocerySource())
+		rule.onNodeWithTag("grocery-options").performClick()
+		rule.onNodeWithTag("option-colours").performClick()
 		rule.onNodeWithTag("store-colours-empty").assertExists()
 	}
 
@@ -312,6 +322,7 @@ class GroceriesUiTest {
 		val source = FakeGrocerySource(history = mapOf(GroceryListScope.FAMILY to listOf("Costco", "Aldi")))
 		val vm = launch(source)
 		assertEquals(listOf("Costco", "Aldi"), vm.ui.value.knownStores)
+		rule.onNodeWithTag("grocery-fab").performClick()
 		rule.onNodeWithTag("store-input").performTextInput("co")
 		rule.waitUntil(5_000) { rule.onAllNodesWithTag("store-option").fetchSemanticsNodes().isNotEmpty() }
 		rule.onNodeWithContentDescription("Pick store Costco").performClick()
@@ -322,6 +333,7 @@ class GroceriesUiTest {
 	fun the_store_field_offers_add_for_a_new_store() {
 		val source = FakeGrocerySource(history = mapOf(GroceryListScope.MINE to listOf("Costco")))
 		val vm = launch(source)
+		rule.onNodeWithTag("grocery-fab").performClick()
 		rule.onNodeWithTag("store-input").performTextInput("Corner Shop")
 		rule.waitUntil(5_000) { rule.onAllNodesWithTag("store-option-add").fetchSemanticsNodes().isNotEmpty() }
 		rule.onNodeWithTag("store-option-add").assertTextEquals("Add “Corner Shop”")

@@ -10,6 +10,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.contentDescription
+import com.familyplanz.app.ui.calendar.CalendarSheetShell
+import com.familyplanz.app.ui.calendar.SheetTitle
+import com.familyplanz.app.ui.theme.Primary
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -38,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.familyplanz.app.data.GroceryItemDto
 import com.familyplanz.app.data.GroceryListScope
-import com.familyplanz.app.ui.FpCard
 import com.familyplanz.app.ui.FpPrimaryButton
 import com.familyplanz.app.ui.theme.Accent
 import com.familyplanz.app.ui.theme.FpShape
@@ -80,20 +91,99 @@ data class GroceriesActions(
  */
 @Composable
 fun GroceriesScreen(state: GroceriesUiState, actions: GroceriesActions, modifier: Modifier = Modifier) {
-	LazyColumn(
-		modifier = modifier.fillMaxSize().background(Color.White).testTag("groceries-screen"),
-		contentPadding = PaddingValues(horizontal = 16.dp, vertical = 24.dp),
-		verticalArrangement = Arrangement.spacedBy(16.dp),
+	var sheet by remember { mutableStateOf<GrocerySheet?>(null) }
+	Box(modifier = modifier.fillMaxSize().background(Color.White).testTag("groceries-screen")) {
+		LazyColumn(
+			modifier = Modifier.fillMaxSize(),
+			contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
+			verticalArrangement = Arrangement.spacedBy(12.dp),
+		) {
+			item { Headline() }
+			item { SearchRow(state, actions) { sheet = GrocerySheet.OPTIONS } }
+			item { ScopeChips(state, actions.onFilter) }
+			if (!state.hasFamily) item { NoFamilyNote() }
+			state.error.takeIf { it.isNotBlank() }?.let { text -> item { ErrorStrip(text, actions.onDismissError) } }
+			when {
+				state.loading -> item { com.familyplanz.app.ui.dashboard.SkeletonBlocks(listOf(56, 96, 120)) }
+				state.loadError != null -> item { LoadError(state.loadError, actions.onRetry) }
+				else -> items(state, actions)
+			}
+		}
+		AddFab { sheet = GrocerySheet.ADD }
+		GroceriesSheets(sheet, state, actions) { sheet = it }
+	}
+}
+
+/** Which bottom sheet is over the list (one at a time, like the calendar's). */
+private enum class GrocerySheet { ADD, OPTIONS, COLOURS, CHECKED }
+
+@Composable
+private fun GroceriesSheets(sheet: GrocerySheet?, state: GroceriesUiState, actions: GroceriesActions, open: (GrocerySheet?) -> Unit) {
+	when (sheet) {
+		null -> Unit
+		GrocerySheet.ADD -> CalendarSheetShell(onClose = { open(null) }, modifier = Modifier.testTag("grocery-add-sheet")) {
+			SheetTitle("Add item", closeLabel = "Close add item") { open(null) }
+			Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+				AddForm(state, actions) { actions.onAdd(); open(null) }
+			}
+		}
+		GrocerySheet.OPTIONS -> CalendarSheetShell(onClose = { open(null) }, modifier = Modifier.testTag("grocery-options-sheet")) {
+			SheetTitle("Grocery options", closeLabel = "Close grocery options") { open(null) }
+			Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+				OptionRow("Store colours", "${state.colourStores.size} stores", "option-colours") { open(GrocerySheet.COLOURS) }
+				OptionRow("Checked off", "${state.checked.size}", "option-checked") { open(GrocerySheet.CHECKED) }
+			}
+		}
+		GrocerySheet.COLOURS -> CalendarSheetShell(onClose = { open(null) }, modifier = Modifier.testTag("grocery-colours-sheet")) {
+			SheetTitle("Store colours", closeLabel = "Close store colours") { open(null) }
+			Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+				StoreColoursCard(state, actions)
+			}
+		}
+		GrocerySheet.CHECKED -> CalendarSheetShell(onClose = { open(null) }, modifier = Modifier.testTag("grocery-checked-sheet")) {
+			SheetTitle("Checked off", closeLabel = "Close checked off") { open(null) }
+			Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+				if (state.checked.isEmpty()) {
+					Text("Nothing checked off yet.", fontSize = 14.sp, color = Slate.S500)
+				} else {
+					CheckedCard(state, actions)
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun OptionRow(title: String, detail: String, tag: String, onClick: () -> Unit) {
+	Row(
+		verticalAlignment = Alignment.CenterVertically,
+		modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 14.dp).testTag(tag),
 	) {
-		item { Headline() }
-		item { ScopeChips(state, actions.onFilter) }
-		if (!state.hasFamily) item { NoFamilyNote() }
-		item { AddForm(state, actions) }
-		state.error.takeIf { it.isNotBlank() }?.let { text -> item { ErrorStrip(text, actions.onDismissError) } }
-		when {
-			state.loading -> item { com.familyplanz.app.ui.dashboard.SkeletonBlocks(listOf(56, 96, 120)) }
-			state.loadError != null -> item { LoadError(state.loadError, actions.onRetry) }
-			else -> items(state, actions)
+		Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Slate.S900, modifier = Modifier.weight(1f))
+		Text("$detail ›", fontSize = 13.sp, color = Slate.S500)
+	}
+}
+
+/** Same 64 dp primary circle as the calendar's quick add. */
+@Composable
+private fun BoxScope.AddFab(onClick: () -> Unit) {
+	Box(
+		modifier = Modifier
+			.align(Alignment.BottomEnd)
+			.padding(end = 24.dp, bottom = 24.dp)
+			.size(64.dp)
+			.shadow(12.dp, CircleShape)
+			.clip(CircleShape)
+			.background(Primary.P600)
+			.semantics { contentDescription = "Add grocery item" }
+			.clickable(role = Role.Button, onClick = onClick)
+			.testTag("grocery-fab"),
+		contentAlignment = Alignment.Center,
+	) {
+		androidx.compose.foundation.Canvas(Modifier.size(24.dp)) {
+			val stroke = 3.dp.toPx()
+			drawLine(Color.White, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), stroke, StrokeCap.Round)
+			drawLine(Color.White, Offset(size.width / 2f, 0f), Offset(size.width / 2f, size.height), stroke, StrokeCap.Round)
 		}
 	}
 }
@@ -151,43 +241,41 @@ private fun NoFamilyNote() {
 	)
 }
 
-/** Search + quick-add + Add + "Add to" + Store Memory + store field. */
+/** Quick-add + Add + "Add to" + Store Memory + the store dropdown, inside the add sheet. */
 @Composable
-private fun AddForm(state: GroceriesUiState, actions: GroceriesActions) {
-	FpCard(Modifier.testTag("grocery-add-form")) {
-		SearchRow(state, actions)
-		Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-			GroceryField(
-				value = state.form.input,
-				onValueChange = actions.onInput,
-				look = FieldLook(placeholder = "Quick-add, e.g. “milk 2”", label = "Quick-add item"),
-				modifier = Modifier.weight(1f).testTag("grocery-input"),
-				onDone = actions.onAdd,
-			)
-			FpPrimaryButton(onClick = actions.onAdd, enabled = state.form.input.isNotBlank() && !state.form.adding) {
-				Text(if (state.form.adding) "Adding…" else "Add", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-			}
-		}
+private fun AddForm(state: GroceriesUiState, actions: GroceriesActions, onAdd: () -> Unit) {
+	Column(Modifier.testTag("grocery-add-form")) {
+		GroceryField(
+			value = state.form.input,
+			onValueChange = actions.onInput,
+			look = FieldLook(placeholder = "Quick-add, e.g. “milk 2”", label = "Quick-add item"),
+			modifier = Modifier.fillMaxWidth().testTag("grocery-input"),
+			onDone = onAdd,
+		)
 		Spacer8()
 		AddToRow(state, actions)
-		state.form.suggested?.takeIf { it.isNotBlank() }?.let { store ->
-			Spacer8()
-			PillChip("Store Memory: $store", "Use store $store", actions.onUseSuggestion, Modifier.testTag("store-memory"))
-		}
 		Spacer8()
 		var storeFocused by remember { mutableStateOf(false) }
 		GroceryField(
 			value = state.form.storeInput,
 			onValueChange = actions.onStoreInput,
-			look = FieldLook(placeholder = "Store (optional, comma = alternates)", label = "Store", vertical = 6.dp, textSize = 13),
+			look = FieldLook(placeholder = "Store (optional) — type to search ▾", label = "Store", vertical = 6.dp, textSize = 13),
 			modifier = Modifier.fillMaxWidth().onFocusChanged { storeFocused = it.isFocused }.testTag("store-input"),
 		)
 		StoreOptionList(state.storeOptions, storeFocused, actions.onPickStore)
+		state.form.suggested?.takeIf { it.isNotBlank() }?.let { store ->
+			Spacer8()
+			PillChip("Store Memory: $store", "Use store $store", actions.onUseSuggestion, Modifier.testTag("store-memory"))
+		}
+		Spacer8()
+		FpPrimaryButton(onClick = onAdd, enabled = state.form.input.isNotBlank() && !state.form.adding, modifier = Modifier.fillMaxWidth()) {
+			Text(if (state.form.adding) "Adding…" else "Add", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+		}
 	}
 }
 
 @Composable
-private fun SearchRow(state: GroceriesUiState, actions: GroceriesActions) {
+private fun SearchRow(state: GroceriesUiState, actions: GroceriesActions, onOptions: () -> Unit) {
 	Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
 		GroceryField(
 			value = state.form.search,
@@ -197,10 +285,9 @@ private fun SearchRow(state: GroceriesUiState, actions: GroceriesActions) {
 		)
 		if (state.form.search.isNotEmpty()) {
 			PillChip("✕", "Clear search", { actions.onSearch("") }, Modifier.testTag("clear-search"))
+		} else {
+			PillChip("⋯", "Grocery options", onOptions, Modifier.testTag("grocery-options"))
 		}
-	}
-	if (state.form.search.isNotBlank()) {
-		Text("Searching “${state.form.search.trim()}”", fontSize = 12.sp, color = Slate.S500, modifier = Modifier.padding(top = 4.dp))
 	}
 }
 
