@@ -2,11 +2,11 @@
 	"fingerprint": "E59447D790A760573B59FA0769F7A073C91142F3FA61D3B775B2486824E571EF",
 	"repoUrl": "https://www.familyplanz.com/fdroid/repo",
 	"latest": {
-		"apk": "com.familyplanz.app_6001.apk",
-		"versionName": "0.6.1",
-		"versionCode": 6001,
-		"sha256": "34a0f3ccee3a2491777a6a30a9453fe3697c9474d9b20f4f5f9a5e2d7dc49a33",
-		"size": 3622437,
-		"publishedAt": "2026-12-14T00:27:11Z"
+		"apk": "com.familyplanz.app_6002.apk",
+		"versionName": "0.6.2",
+		"versionCode": 6002,
+		"sha256": "3ee412af33bbdf4aea07863f92f5bb72c3891b670d6efb9d79ec801bb96063a2",
+		"size": 3622441,
+		"publishedAt": "2026-12-14T05:57:00Z"
 	}
 }
