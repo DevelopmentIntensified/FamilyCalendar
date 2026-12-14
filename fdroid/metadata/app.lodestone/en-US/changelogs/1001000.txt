@@ -1,0 +1,1 @@
+Sync contacts from your phone (People > Import). Select or share text in any app and choose "Add to Lodestone" to add it to a person. Calls and texts with your people now count as being in touch, so "Who needs you" stays accurate (only call and text times are used, never message content).

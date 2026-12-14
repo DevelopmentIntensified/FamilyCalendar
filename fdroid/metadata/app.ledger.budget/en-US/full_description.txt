@@ -1,0 +1,11 @@
+Ledger is a budget app that keeps your month, your year and your bills in one place.
+
+* Month: what came in, what went out, and what's still planned, by type and subtype.
+* Year: cash flow by month, with planned income and bills projected ahead.
+* Bills: automatic or manual (mark paid), monthly or yearly, counted once in the plan.
+* Budgets per type and subtype, for the month or the whole year.
+* Accounts by institution, savings funds, credit card payoff plan and estimated taxes.
+* Import and export bank files: OFX, CSV, GnuCash and PDF statements.
+* Your budget is stored on the phone and synced, encrypted, to your account.
+
+Made for Android: the back button closes sheets first, the status bar matches the app, and an offline screen shows when the site can't be reached.

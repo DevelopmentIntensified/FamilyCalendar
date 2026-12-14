@@ -155,6 +155,15 @@ jobs:
               git checkout origin/main -- static/fdroid
             fi
           fi
+          # Other apps in the repo (Eruditio, Lodestone, Ledger, ...) keep their
+          # metadata on main. A tag cut from test may not have it, and fdroid
+          # update drops every APK without metadata from the index, so take
+          # every non-Family-Planz app's metadata from main.
+          for f in $(git ls-tree --name-only origin/main fdroid/metadata/); do
+            case "${f##*/}" in com.familyplanz.app|com.familyplanz.app.yml) continue ;; esac
+            rm -rf "$f"
+            git checkout origin/main -- "$f"
+          done
 
       - name: Publish (real keys)
         if: steps.mode.outputs.dry == 'false'
@@ -228,6 +237,7 @@ jobs:
           out="$(mktemp -d)"
           cp -R static/fdroid "$out/fdroid"
           cp src/lib/fdroid/published.json "$out/published.json"
+          cp -R fdroid/metadata "$out/metadata"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for branch in test main; do
@@ -236,7 +246,14 @@ jobs:
             rm -rf static/fdroid
             cp -R "$out/fdroid" static/fdroid
             cp "$out/published.json" src/lib/fdroid/published.json
-            git add -A static/fdroid src/lib/fdroid/published.json
+            # Keep other apps' metadata on both branches, so a later tag from
+            # either branch still indexes them.
+            for f in "$out"/metadata/*; do
+              case "${f##*/}" in com.familyplanz.app|com.familyplanz.app.yml) continue ;; esac
+              rm -rf "fdroid/metadata/${f##*/}"
+              cp -R "$f" "fdroid/metadata/${f##*/}"
+            done
+            git add -A static/fdroid src/lib/fdroid/published.json fdroid/metadata
             if git diff --cached --quiet; then
               echo "$branch already has this repo state"
             else
