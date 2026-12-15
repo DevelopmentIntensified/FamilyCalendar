@@ -35,6 +35,12 @@
 		{ value: 'yearly', label: 'Yearly' }
 	];
 
+	const PRIORITY_OPTIONS = [
+		{ value: 'low', label: 'Low' },
+		{ value: 'normal', label: 'Normal' },
+		{ value: 'high', label: 'High' }
+	];
+
 	let draft = $state<TaskEditDraft>({
 		title: task.title,
 		notes: task.notes ?? '',
@@ -51,9 +57,10 @@
 	const isOwner = $derived(task.userId === currentUserId);
 </script>
 
-<Sheet open title="Edit task" {onclose} testid="task-editor">
+<Sheet open title="Edit task" variant="bottom" {onclose} testid="task-editor">
 	<form
-		class="space-y-3"
+		id="task-editor-form"
+		class="space-y-4 px-5 py-4"
 		onsubmit={(event) => {
 			event.preventDefault();
 			onsave(draft);
@@ -99,7 +106,7 @@
 			onchange={(value) => (draft.category = value)}
 		/>
 
-		<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 			<div>
 				<label for="edit-due" class="mb-1 block text-sm font-medium text-slate-700">Due date</label>
 				<input
@@ -110,16 +117,26 @@
 				/>
 			</div>
 			<div>
-				<label for="edit-priority" class="mb-1 block text-sm font-medium text-slate-700">Priority</label>
-				<select
-					id="edit-priority"
-					bind:value={draft.priority}
-					class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+				<span id="edit-priority-label" class="mb-1 block text-sm font-medium text-slate-700"
+					>Priority</span
 				>
-					<option value="low">Low</option>
-					<option value="normal">Normal</option>
-					<option value="high">High</option>
-				</select>
+				<div
+					role="radiogroup"
+					aria-labelledby="edit-priority-label"
+					class="grid grid-cols-3 gap-1 rounded-lg border border-slate-300 bg-slate-50 p-1"
+				>
+					{#each PRIORITY_OPTIONS as option (option.value)}
+						<button
+							type="button"
+							role="radio"
+							aria-checked={draft.priority === option.value}
+							onclick={() => (draft.priority = option.value)}
+							class="min-h-8 rounded-md px-2 text-sm font-medium {draft.priority === option.value
+								? 'bg-white text-primary-700 shadow-sm ring-1 ring-primary-200'
+								: 'text-slate-600 hover:bg-white/60'}">{option.label}</button
+						>
+					{/each}
+				</div>
 			</div>
 			<div>
 				<label for="edit-freq" class="mb-1 block text-sm font-medium text-slate-700">Repeats</label>
@@ -132,25 +149,25 @@
 						<option value={option.value}>{option.label}</option>
 					{/each}
 				</select>
-			</div>
+				{#if draft.freq}
+				<div class="flex items-center gap-2 self-end rounded-lg bg-purple-50 px-3 py-2">
+					<span class="text-sm text-purple-800">Every</span>
+					<input
+						type="number"
+						min="1"
+						max="365"
+						bind:value={draft.interval}
+						aria-label="Repeat interval"
+						class="w-16 rounded-lg border border-purple-200 px-2 py-1 text-sm focus:border-purple-400 focus:outline-none"
+					/>
+					<span class="text-sm text-purple-800"
+						>{taskFreqNoun(draft.freq) ?? draft.freq}{draft.interval > 1 ? 's' : ''}</span
+					>
+				</div>
+			{/if}
+		</div>
 		</div>
 
-		{#if draft.freq}
-			<div class="flex items-center gap-2 rounded-lg bg-purple-50 px-3 py-2">
-				<span class="text-sm text-purple-800">Every</span>
-				<input
-					type="number"
-					min="1"
-					max="365"
-					bind:value={draft.interval}
-					aria-label="Repeat interval"
-					class="w-16 rounded-lg border border-purple-200 px-2 py-1 text-sm focus:border-purple-400 focus:outline-none"
-				/>
-				<span class="text-sm text-purple-800"
-					>{taskFreqNoun(draft.freq) ?? draft.freq}{draft.interval > 1 ? 's' : ''}</span
-				>
-			</div>
-		{/if}
 
 		{#if isOwner}
 			<div>
@@ -193,22 +210,28 @@
 		{#if draft.freq}
 			<p class="text-xs text-slate-500">Completing it rolls the due date forward automatically.</p>
 		{/if}
+	</form>
 
-		<div class="flex justify-end gap-2 pt-1">
+	{#snippet footer()}
+		<div
+			class="flex shrink-0 justify-end gap-2 border-t border-slate-200 bg-white px-5 py-3"
+			data-testid="task-editor-footer"
+		>
 			<button
 				type="button"
 				onclick={onclose}
-				class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+				class="min-h-10 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
 			>
 				Cancel
 			</button>
 			<button
 				type="submit"
+				form="task-editor-form"
 				disabled={saving || !draft.title.trim()}
-				class="rounded-lg bg-primary-600 px-5 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
+				class="min-h-10 rounded-lg bg-primary-600 px-5 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
 			>
 				{saving ? 'Saving…' : 'Save'}
 			</button>
 		</div>
-	</form>
+	{/snippet}
 </Sheet>
