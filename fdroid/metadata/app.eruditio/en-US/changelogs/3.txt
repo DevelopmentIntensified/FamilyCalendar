@@ -1,0 +1,7 @@
+Eruditio 1.2
+
+- Website pauses: choose websites in Settings and the pause screen appears when you open them in any browser. It uses a local-only connection that sees site names only; nothing is blocked, stored or sent anywhere, and you can always continue.
+- End a reading session without writing a gleaning.
+- Edit or delete your gleanings.
+- Checkpoint pausing removed.
+- Highlight fixes.
