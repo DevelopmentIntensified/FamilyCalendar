@@ -45,6 +45,7 @@ import {
 	upsertDeviceToken,
 	upsertPushSubscription
 } from './alerts.repo.server';
+import { webPushConfigured } from './alerts.reminders.service.server';
 
 /**
  * What `GET /api/push/public-key` answers: the configured public half only
@@ -117,18 +118,29 @@ export async function sendAlertPush(
 }
 
 /**
- * Silent sync nudge to every device of `input.userIds` plus the actor: one
- * data-only message per token, tokens deduplicated across users. Unconfigured
- * FCM does no work at all (legacy `isFcmConfigured()` gate). Never rejects.
+ * Silent sync nudge to every device and open browser of `input.userIds` plus
+ * the actor: one data-only message per FCM token (phones re-read and re-plan
+ * their reminder alarms) and one silent Web Push per browser subscription (an
+ * open tab re-reads and re-arms its reminder timers). Tokens are deduplicated
+ * across users; an unconfigured channel does no work at all. Never rejects.
  */
 export async function nudgeEventsChanged(
 	ctx: Ctx,
 	actor: Actor,
 	input: { readonly userIds: readonly string[] }
 ): Promise<void> {
+	const audience = distinctUserIds([actor.id, ...input.userIds]);
+	await Promise.all([nudgeDevices(ctx, actor, audience), nudgeBrowsers(ctx, audience)]);
+}
+
+/** Whether any channel would carry an `events_changed` nudge (callers skip their audience reads when not). */
+export function eventsChangedNudgeConfigured(ctx: Ctx): boolean {
+	return ctx.push.devicesConfigured() || webPushConfigured(ctx);
+}
+
+async function nudgeDevices(ctx: Ctx, actor: Actor, audience: string[]): Promise<void> {
 	// Unconfigured (dev, tests, preview without Firebase): no db work at all.
 	if (!ctx.push.devicesConfigured()) return;
-	const audience = distinctUserIds([actor.id, ...input.userIds]);
 	try {
 		const tokens = distinctTokens(await listDeviceTokens(ctx.db, audience));
 		const body = eventsChangedMessage(actor.id);
@@ -140,6 +152,35 @@ export async function nudgeEventsChanged(
 		);
 	} catch (error) {
 		ctx.log.error('events_changed_nudge_failed', { message: messageOf(error) });
+	}
+}
+
+async function nudgeBrowsers(ctx: Ctx, audience: string[]): Promise<void> {
+	if (!webPushConfigured(ctx)) return;
+	try {
+		await Promise.all(
+			audience.map(async (userId) => {
+				const subscriptions = await listPushSubscriptions(ctx.db, userId);
+				await Promise.all(
+					subscriptions.map(async (subscription) => {
+						const delivery = await ctx.push.send({
+							channel: 'web',
+							subscription: {
+								endpoint: subscription.endpoint,
+								p256dh: subscription.p256dh,
+								auth: subscription.auth
+							},
+							notice: { title: '', body: '', tag: 'events-changed', kind: 'events_changed' }
+						});
+						if (delivery === 'dead') {
+							await deletePushSubscription(ctx.db, userId, subscription.endpoint);
+						}
+					})
+				);
+			})
+		);
+	} catch (error) {
+		ctx.log.error('events_changed_web_nudge_failed', { message: messageOf(error) });
 	}
 }
 

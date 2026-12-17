@@ -303,6 +303,20 @@ describe('nudgeEventsChanged', () => {
 		);
 	});
 
+	rollbackTest('also sends a silent events_changed push to every browser when VAPID is set', async (db) => {
+		const actor = await seedUser(db);
+		await seedPushSubscription(actor.id, ENDPOINT, {}, db);
+		const ctx = pushCtx(db, createMemoryPush({ devicesConfigured: false }), { vapid: true });
+
+		await nudgeEventsChanged(ctx, actorFromUser(actor, 'session'), { userIds: [] });
+
+		expect(ctx.push.sent).toHaveLength(1);
+		expect(ctx.push.sent[0]).toMatchObject({
+			channel: 'web',
+			notice: { kind: 'events_changed' }
+		});
+	});
+
 	rollbackTest('includes the actor even when the caller passes only other users', async (db) => {
 		const actor = await seedUser(db);
 		const member = await seedUser(db);
