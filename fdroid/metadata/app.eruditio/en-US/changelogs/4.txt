@@ -1,0 +1,3 @@
+Eruditio 1.3
+
+- New in the library: White Nights by Fyodor Dostoevsky (Constance Garnett translation).
