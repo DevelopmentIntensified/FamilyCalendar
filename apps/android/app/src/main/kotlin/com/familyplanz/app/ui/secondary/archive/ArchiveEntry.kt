@@ -5,7 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.familyplanz.app.BuildConfig
+import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.ui.nav.AppNav
 import com.familyplanz.app.ui.nav.AppRoute
 import com.familyplanz.app.ui.secondary.PageEffects
@@ -27,7 +27,7 @@ fun ArchiveEntry(nav: AppNav) {
 				onRetry = vm::load,
 				onOpenCalendar = { nav.open(AppRoute.CALENDAR) },
 				onOpenEvent = { id -> nav.openLink("/calendar/event/$id") },
-				onUpgrade = { uriHandler.openUri(BuildConfig.API_BASE_URL + "pricing") },
+				onUpgrade = { uriHandler.openUri(ServerConfig.baseUrl + "pricing") },
 			),
 		)
 	}

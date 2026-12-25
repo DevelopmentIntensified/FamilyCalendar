@@ -1,0 +1,16 @@
+.git
+node_modules
+.svelte-kit
+build
+.env*
+!.env.example
+test-results
+playwright-report
+_attic
+apps/android
+prototypes
+e2e
+# Generated F-Droid repo (APKs are ~60 MB); a self-hosted install does not serve it.
+static/fdroid/repo
+static/fdroid/archive
+static/prototypes

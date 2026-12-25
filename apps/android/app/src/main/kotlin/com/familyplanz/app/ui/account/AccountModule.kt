@@ -1,7 +1,6 @@
 package com.familyplanz.app.ui.account
 
 import com.familyplanz.app.AppServices
-import com.familyplanz.app.BuildConfig
 import com.familyplanz.app.data.AccountApis
 import com.familyplanz.app.data.AccountSettingsSource
 import com.familyplanz.app.data.ApiError
@@ -9,6 +8,7 @@ import com.familyplanz.app.data.ApiResult
 import com.familyplanz.app.data.FamilySource
 import com.familyplanz.app.data.NetworkAccountSettingsSource
 import com.familyplanz.app.data.NetworkTaskRepository
+import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.data.UnavailableAccountSettingsSource
 import com.familyplanz.app.ui.nav.AppRoute
 import com.familyplanz.app.ui.nav.DeepLink
@@ -36,7 +36,7 @@ class AccountModule(
 
 		private fun defaultSource(services: AppServices): AccountSettingsSource =
 			if (online(services)) {
-				NetworkAccountSettingsSource(AccountApis.create(BuildConfig.API_BASE_URL) { runBlocking { services.tokenStore.token() } })
+				NetworkAccountSettingsSource(AccountApis.create(ServerConfig.baseUrl) { runBlocking { services.tokenStore.token() } })
 			} else {
 				UnavailableAccountSettingsSource
 			}

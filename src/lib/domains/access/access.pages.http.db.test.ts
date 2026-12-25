@@ -64,14 +64,14 @@ describe('/login and /signup loads', () => {
 			path: '/login',
 			query: { merge: '1', redirect: '/family/abc' }
 		});
-		expect(data).toEqual({ isLoggedIn: false, isGuest: false, mergeMode: true, redirectTo: '/family/abc' });
+		expect(data).toEqual({ ssoLabel: null, isLoggedIn: false, isGuest: false, mergeMode: true, redirectTo: '/family/abc' });
 
 		const unsafe = await invokeLoad(loginPage, {
 			ctx,
 			path: '/login',
 			query: { redirect: '//evil.example' }
 		});
-		expect(unsafe).toEqual({ isLoggedIn: false, isGuest: false, mergeMode: false, redirectTo: '/calendar' });
+		expect(unsafe).toEqual({ ssoLabel: null, isLoggedIn: false, isGuest: false, mergeMode: false, redirectTo: '/calendar' });
 	});
 
 	rollbackTest('login reports a registered session and a guest as not logged in', async (db) => {

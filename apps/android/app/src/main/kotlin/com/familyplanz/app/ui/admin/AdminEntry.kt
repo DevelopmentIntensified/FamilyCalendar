@@ -21,7 +21,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.familyplanz.app.BuildConfig
+import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.ui.FpHeader
 import com.familyplanz.app.ui.nav.AppNav
 import com.familyplanz.app.ui.nav.AppRoute
@@ -119,7 +119,7 @@ fun AdminBugsEntry(nav: AppNav) {
 				onResolve = vm::resolve,
 				onCopy = export.copy,
 				onDownload = export.download,
-				onOpenUrl = { uri.openUri(if (it.startsWith("/")) BuildConfig.API_BASE_URL.trimEnd('/') + it else it) },
+				onOpenUrl = { uri.openUri(if (it.startsWith("/")) ServerConfig.baseUrl.trimEnd('/') + it else it) },
 			),
 		)
 	}

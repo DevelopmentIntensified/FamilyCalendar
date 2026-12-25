@@ -1,11 +1,11 @@
 package com.familyplanz.app.ui.groceries
 
 import com.familyplanz.app.AppServices
-import com.familyplanz.app.BuildConfig
 import com.familyplanz.app.data.GroceryApi
 import com.familyplanz.app.data.GrocerySource
 import com.familyplanz.app.data.L4Http
 import com.familyplanz.app.data.NetworkGrocerySource
+import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.ui.nav.AppRoute
 import com.familyplanz.app.ui.nav.DeepLink
 import kotlinx.coroutines.runBlocking
@@ -20,7 +20,7 @@ class GroceriesModule(
 ) {
 	val source: GrocerySource by lazy {
 		source ?: NetworkGrocerySource(
-			L4Http.create(BuildConfig.API_BASE_URL, GroceryApi::class.java) { runBlocking { services.tokenStore.token() } },
+			L4Http.create(ServerConfig.baseUrl, GroceryApi::class.java) { runBlocking { services.tokenStore.token() } },
 		)
 	}
 

@@ -1,7 +1,6 @@
 package com.familyplanz.app.ui.secondary
 
 import com.familyplanz.app.AppServices
-import com.familyplanz.app.BuildConfig
 import com.familyplanz.app.data.ApiFactory
 import com.familyplanz.app.data.ArchiveApi
 import com.familyplanz.app.data.ArchiveSource
@@ -16,6 +15,7 @@ import com.familyplanz.app.data.NetworkPrintSource
 import com.familyplanz.app.data.NetworkStatsSource
 import com.familyplanz.app.data.PrintApi
 import com.familyplanz.app.data.PrintSource
+import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.data.StatsApi
 import com.familyplanz.app.data.StatsSource
 import com.familyplanz.app.ui.nav.AppRoute
@@ -37,7 +37,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
  */
 internal fun webRetrofit(services: AppServices): Retrofit =
 	Retrofit.Builder()
-		.baseUrl(BuildConfig.API_BASE_URL)
+		.baseUrl(ServerConfig.baseUrl)
 		.client(ApiFactory.createClient { runBlocking { services.tokenStore.token() } })
 		.addConverterFactory(ApiFactory.json.asConverterFactory("application/json".toMediaType()))
 		.build()

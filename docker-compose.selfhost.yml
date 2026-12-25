@@ -1,0 +1,56 @@
+# Self-hosted Family Planz: app + Postgres + cron sidecar.
+# Not the dev database (docker-compose.yml). Guide: docs/guides/self-hosting.md
+#
+#   cp .env.selfhost.example .env.selfhost   # fill in the secrets
+#   docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost up -d --build
+#
+# The app listens on 127.0.0.1:${APP_PORT:-3000}; put a reverse proxy (Caddy)
+# in front of it for TLS.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: familyplanz
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: familyplanz
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U familyplanz -d familyplanz']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    image: family-planz:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env.selfhost
+    environment:
+      DATABASE_URL: postgres://familyplanz:${POSTGRES_PASSWORD}@db:5432/familyplanz
+      # SvelteKit's CSRF check compares the request origin with this.
+      ORIGIN: ${SITE_URL:?set SITE_URL}
+      PROTOCOL_HEADER: x-forwarded-proto
+      HOST_HEADER: x-forwarded-host
+    ports:
+      - '127.0.0.1:${APP_PORT:-3000}:3000'
+
+  cron:
+    image: family-planz:local
+    restart: unless-stopped
+    depends_on:
+      - app
+    command: ['node', 'scripts/selfhost-cron.mjs']
+    healthcheck:
+      disable: true
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?set CRON_SECRET}
+      CRON_BASE_URL: http://app:3000
+      CRON_REMINDERS: ${CRON_REMINDERS:-0}
+
+volumes:
+  pgdata:

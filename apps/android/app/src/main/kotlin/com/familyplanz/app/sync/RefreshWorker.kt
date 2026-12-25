@@ -9,13 +9,13 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.familyplanz.app.BuildConfig
 import com.familyplanz.app.data.ApiFactory
 import com.familyplanz.app.data.ApiResult
 import com.familyplanz.app.data.DataStoreTokenStore
 import com.familyplanz.app.data.EventDto
 import com.familyplanz.app.data.FileTaskCache
 import com.familyplanz.app.data.NetworkTaskRepository
+import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.data.TaskDto
 import com.familyplanz.app.reminders.Reminders
 import java.util.concurrent.TimeUnit
@@ -36,7 +36,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 suspend fun refreshAndReplan(context: Context): RefreshOutcome {
 	val app = context.applicationContext
 	val token = DataStoreTokenStore(app).token()
-	val api = ApiFactory.create(BuildConfig.API_BASE_URL) { token }
+	val api = ApiFactory.create(ServerConfig.baseUrl) { token }
 	val repo = NetworkTaskRepository(api, FileTaskCache(app.filesDir))
 	val source = object : CacheRefreshSource {
 		override suspend fun allTasks(): ApiResult<List<TaskDto>> = repo.allTasks()

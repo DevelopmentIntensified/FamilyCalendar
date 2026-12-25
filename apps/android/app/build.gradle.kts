@@ -70,7 +70,9 @@ android {
 		versionCode = fpVersionCode
 		versionName = fpVersionName
 		// www is canonical: the apex 308-redirects there, which strips the bearer (#288).
-		buildConfigField("String", "API_BASE_URL", "\"https://www.familyplanz.com/\"")
+		// Self-hosters build with -PfpApiBaseUrl=https://planz.example.ts.net/ (docs/guides/self-hosting.md).
+		val apiBaseUrl = ((findProperty("fpApiBaseUrl") as String?) ?: "https://www.familyplanz.com").trimEnd('/') + "/"
+		buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
 		buildConfigField("String", "FIREBASE_PROJECT_ID", firebaseField("projectId"))
 		buildConfigField("String", "FIREBASE_APPLICATION_ID", firebaseField("applicationId"))
 		buildConfigField("String", "FIREBASE_API_KEY", firebaseField("apiKey"))

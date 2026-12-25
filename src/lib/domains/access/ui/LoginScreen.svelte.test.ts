@@ -13,11 +13,14 @@ afterEach(cleanup);
 
 const redirect = () => {};
 
-function renderLogin(data: { isLoggedIn?: boolean; isGuest?: boolean; mergeMode?: boolean } = {}) {
+function renderLogin(
+	data: { isLoggedIn?: boolean; isGuest?: boolean; mergeMode?: boolean; ssoLabel?: string | null } = {}
+) {
 	return render(LoginScreen, {
 		data: {
 			isLoggedIn: data.isLoggedIn ?? false,
 			isGuest: data.isGuest ?? false,
+			ssoLabel: data.ssoLabel ?? null,
 			mergeMode: data.mergeMode ?? false,
 			redirectTo: '/calendar'
 		},
@@ -74,5 +77,14 @@ describe('LoginScreen', () => {
 		const back = screen.getByRole('link', { name: 'Back to my guest calendar' });
 		expect(back.getAttribute('href')).toBe('/calendar');
 		expect(screen.queryByText('Start planning — no account needed')).toBeNull();
+	});
+
+	it('shows the single sign-on button only when the server configured one', () => {
+		renderLogin();
+		expect(screen.queryByRole('link', { name: 'Sign in with Authentik' })).toBeNull();
+		cleanup();
+		renderLogin({ ssoLabel: 'Sign in with Authentik' });
+		const sso = screen.getByRole('link', { name: 'Sign in with Authentik' });
+		expect(sso.getAttribute('href')).toBe('/login/oidc?redirect=%2Fcalendar');
 	});
 });

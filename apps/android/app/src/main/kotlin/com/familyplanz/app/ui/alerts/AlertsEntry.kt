@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.familyplanz.app.AppModules
-import com.familyplanz.app.BuildConfig
+import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.ui.FpHeader
 import com.familyplanz.app.ui.nav.AppNav
 import com.familyplanz.app.ui.shell.LocalAppModules
@@ -28,7 +28,7 @@ fun AlertsEntry(nav: AppNav) {
 
 /** The Alerts screen over [vm]: toasts go to the shell, a 401 ends the session, a tap opens its link. */
 @Composable
-fun AlertsRoute(vm: AlertsViewModel, nav: AppNav, baseUrl: String = BuildConfig.API_BASE_URL) {
+fun AlertsRoute(vm: AlertsViewModel, nav: AppNav, baseUrl: String = ServerConfig.baseUrl) {
 	val shell = LocalShell.current
 	val uri = LocalUriHandler.current
 	val state by vm.ui.collectAsStateWithLifecycle()

@@ -42,6 +42,7 @@ Every domain, screen and app task is ported and the legacy folders are gone (`np
 |---|---|---|
 | [guides/task-api-spec.md](guides/task-api-spec.md) | the `/api` contract the Android app and TaskFocus rely on | touching any `/api` route |
 | [guides/mcp.md](guides/mcp.md) | the `/api/mcp` MCP server: connecting an AI assistant, auth, tools | MCP work, or adding an `/api` feature an assistant should reach |
+| [guides/self-hosting.md](guides/self-hosting.md) | running your own copy in containers: settings, Authentik/OIDC, cron, Android server address | self-hosting work |
 | [guides/test-site.md](guides/test-site.md) | test.familyplanz.com deploys + Vercel MCP checks | verifying a push |
 | [guides/svelte-mcp.md](guides/svelte-mcp.md) | Svelte MCP docs + autofixer workflow | writing Svelte |
 | [guides/e2e-test-instructions.md](guides/e2e-test-instructions.md) | running Playwright locally | e2e work |

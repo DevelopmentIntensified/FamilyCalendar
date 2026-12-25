@@ -1,17 +1,17 @@
 package com.familyplanz.app.push
 
 import android.content.Context
-import com.familyplanz.app.BuildConfig
 import com.familyplanz.app.data.ApiFactory
 import com.familyplanz.app.data.DataStoreTokenStore
 import com.familyplanz.app.data.DeviceSource
 import com.familyplanz.app.data.NetworkDeviceSource
+import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.reminders.Reminders
 
 /** Production wiring for #273 (the classes it builds are tested with fakes). */
 object PushGraph {
 	private fun devices(bearer: String): DeviceSource =
-		NetworkDeviceSource(ApiFactory.create(BuildConfig.API_BASE_URL) { bearer })
+		NetworkDeviceSource(ApiFactory.create(ServerConfig.baseUrl) { bearer })
 
 	fun registrar(context: Context, retry: RegisterRetry? = WorkManagerRegisterRetry(context.applicationContext)): DeviceRegistrar {
 		val store = DataStoreTokenStore(context.applicationContext)

@@ -2,13 +2,13 @@ package com.familyplanz.app.ui.calendar
 
 import android.content.Context
 import com.familyplanz.app.AppServices
-import com.familyplanz.app.BuildConfig
 import com.familyplanz.app.data.CalendarSource
 import com.familyplanz.app.data.EventTextExtractorChain
 import com.familyplanz.app.data.NetworkCalendarSource
 import com.familyplanz.app.data.NetworkTaskRepository
 import com.familyplanz.app.data.OnDeviceEventExtractor
 import com.familyplanz.app.data.OnDeviceFirstExtractorChain
+import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.data.ServerEventExtractor
 import com.familyplanz.app.data.UnavailableCalendarSource
 import com.familyplanz.app.ui.nav.AppRoute
@@ -24,7 +24,7 @@ class CalendarModule(private val services: AppServices) {
 	 */
 	private val source: CalendarSource by lazy {
 		(services.repository as? CalendarSource) ?: if (services.repository is NetworkTaskRepository) {
-			NetworkCalendarSource.create(BuildConfig.API_BASE_URL) { runBlocking { services.tokenStore.token() } }
+			NetworkCalendarSource.create(ServerConfig.baseUrl) { runBlocking { services.tokenStore.token() } }
 		} else {
 			UnavailableCalendarSource
 		}

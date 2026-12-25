@@ -41,6 +41,14 @@ import {
 } from './access.contract';
 import { clientIpOf, sessionCookieHeader } from './access.http.server';
 import { completeEmailLoginLink } from './access.login.service.server';
+import {
+	OIDC_ANDROID_RETURN,
+	OIDC_FAILED_MESSAGE,
+	OIDC_STATE_COOKIE,
+	OIDC_STATE_TTL_MS,
+	OIDC_UNVERIFIED_MESSAGE
+} from './access.oidc.rules';
+import { beginOidcLogin, completeOidcLogin } from './access.oidc.service.server';
 import { completeEmailSignupLink } from './access.signup.service.server';
 import { confirmClaim, requestClaim } from './access.claim.service.server';
 import {
@@ -73,12 +81,15 @@ export type LoginPageData = {
 	readonly isGuest: boolean;
 	readonly mergeMode: boolean;
 	readonly redirectTo: string;
+	/** The SSO button's text; null when OIDC sign-in is not configured. */
+	readonly ssoLabel: string | null;
 };
 
 /** `/login` — the signed-in state, the merge banner and the landing target. */
 export const loginPage = pageLoad<'optional', LoginPageData>({
 	auth: 'optional',
-	handle: async ({ actor, event }) => ({
+	handle: async ({ ctx, actor, event }) => ({
+		ssoLabel: ctx.config.oidc?.label ?? null,
 		isLoggedIn: isRegisteredPerson(actor),
 		isGuest: isGuestPerson(actor),
 		// `?merge=1` keeps the form up even though the guest has a session.
@@ -134,6 +145,69 @@ export const loginCallback = endpoint({
 		return redirectResponse(
 			`/login?error=${encodeURIComponent('The token provided was not valid, please try again.')}`
 		);
+	}
+});
+
+// --- OIDC sign-in (self-hosting) ---------------------------------------------
+
+const OIDC_COOKIE_HEADER = (value: string, maxAgeSeconds: number, secure: boolean): string =>
+	`${OIDC_STATE_COOKIE}=${value}; Path=/login/oidc; Max-Age=${maxAgeSeconds}; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`;
+
+/** `GET /login/oidc?redirect&client` — 302 to the identity provider; 404 when OIDC is off. */
+export const loginOidc = endpoint({
+	auth: 'public',
+	handle: async ({ ctx, event }) => {
+		const params = event.url.searchParams;
+		const result = await beginOidcLogin(ctx, {
+			redirectTo: authRedirectTarget(params.get('redirect'), CALENDAR_LANDING_PATH),
+			client: params.get('client') === 'android' ? 'android' : 'web'
+		});
+		if (result.outcome === 'disabled') return new Response('Not found', { status: 404 });
+		if (result.outcome === 'unavailable') {
+			return redirectResponse(`/login?error=${encodeURIComponent(OIDC_FAILED_MESSAGE)}`);
+		}
+		return new Response(null, {
+			status: 302,
+			headers: {
+				Location: result.url,
+				'Set-Cookie': OIDC_COOKIE_HEADER(
+					result.stateCookie,
+					OIDC_STATE_TTL_MS / 1000,
+					ctx.config.production
+				)
+			}
+		});
+	}
+});
+
+/** `GET /login/oidc/callback?code&state` — session cookie (web) or an app deep link (Android). */
+export const loginOidcCallback = endpoint({
+	auth: 'public',
+	handle: async ({ ctx, event }) => {
+		await stashGuestFromCookies(ctx, event.cookies);
+		const params = event.url.searchParams;
+		const result = await completeOidcLogin(ctx, {
+			code: params.get('code'),
+			state: params.get('state'),
+			stateCookie: event.cookies.get(OIDC_STATE_COOKIE),
+			actor: event.locals.actor ?? null,
+			sessionId: event.locals.session?.id ?? null
+		});
+		const clearState = OIDC_COOKIE_HEADER('', 0, ctx.config.production);
+		const withClear = (response: Response): Response => {
+			response.headers.append('Set-Cookie', clearState);
+			return response;
+		};
+		if (result.outcome === 'signed-in') {
+			return withClear(redirectWithCookie(result.redirectTo, result.cookie));
+		}
+		if (result.outcome === 'app-token') {
+			return withClear(
+				redirectResponse(`${OIDC_ANDROID_RETURN}?token=${encodeURIComponent(result.token)}`)
+			);
+		}
+		const message = result.outcome === 'unverified' ? OIDC_UNVERIFIED_MESSAGE : OIDC_FAILED_MESSAGE;
+		return withClear(redirectResponse(`/login?error=${encodeURIComponent(message)}`));
 	}
 });
 
