@@ -12,7 +12,7 @@ import java.time.temporal.TemporalAdjusters
  * so a phrase like "new years eve party at my house on Thursday" still fills the
  * form. Reads a day (today, tomorrow, a weekday, "next <weekday>", "Dec 31",
  * "12/31"), a time ("at 7pm", "7:30", "noon"), a location ("at/in ...") and
- * leaves the rest as the title. Returns null when nothing usable was found.
+ * leaves the rest as the title. Returns null when no day, time or place was recognised.
  */
 object EventQuickAddLocal {
 	private val WEEKDAYS = mapOf(
@@ -104,7 +104,8 @@ object EventQuickAddLocal {
 		val title = text.replace(SPACES, " ").trim().trim(',', '.', '-').trim()
 			.replace(Regex("\\s+(on|at|in|for)$", OPT), "").trim()
 			.replaceFirstChar { it.uppercase() }
-		if (title.isEmpty() && date == null && start == null && location == null) return null
+		// A bare title with nothing recognised is not a parse: let the caller offer the report.
+		if (date == null && start == null && location == null) return null
 		return ParsedEventDto(
 			title = title.ifEmpty { null },
 			date = (date ?: today).toString(),
