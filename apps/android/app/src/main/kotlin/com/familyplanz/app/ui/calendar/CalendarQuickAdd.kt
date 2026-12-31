@@ -5,6 +5,7 @@ import com.familyplanz.app.data.ApiResult
 import com.familyplanz.app.data.CalendarSource
 import com.familyplanz.app.data.EventSource
 import com.familyplanz.app.data.ParsedEventDto
+import com.familyplanz.app.domain.EventQuickAddLocal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -61,7 +62,9 @@ class CalendarQuickAdd(
 					}
 				}
 
-				is ApiResult.Err -> onFail()
+				// The server could not answer at all (offline, signed out, 5xx): parse on
+				// the device so Quick Add still fills the form.
+				is ApiResult.Err -> EventQuickAddLocal.parse(phrase)?.let(onParsed) ?: onFail()
 			}
 		}
 		job?.cancel()
