@@ -23,8 +23,6 @@ import com.familyplanz.app.data.GrocerySource
 import com.familyplanz.app.data.GroceryViewerDto
 import com.familyplanz.app.data.StoreColourRow
 import com.familyplanz.app.ui.alerts.L4TestShell
-import com.familyplanz.app.ui.nav.AppNav
-import com.familyplanz.app.ui.nav.AppRoute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -94,11 +92,10 @@ class GroceriesUiTest {
 	val rule = createComposeRule()
 
 	private val shell = L4TestShell()
-	private val nav = AppNav(AppRoute.GROCERIES)
 
 	private fun launch(source: FakeGrocerySource): GroceriesViewModel {
 		val vm = GroceriesViewModel(source, debounceMs = 1L)
-		rule.setContent { shell.Provide { GroceriesRoute(vm, nav) } }
+		rule.setContent { shell.Provide { GroceriesRoute(vm) } }
 		rule.waitUntil(5_000) { !vm.ui.value.loading }
 		return vm
 	}
@@ -120,8 +117,8 @@ class GroceriesUiTest {
 		rule.onNodeWithTag("scope-family").assertExists()
 		rule.onNodeWithTag("scope-mine").assertExists()
 		rule.onNodeWithTag("grocery-search").assertExists()
-		rule.onNodeWithTag("grocery-input").assertExists()
 		rule.onNodeWithTag("grocery-fab").performClick()
+		rule.onNodeWithTag("grocery-input").assertExists()
 		rule.onNodeWithTag("store-input").assertExists()
 	}
 
@@ -239,6 +236,8 @@ class GroceriesUiTest {
 	fun ac_gr_9_picking_a_colour_writes_at_the_cards_own_scope() {
 		val source = FakeGrocerySource(items = listOf(item("g1", "milk", "Aldi")))
 		launch(source)
+		rule.onNodeWithTag("grocery-options").performClick()
+		rule.onNodeWithTag("option-colours").performClick()
 		rule.onNodeWithTag("store-colour-picker-aldi").performClick()
 		rule.onNodeWithText("Blue").performClick()
 		rule.waitUntil(5_000) { source.writes.any { it.startsWith("colour:") } }
@@ -313,6 +312,8 @@ class GroceriesUiTest {
 		val vm = launch(source)
 		rule.onNodeWithContentDescription("Check off milk").performClick()
 		rule.waitUntil(5_000) { vm.ui.value.checked.size == 1 }
+		rule.onNodeWithTag("grocery-options").performClick()
+		rule.onNodeWithTag("option-checked").performClick()
 		rule.onNodeWithTag("checked-row-g1").assertExists()
 		rule.onAllNodesWithContentDescription("Uncheck milk").fetchSemanticsNodes().let { assertEquals(1, it.size) }
 	}

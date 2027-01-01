@@ -28,7 +28,7 @@ object ServerConfig {
 
 	/** The base URL with exactly one trailing slash (Retrofit requires it). */
 	val baseUrl: String
-		get() = override ?: ServerConfig.baseUrl
+		get() = override ?: com.familyplanz.app.BuildConfig.API_BASE_URL
 
 	/** Stores [input] when it is a usable address; null or blank resets to the build default. Returns false when [input] is unusable. */
 	fun save(context: Context, input: String?): Boolean {
@@ -46,10 +46,14 @@ object ServerConfig {
 	 */
 	fun normalize(input: String): String? {
 		val trimmed = input.trim()
-		if (trimmed.isEmpty() || trimmed.any { it.isWhitespace() }) return null
-		val scheme = if (trimmed.contains("://")) trimmed.substringBefore("://") else "https"
-		val host = (if (trimmed.contains("://")) trimmed.substringAfter("://") else trimmed).trimEnd('/')
-		if ((scheme != "https" && scheme != "http") || host.isEmpty() || host.startsWith(":")) return null
-		return "$scheme://$host/"
+		val hasScheme = trimmed.contains("://")
+		val scheme = if (hasScheme) trimmed.substringBefore("://") else "https"
+		val host = (if (hasScheme) trimmed.substringAfter("://") else trimmed).trimEnd('/')
+		return if (isPlainToken(trimmed) && isWebHost(scheme, host)) "$scheme://$host/" else null
 	}
+
+	private fun isPlainToken(s: String): Boolean = s.isNotEmpty() && s.none { it.isWhitespace() }
+
+	private fun isWebHost(scheme: String, host: String): Boolean =
+		(scheme == "https" || scheme == "http") && host.isNotEmpty() && !host.startsWith(":")
 }
