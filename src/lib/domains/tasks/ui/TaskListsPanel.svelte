@@ -31,14 +31,19 @@
 	const loose = $derived(
 		tasks.filter((task) => !lists.memberIds.has(task.id) && !task.recurrenceFrequency)
 	);
-	const isExpanded = (list: TaskBatchWire) =>
-		expandedIds.includes(list.id) || list.displayMode === 'expanded';
+	const isExpanded = (list: TaskBatchWire) => expandedIds.includes(list.id);
+	const inMainList = (list: TaskBatchWire) => list.displayMode === 'expanded';
 
 	function toggleExpanded(list: TaskBatchWire) {
-		const next = !isExpanded(list);
-		expandedIds = next ? [...expandedIds, list.id] : expandedIds.filter((id) => id !== list.id);
-		void lists.setMode(list, next ? 'expanded' : 'single');
+		expandedIds = isExpanded(list)
+			? expandedIds.filter((id) => id !== list.id)
+			: [...expandedIds, list.id];
 	}
+
+	const categories = $derived(
+		[...new Set(tasks.map((task) => task.category).filter((name): name is string => !!name))].sort()
+	);
+	let fromCategory = $state('');
 
 	const dayOf = (iso: string | null) => (iso ? iso.slice(0, 10) : '');
 	const dueText = (iso: string | null) =>
@@ -48,9 +53,13 @@
 
 	async function create() {
 		const due = newDue ? new Date(`${newDue}T12:00:00`).toISOString() : null;
-		if (await lists.create({ title: newTitle, dueDate: due, taskIds: [] })) {
+		const taskIds = fromCategory
+			? loose.filter((task) => task.category === fromCategory).map((task) => task.id)
+			: [];
+		if (await lists.create({ title: newTitle || fromCategory, dueDate: due, taskIds })) {
 			newTitle = '';
 			newDue = '';
+			fromCategory = '';
 		}
 	}
 
@@ -115,6 +124,20 @@
 						class="mt-0.5 block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"
 					/>
 				</label>
+				{#if categories.length > 0}
+					<label class="text-xs font-medium text-slate-600">
+						From category
+						<select
+							bind:value={fromCategory}
+							class="mt-0.5 block rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"
+						>
+							<option value="">None</option>
+							{#each categories as name (name)}
+								<option value={name}>{name}</option>
+							{/each}
+						</select>
+					</label>
+				{/if}
 				<label class="text-xs font-medium text-slate-600">
 					Due (optional)
 					<input
@@ -179,6 +202,14 @@
 									onchange={(event) => changeDue(list, event.currentTarget.value)}
 									class="rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-700"
 								/>
+								<button
+									type="button"
+									onclick={() => lists.setMode(list, inMainList(list) ? 'single' : 'expanded')}
+									class="rounded-lg px-2 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50"
+									aria-pressed={inMainList(list)}
+								>
+									{inMainList(list) ? 'Tasks shown in list' : 'One row'}
+								</button>
 								<ConfirmAction
 									label="Archive"
 									ask={`Archive "${list.title}" and its ${list.total} tasks?`}

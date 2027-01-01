@@ -65,6 +65,9 @@
 
 	const listsState = new TaskListsState({ api, toasts, refresh });
 	onMount(() => void listsState.load());
+	$effect(() => {
+		page.hiddenTaskIds = listsState.collapsedIds;
+	});
 
 	const warnings = $derived(page.warnings);
 	const filterCategories = $derived(

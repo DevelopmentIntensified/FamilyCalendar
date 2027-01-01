@@ -23,7 +23,7 @@ data class TaskListDto(
 data class TaskListsResponse(val lists: List<TaskListDto> = emptyList())
 
 @Serializable
-data class TaskListEnvelope(val list: TaskListDto)
+data class TaskListOneResponse(val list: TaskListDto)
 
 @Serializable
 data class TaskListCreateRequest(val title: String, val taskIds: List<String> = emptyList())
@@ -43,10 +43,10 @@ interface TaskListApi {
 	suspend fun taskLists(): TaskListsResponse
 
 	@POST("api/task-lists")
-	suspend fun createTaskList(@Body body: TaskListCreateRequest): TaskListEnvelope
+	suspend fun createTaskList(@Body body: TaskListCreateRequest): TaskListOneResponse
 
 	@POST("api/task-lists/{id}/done")
-	suspend fun setTaskListDone(@Path("id") id: String, @Body body: TaskListDoneRequest): TaskListEnvelope
+	suspend fun setTaskListDone(@Path("id") id: String, @Body body: TaskListDoneRequest): TaskListOneResponse
 
 	@POST("api/task-lists/{id}/archive")
 	suspend fun archiveTaskList(@Path("id") id: String): TaskListArchived

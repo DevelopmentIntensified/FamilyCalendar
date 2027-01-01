@@ -18,7 +18,7 @@
 export type HttpRequest = {
 	readonly url: string;
 	/** `GET` when omitted. */
-	readonly method?: 'GET' | 'POST';
+	readonly method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
 	readonly headers?: Readonly<Record<string, string>>;
 	readonly body?: string;
 	/** Overrides the adapter's default (10 s) for this request. */

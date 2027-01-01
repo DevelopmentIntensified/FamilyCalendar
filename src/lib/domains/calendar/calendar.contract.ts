@@ -462,10 +462,7 @@ export const CalendarImportDraftWire = z.object({
 	allDay: z.boolean(),
 	location: optionalText(),
 	description: optionalText(),
-	recurrenceFrequency: oneOf(
-		RECURRENCE_FREQUENCIES,
-		CALENDAR_COPY.tickAtLeastOne
-	).nullable(),
+	recurrenceFrequency: oneOf(RECURRENCE_FREQUENCIES, CALENDAR_COPY.tickAtLeastOne).nullable(),
 	recurrenceInterval: z
 		.number()
 		.min(1)
@@ -537,9 +534,7 @@ export const CalendarImportCommitResponse = z.object({
 	skipped: z.number().int(),
 	skippedDuplicates: z.number().int(),
 	failed: z.array(z.string()),
-	importedEvents: z.array(
-		z.object({ id: z.string(), title: z.string(), startIso: isoInstant() })
-	)
+	importedEvents: z.array(z.object({ id: z.string(), title: z.string(), startIso: isoInstant() }))
 });
 export type CalendarImportCommitResponse = z.infer<typeof CalendarImportCommitResponse>;
 
@@ -613,10 +608,48 @@ export interface CalendarLodestoneSyncResponse {
 	readonly added: number;
 	readonly updated: number;
 	readonly sent: number;
+	/** Events with people newly sent to Lodestone, edits carried either way, dates removed (#366). */
+	readonly peopleSent: number;
+	readonly peopleEdited: number;
+	readonly removed: number;
 	readonly skipped: number;
 	readonly unmatched: readonly string[];
 	readonly errors: readonly string[];
 	readonly lastSyncedAt: string;
+}
+
+/** A Lodestone person as the tag picker and the chips show them. */
+export interface CalendarLodestonePersonWire {
+	readonly id: string;
+	readonly name: string;
+}
+
+/** `GET /api/lodestone/people`. */
+export interface CalendarLodestonePeopleResponse {
+	readonly people: readonly CalendarLodestonePersonWire[];
+}
+
+/** `GET|PUT /api/lodestone/events/[id]/people`: who is tagged on an Event. */
+export interface CalendarEventPeopleResponse {
+	readonly people: readonly { readonly contactId: string; readonly name: string }[];
+	/** GET: Lodestone is linked. PUT: Lodestone has the change already. */
+	readonly linked?: boolean;
+	readonly synced?: boolean;
+}
+
+export interface CalendarEventPeopleBody {
+	readonly people: readonly { readonly contactId: string; readonly name: string }[];
+}
+
+/** A document linked to a person, kept in Lodestone. */
+export interface CalendarPersonDocumentWire {
+	readonly id: string;
+	readonly title: string;
+	readonly url: string;
+}
+
+export interface CalendarPersonDocumentsResponse {
+	readonly documents: readonly CalendarPersonDocumentWire[];
 }
 
 // --- ICS feeds and document links (migration 031) -------------------------------
