@@ -43,6 +43,7 @@ import {
 	listDocumentLinks,
 	listFeedLinks,
 	listFeeds,
+	listFeedsDueForRefresh,
 	markFeedResult,
 	saveFeedLink
 } from './calendar.feeds.repo.server';
@@ -362,4 +363,36 @@ export async function removeEventLink(ctx: Ctx, actor: Actor, eventId: string, l
 		{ kind: 'event', id: masterId, ownedByActor: master?.ownerId === actor.id },
 		linkId
 	);
+}
+
+// --- scheduled refresh -----------------------------------------------------
+
+/** Most feeds one scheduled run reads: the longest-unsynced first, so every feed gets its turn. */
+export const FEED_REFRESH_LIMIT = 100;
+
+export interface FeedRefreshReport {
+	readonly feeds: number;
+	readonly failed: number;
+}
+
+/**
+ * The daily refresh of every subscribed feed (run from the tasks-sweep cron).
+ * Each feed is read as its owner would; one failing feed records its reason
+ * on itself and never stops the others.
+ */
+export async function refreshAllFeeds(
+	ctx: Ctx,
+	limit: number = FEED_REFRESH_LIMIT
+): Promise<FeedRefreshReport> {
+	const due = await listFeedsDueForRefresh(ctx.db, limit);
+	let failed = 0;
+	for (const feed of due) {
+		const owner: Actor = { id: feed.userId, email: null, isAdmin: false, via: 'session' };
+		try {
+			await syncFeed(ctx, owner, feed.id);
+		} catch {
+			failed++;
+		}
+	}
+	return { feeds: due.length, failed };
 }

@@ -1,6 +1,6 @@
 /**
  * app http: the infrastructure endpoints the routes re-export — the cleanup
- * cron, the daily tasks-sweep cron, the reminder cron, the health probe and the MCP server
+ * cron, the daily tasks-sweep cron (also the ICS feed refresh), the reminder cron, the health probe and the MCP server
  * (`/api/mcp`, whose tools live in ./mcpTools.server.ts). No domain rules live
  * here; the cleanup is `runRetention` (./retention.server.ts), the sweep is
  * tasks' `sweepOverdueTaskCursors`, and the probe is the kernel's 1s-bounded
@@ -18,6 +18,7 @@
 import { pingDb } from '$lib/kernel/db/database.server';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { endpoint, ok, reply } from '$lib/kernel/http/endpoint.server';
+import { refreshAllFeeds } from '$lib/domains/calendar/index.server';
 import { sweepOverdueTaskCursors } from '$lib/domains/tasks/index.server';
 import { createMcpServer } from './mcpTools.server';
 import { runReminderSweep } from './reminders.server';
@@ -39,6 +40,10 @@ export const tasksSweepCronEndpoint = endpoint({
 	handle: async ({ ctx }) => {
 		const { scanned, pinned } = await sweepOverdueTaskCursors(ctx);
 		ctx.log.info('tasks_cursor_sweep', { scanned, pinned });
+		// The daily feed refresh rides this cron (Vercel Hobby allows two); the body stays the
+		// sweep's wire, the feed counts are logged only.
+		const feeds = await refreshAllFeeds(ctx);
+		ctx.log.info('feeds_refresh', feeds);
 		return ok({ success: true, scanned, pinned });
 	}
 });

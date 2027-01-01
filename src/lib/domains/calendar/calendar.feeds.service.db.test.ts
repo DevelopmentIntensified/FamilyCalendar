@@ -23,6 +23,7 @@ import {
 	getFeeds,
 	listEventLinks,
 	removeEventLink,
+	refreshAllFeeds,
 	removeFeed,
 	syncFeed
 } from './calendar.feeds.service.server';
@@ -153,6 +154,36 @@ describe('feeds', () => {
 		await expect(syncFeed(ctx, stranger, feed.id)).rejects.toMatchObject({ status: 404 });
 		expect(await removeFeed(ctx, stranger, feed.id)).toEqual({ removed: false });
 	});
+});
+
+describe('refreshAllFeeds', () => {
+	rollbackTest(
+		'reads every feed as its owner; one failing feed does not stop the rest',
+		async (db) => {
+			const { http, ctx, actor } = await setup(db);
+			http.reply(URL_, { body: ics([{ uid: 'a', title: 'Lease starts', day: '20270301' }]) });
+			await addFeed(ctx, actor, { url: URL_, name: 'Good', calendarId: 'cal-feed' });
+			const other = await seedUser(db);
+			await seedCalendarRow('cal-other', { ownerId: other.id }, db);
+			const BAD = 'https://down.example.com/feed.ics';
+			http.reply(BAD, { body: ics([]) });
+			await addFeed(ctx, actorFromUser(other, 'session'), {
+				url: BAD,
+				name: 'Bad',
+				calendarId: 'cal-other'
+			});
+
+			http.reply(URL_, {
+				body: ics([
+					{ uid: 'a', title: 'Lease starts', day: '20270301' },
+					{ uid: 'b', title: 'Rent due', day: '20270401' }
+				])
+			});
+			http.reply(BAD, { status: 500, body: '' });
+			expect(await refreshAllFeeds(ctx)).toEqual({ feeds: 2, failed: 1 });
+			expect(await titles(db)).toEqual(['Lease starts', 'Rent due']);
+		}
+	);
 });
 
 describe('event document links', () => {
