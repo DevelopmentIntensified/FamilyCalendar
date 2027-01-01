@@ -16,8 +16,6 @@
  *
  * Doc: ./README.md#lodestone-link
  */
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { z } from '$lib/kernel/validation/validators';
 import type { Actor } from '$lib/kernel/ctx/actor';
 import type { Ctx } from '$lib/kernel/ctx/ctx.server';
 import { withTx } from '$lib/kernel/db/database.server';
@@ -33,12 +31,25 @@ import {
 	type LodestoneEventDraft,
 	type LodestonePerson
 } from './calendar.birthday.rules';
+import {
+	EventsPage,
+	LODESTONE_COPY,
+	LodestoneError,
+	TxResult,
+	lodestoneClient,
+	openToken,
+	readAllDates,
+	readAllPeople,
+	readJson,
+	sealToken
+} from './calendar.lodestoneClient.service.server';
 import { nudgeCalendarEventsChanged } from './calendar.calendars.service.server';
 import {
 	importCalendarName,
 	listImportTargets,
 	resolveImportTarget
 } from './calendar.ics.service.server';
+import { reconcilePeopleEvents } from './calendar.lodestone.people.service.server';
 import {
 	deleteLodestoneLink,
 	findLodestoneLink,
@@ -56,205 +67,22 @@ import {
 	updateEventRow
 } from './calendar.repo.server';
 
-export const LODESTONE_COPY = {
-	needsAddress: 'Enter your Lodestone address, like https://lodestone.example.com.',
-	needsToken: 'Paste an agent token from Lodestone (Agents page).',
-	tokenRefused:
-		'Lodestone did not accept that token. Make a new one on its Agents page and paste it here.',
-	needsReadScope:
-		'That token cannot read contacts. Give it the contacts:read scope (and contacts:write to send birthdays back).',
-	unreachable: 'Could not reach Lodestone at that address. Check it opens in your browser.',
-	notLodestone:
-		'That address did not answer like Lodestone. Use the address you open Lodestone at.',
-	notLinked: 'Lodestone is not linked yet.',
-	pushNeedsWrite: 'Birthdays were not sent to Lodestone: the token lacks the contacts:write scope.'
-} as const;
+export { LODESTONE_COPY };
 
-const REQUEST_TIMEOUT_MS = 15_000;
-const PAGE_LIMIT = 500;
-const MAX_PAGES = 20;
+/**
+ * Whether this Lodestone keeps event edits, deletes and sources: it answers
+ * `/events/changes`, which came in the same release. Any failure reads as no,
+ * so an older server is never asked to edit or delete.
+ */
+async function probeEditSupport(client: ReturnType<typeof lodestoneClient>): Promise<boolean> {
+	try {
+		return (await client.send('GET', '/events/changes?limit=1')).status === 200;
+	} catch {
+		return false;
+	}
+}
+
 const BIRTHDAY_LEAD_DAYS = 14;
-
-// --- token at rest -------------------------------------------------------------
-
-function tokenKey(ctx: Ctx): Buffer {
-	return createHash('sha256').update(`lodestone-token:${ctx.config.sessionSecret}`).digest();
-}
-
-function sealToken(ctx: Ctx, token: string): string {
-	const iv = randomBytes(12);
-	const cipher = createCipheriv('aes-256-gcm', tokenKey(ctx), iv);
-	const body = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()]);
-	return [
-		'v1',
-		iv.toString('base64url'),
-		cipher.getAuthTag().toString('base64url'),
-		body.toString('base64url')
-	].join('.');
-}
-
-/** Null when the stored token no longer opens (the session secret changed): the person links again. */
-function openToken(ctx: Ctx, sealed: string): string | null {
-	const [version, iv, tag, body] = sealed.split('.');
-	if (version !== 'v1' || !iv || !tag || !body) return null;
-	try {
-		const decipher = createDecipheriv('aes-256-gcm', tokenKey(ctx), Buffer.from(iv, 'base64url'));
-		decipher.setAuthTag(Buffer.from(tag, 'base64url'));
-		return Buffer.concat([
-			decipher.update(Buffer.from(body, 'base64url')),
-			decipher.final()
-		]).toString('utf8');
-	} catch {
-		return null;
-	}
-}
-
-// --- Lodestone client ----------------------------------------------------------
-
-const LodestonePersonWire = z.object({
-	id: z.string(),
-	name: z.string(),
-	aliases: z.array(z.string()).optional().default([]),
-	archived: z.boolean().optional()
-});
-
-const LodestoneDateWire = z.object({
-	id: z.string(),
-	title: z.string().optional().default(''),
-	kind: z.string().optional().default('oneoff'),
-	date: z.string(),
-	recurring: z.boolean().optional().default(false),
-	notes: z.string().optional(),
-	contacts: z.array(LodestonePersonWire).optional().default([])
-});
-
-const EventsPage = z.object({
-	events: z.array(LodestoneDateWire),
-	nextCursor: z.string().nullable().optional()
-});
-const ContactsPage = z.object({
-	contacts: z.array(LodestonePersonWire),
-	nextCursor: z.string().nullable().optional()
-});
-const TxResult = z.object({ results: z.array(z.object({ id: z.string() })).min(1) });
-
-type LodestoneProblem = 'tokenRefused' | 'needsReadScope' | 'unreachable' | 'notLodestone';
-
-class LodestoneError extends Error {
-	constructor(readonly problem: LodestoneProblem) {
-		super(LODESTONE_COPY[problem]);
-	}
-}
-
-/** A JSON body read against a schema; null when it is not JSON or not that shape. */
-function readJson<T>(body: string, schema: z.ZodType<T>): T | null {
-	try {
-		const parsed = schema.safeParse(JSON.parse(body));
-		return parsed.success ? parsed.data : null;
-	} catch {
-		return null;
-	}
-}
-
-/** The one write the link makes: a `/api/agent/tx` batch. */
-interface LodestoneTxBody {
-	readonly ops: readonly {
-		readonly op: 'create_event';
-		readonly params: {
-			readonly contactIds: readonly string[];
-			readonly title: string;
-			readonly kind: 'birthday';
-			readonly date: string;
-			readonly recurring: boolean;
-			readonly leadDays: number;
-		};
-	}[];
-}
-
-interface LodestoneClient {
-	/** A parsed read; throws a LodestoneError for every way Lodestone can refuse it. */
-	readonly get: <T>(path: string, schema: z.ZodType<T>) => Promise<T>;
-	/** A write's status and raw body; only an unreachable server or a refused token throws. */
-	readonly post: (
-		path: string,
-		body: LodestoneTxBody,
-		idempotencyKey: string
-	) => Promise<{ status: number; body: string }>;
-}
-
-function lodestoneClient(ctx: Ctx, baseUrl: string, token: string): LodestoneClient {
-	const headers = {
-		Authorization: `Bearer ${token}`,
-		Accept: 'application/json',
-		'User-Agent': ctx.config.userAgent
-	};
-	return {
-		async get(path, schema) {
-			let response;
-			try {
-				response = await ctx.http.request({
-					url: `${baseUrl}/api/agent${path}`,
-					headers,
-					timeoutMs: REQUEST_TIMEOUT_MS
-				});
-			} catch {
-				throw new LodestoneError('unreachable');
-			}
-			if (response.status === 401) throw new LodestoneError('tokenRefused');
-			if (response.status === 403) throw new LodestoneError('needsReadScope');
-			if (!response.ok) throw new LodestoneError('notLodestone');
-			const parsed = readJson(response.body, schema);
-			if (parsed === null) throw new LodestoneError('notLodestone');
-			return parsed;
-		},
-		async post(path, body, idempotencyKey) {
-			let response;
-			try {
-				response = await ctx.http.request({
-					url: `${baseUrl}/api/agent${path}`,
-					method: 'POST',
-					headers: {
-						...headers,
-						'Content-Type': 'application/json',
-						'Idempotency-Key': idempotencyKey
-					},
-					body: JSON.stringify(body),
-					timeoutMs: REQUEST_TIMEOUT_MS
-				});
-			} catch {
-				throw new LodestoneError('unreachable');
-			}
-			if (response.status === 401) throw new LodestoneError('tokenRefused');
-			return { status: response.status, body: response.body };
-		}
-	};
-}
-
-async function readAllDates(client: LodestoneClient): Promise<LodestoneDate[]> {
-	const out: LodestoneDate[] = [];
-	let cursor: string | null = null;
-	for (let page = 0; page < MAX_PAGES; page++) {
-		const query: string = `?limit=${PAGE_LIMIT}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
-		const page = await client.get(`/events${query}`, EventsPage);
-		out.push(...page.events);
-		cursor = page.nextCursor ?? null;
-		if (!cursor) break;
-	}
-	return out;
-}
-
-async function readAllPeople(client: LodestoneClient): Promise<LodestonePerson[]> {
-	const out: LodestonePerson[] = [];
-	let cursor: string | null = null;
-	for (let page = 0; page < MAX_PAGES; page++) {
-		const query: string = `?limit=${PAGE_LIMIT}&fields=id,name,aliases${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
-		const page = await client.get(`/contacts${query}`, ContactsPage);
-		out.push(...page.contacts);
-		cursor = page.nextCursor ?? null;
-		if (!cursor) break;
-	}
-	return out;
-}
 
 // --- link settings -------------------------------------------------------------
 
@@ -343,6 +171,11 @@ export interface LodestoneSyncReport {
 	readonly updated: number;
 	/** FamilyPlanz birthdays newly in Lodestone. */
 	readonly sent: number;
+	/** Events with people newly sent to Lodestone, and edits carried either way (#366). */
+	readonly peopleSent: number;
+	readonly peopleEdited: number;
+	/** Dates removed on the other side because one side deleted them (#366). */
+	readonly removed: number;
 	readonly skipped: number;
 	/** FamilyPlanz birthdays with no single Lodestone person of that name or alias. */
 	readonly unmatched: readonly string[];
@@ -378,16 +211,23 @@ export async function syncLodestone(ctx: Ctx, actor: Actor): Promise<LodestoneSy
 	await resolveImportTarget(ctx, actor, link.calendarId);
 
 	const client = lodestoneClient(ctx, link.baseUrl, token);
-	let dates: LodestoneDate[];
+	let allDates: LodestoneDate[];
+	let datesComplete: boolean;
 	let people: LodestonePerson[];
+	let supportsEdits: boolean;
 	try {
-		dates = await readAllDates(client);
+		const read = await readAllDates(client);
+		allDates = read.dates;
+		datesComplete = read.complete;
 		people = await readAllPeople(client);
+		supportsEdits = await probeEditSupport(client);
 	} catch (error) {
 		if (error instanceof LodestoneError) throw invalid(error.message);
 		throw error;
 	}
 
+	// A date this link sent is reconciled below, never pulled back in as a new one.
+	const dates = allDates.filter((date) => date.source !== 'familyplanz');
 	const links = await listLodestoneEventLinks(ctx.db, actor.id);
 	const linkedEventIds = new Set(links.map((row) => row.eventId).filter((id) => id !== null));
 	const calendarRows = await listYearlyAllDayEvents(ctx.db, link.calendarId);
@@ -404,7 +244,7 @@ export async function syncLodestone(ctx: Ctx, actor: Actor): Promise<LodestoneSy
 	const pull = planLodestonePull({ dates, links, calendarBirthdayKeys: unlinkedBirthdayKeys });
 	let added = 0;
 	let updated = 0;
-	let skipped = pull.skipped;
+	let skipped = pull.skipped + (allDates.length - dates.length);
 	const errors: string[] = [];
 	for (const row of pull.add) {
 		try {
@@ -465,7 +305,8 @@ export async function syncLodestone(ctx: Ctx, actor: Actor): Promise<LodestoneSy
 	for (const row of push.create) {
 		if (writeRefused) break;
 		try {
-			const answer = await client.post(
+			const answer = await client.send(
+				'POST',
 				'/tx',
 				{
 					ops: [
@@ -510,8 +351,32 @@ export async function syncLodestone(ctx: Ctx, actor: Actor): Promise<LodestoneSy
 		}
 	}
 
+	// People on events, edits and deletes (#366).
+	const people2 = await reconcilePeopleEvents(ctx, actor, {
+		client,
+		calendarId: link.calendarId,
+		dates: allDates,
+		datesComplete,
+		supportsEdits,
+		links: await listLodestoneEventLinks(ctx.db, actor.id)
+	});
+	errors.push(...people2.errors);
+
 	const now = ctx.clock.now().toISOString();
 	await markLodestoneSynced(ctx.db, actor.id, now);
-	if (added > 0 || updated > 0) void nudgeCalendarEventsChanged(ctx, actor, [link.calendarId]);
-	return { added, updated, sent, skipped, unmatched: push.unmatched, errors, lastSyncedAt: now };
+	if (added > 0 || updated > 0 || people2.localChanged) {
+		void nudgeCalendarEventsChanged(ctx, actor, [link.calendarId]);
+	}
+	return {
+		added,
+		updated,
+		sent,
+		peopleSent: people2.sent,
+		peopleEdited: people2.edited,
+		removed: people2.removed,
+		skipped,
+		unmatched: push.unmatched,
+		errors,
+		lastSyncedAt: now
+	};
 }

@@ -180,13 +180,36 @@ export const lodestoneEventLinks = pgTable(
 			.references(() => users.id, { onDelete: 'cascade' }),
 		lodestoneEventId: text('lodestone_event_id').notNull(),
 		eventId: text('event_id').references(() => events.id, { onDelete: 'set null' }),
-		direction: text('direction').notNull()
+		direction: text('direction').notNull(),
+		/** The date as both sides last agreed on it (migration 034); null on a pre-033 birthday link. */
+		fingerprint: text('fingerprint')
 	},
 	(table) => ({
 		pk: primaryKey({ columns: [table.userId, table.lodestoneEventId] }),
 		eventIdx: index('lodestone_event_links_event_idx').on(table.eventId)
 	})
 );
+
+/** A Lodestone person tagged on an Event (migration 034), by Lodestone contact id. */
+export const eventPeople = pgTable(
+	'event_people',
+	{
+		eventId: text('event_id')
+			.notNull()
+			.references(() => events.id, { onDelete: 'cascade' }),
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		contactId: text('contact_id').notNull(),
+		name: text('name').notNull()
+	},
+	(table) => ({
+		pk: primaryKey({ columns: [table.eventId, table.contactId] }),
+		userIdx: index('event_people_user_idx').on(table.userId)
+	})
+);
+
+export type EventPersonRecord = typeof eventPeople.$inferSelect;
 
 /**
  * An ICS feed subscribed onto one calendar (migration 031). The URL may hold a

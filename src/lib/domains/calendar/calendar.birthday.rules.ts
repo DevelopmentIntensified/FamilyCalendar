@@ -115,6 +115,9 @@ export interface LodestoneDate {
 	readonly recurring: boolean;
 	readonly notes?: string;
 	readonly contacts: readonly LodestonePerson[];
+	/** Who made the date (`familyplanz` for one this link sent); absent on an older Lodestone. */
+	readonly source?: string;
+	readonly externalId?: string;
 }
 
 /** The Event a Lodestone date becomes. */
@@ -200,6 +203,8 @@ export interface LodestoneLinkRow {
 	readonly eventId: string | null;
 	/** `in`: came from Lodestone. `out`: a FamilyPlanz birthday this link added to Lodestone. */
 	readonly direction: 'in' | 'out';
+	/** The date as both sides last agreed on it; null on a birthday sent before migration 034. */
+	readonly fingerprint?: string | null;
 }
 
 export function planLodestonePull(input: {
