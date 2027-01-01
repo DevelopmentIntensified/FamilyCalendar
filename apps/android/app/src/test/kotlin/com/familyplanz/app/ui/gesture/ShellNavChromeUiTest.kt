@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.familyplanz.app.ui.PhoneTab
 import com.familyplanz.app.ui.nav.AppRoute
 import com.familyplanz.app.ui.shell.LOGOUT
@@ -197,7 +198,7 @@ class ShellNavChromeUiTest {
 		entryShown(AppRoute.TASKS)
 		openMenu()
 
-		rule.onNodeWithText(LOGOUT).performClick()
+		rule.onNodeWithText(LOGOUT).performScrollTo().performClick()
 
 		// The sign-out pipeline hops dispatchers (Main read, IO clear, Main
 		// resume, NonCancellable revoke): only full-looper pumps

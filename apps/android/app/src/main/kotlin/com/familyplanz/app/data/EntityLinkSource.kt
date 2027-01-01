@@ -88,6 +88,10 @@ interface EntityLinkApi {
 	@GET("api/groceries")
 	suspend fun linkGroceryCandidates(@Query("scope") scope: String): LinkGroceryCandidates
 
+	/** Unpaid bills from the person's Budget (an empty list or an error when it is not connected). */
+	@GET("api/budget/bills")
+	suspend fun linkBillCandidates(): BudgetBillsResponse
+
 	@DELETE("api/links/{id}")
 	suspend fun removeEntityLink(@Path("id") id: String): EntityLinkRemoved
 }
@@ -141,7 +145,9 @@ class NetworkEntityLinkSource(private val api: EntityLinkApi) : EntityLinkSource
 				runCatching { api.linkGroceryCandidates(scope).items }.getOrDefault(emptyList())
 					.map { LinkCandidate(it.id, it.name, scope) }
 			}
-			LinkItemKind.BILL -> emptyList()
+			LinkItemKind.BILL -> api.linkBillCandidates().bills
+				.filter { !it.paid }
+				.map { LinkCandidate(it.id, it.title, it.dueDate) }
 		}
 	}
 

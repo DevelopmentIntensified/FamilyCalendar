@@ -228,7 +228,7 @@ private const val MAX_SHOWN = 12
 
 /** What the picker offers from an item of [kind]: a Task links to Events and shopping; everything else links to Tasks. */
 private fun pickerKinds(kind: LinkItemKind): List<LinkItemKind> =
-	if (kind == LinkItemKind.TASK) listOf(LinkItemKind.EVENT, LinkItemKind.GROCERY_ITEM) else listOf(LinkItemKind.TASK)
+	if (kind == LinkItemKind.TASK) listOf(LinkItemKind.EVENT, LinkItemKind.GROCERY_ITEM, LinkItemKind.BILL) else listOf(LinkItemKind.TASK)
 
 @Composable
 private fun FilterField(value: String, onChange: (String) -> Unit) {

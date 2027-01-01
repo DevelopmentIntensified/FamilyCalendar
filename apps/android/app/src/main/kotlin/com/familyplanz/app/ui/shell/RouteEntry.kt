@@ -17,6 +17,7 @@ import com.familyplanz.app.ui.secondary.archive.ArchiveEntry
 import com.familyplanz.app.ui.secondary.importer.ImportEntry
 import com.familyplanz.app.ui.secondary.print.PrintEntry
 import com.familyplanz.app.ui.secondary.reportbug.ReportBugEntry
+import com.familyplanz.app.ui.secondary.bills.BillsEntry
 import com.familyplanz.app.ui.secondary.stats.StatsEntry
 import com.familyplanz.app.ui.tasks.TasksEntry
 
@@ -44,6 +45,7 @@ internal fun RouteEntry(nav: AppNav) {
 private fun MenuRouteEntry(nav: AppNav) {
 	when (nav.route) {
 		AppRoute.ACCOUNT -> AccountEntry(nav)
+		AppRoute.BILLS -> BillsEntry(nav)
 		AppRoute.STATS -> StatsEntry(nav)
 		AppRoute.ARCHIVE -> ArchiveEntry(nav)
 		AppRoute.REPORT_BUG -> ReportBugEntry(nav)

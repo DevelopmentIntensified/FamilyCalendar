@@ -8,7 +8,7 @@
  */
 import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import type { Db } from '$lib/kernel/db/database.server';
-import { bills, entityLinks, type BillRow, type EntityLinkRow } from '$lib/kernel/db/tables.server';
+import { entityLinks, type EntityLinkRow } from '$lib/kernel/db/tables.server';
 import type { LinkPair, LinkRef } from './links.rules';
 import { MAX_LINKS_PER_ENTITY } from './links.rules';
 
@@ -95,19 +95,4 @@ export async function listFollowingLinksOfEvent(db: Db, eventId: string): Promis
 
 export async function deleteLinkById(db: Db, id: string): Promise<void> {
 	await db.delete(entityLinks).where(eq(entityLinks.id, id));
-}
-
-/** The Bills with these ids in the viewer's own rows or their family's. */
-export async function findBillsByIds(
-	db: Db,
-	ids: readonly string[],
-	viewer: { readonly userId: string; readonly familyId: string | null }
-): Promise<BillRow[]> {
-	if (ids.length === 0) return [];
-	const own = and(eq(bills.userId, viewer.userId), isNull(bills.familyId));
-	const reachable = viewer.familyId ? or(own, eq(bills.familyId, viewer.familyId)) : own;
-	return await db
-		.select()
-		.from(bills)
-		.where(and(inArray(bills.id, [...ids]), reachable));
 }

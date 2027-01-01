@@ -145,6 +145,7 @@ val MENU_NAV_ROWS: List<MenuRow> = listOf(
 /** `NavbarMobileMenu.svelte:47-81` secondary rows. */
 val MENU_SECONDARY_ROWS: List<MenuRow> = listOf(
 	MenuRow("Settings", AppRoute.ACCOUNT),
+	MenuRow("Bills", AppRoute.BILLS),
 	MenuRow("Task Stats", AppRoute.STATS),
 	MenuRow("Archive", AppRoute.ARCHIVE),
 	MenuRow("Report a Bug", AppRoute.REPORT_BUG),

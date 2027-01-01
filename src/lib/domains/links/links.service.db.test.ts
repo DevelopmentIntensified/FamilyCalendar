@@ -7,12 +7,13 @@
  */
 import { describe, expect } from 'vitest';
 import { actorFromUser } from '$lib/kernel/ctx/actor';
-import { bills, entityLinks, events, groceryItems, tasks } from '$lib/kernel/db/tables.server';
+import { entityLinks, events, groceryItems, tasks } from '$lib/kernel/db/tables.server';
 import { eq } from 'drizzle-orm';
 import { seedUser } from '$lib/kernel/testing/seedRows.server';
 import { testCtx } from '$lib/kernel/testing/testCtx.server';
 import { rollbackTest } from '$lib/kernel/testing/testDb.server';
 import { seedGroceryItem } from '$lib/domains/groceries/groceries.fixtures.server';
+import { connectBudget } from '$lib/domains/budget/index.server';
 import { addMember, seedTask, seedTaskFamily } from '$lib/domains/tasks/tasks.fixtures.server';
 import {
 	addLink,
@@ -30,16 +31,40 @@ async function seedEvent(db: Parameters<typeof seedTask>[0], ownerId: string, ti
 	return row;
 }
 
+const BUDGET = 'https://budget.example.com';
+
+/** Bills live in Budget: connect the user to a scripted Budget that knows one bill. */
 async function seedBill(
-	db: Parameters<typeof seedTask>[0],
+	ctx: ReturnType<typeof testCtx>,
 	userId: string,
-	familyId: string | null = null
+	user: Parameters<typeof actorFromUser>[0],
+	connect = true
 ) {
-	const [row] = await db
-		.insert(bills)
-		.values({ title: 'Electric', amountCents: 12000, userId, familyId })
-		.returning();
-	return row;
+	const bill = {
+		id: 'electric:2026-03',
+		title: 'Electric',
+		amount: 120,
+		dueDate: '2026-03-10',
+		category: 'Utilities',
+		manual: false,
+		paid: false,
+		paidOn: null,
+		paidAmount: null,
+		overdue: false
+	};
+	void userId;
+	ctx.http.reply(`${BUDGET}/api/integrations/bills`, { body: JSON.stringify({ bills: [bill] }) });
+	ctx.http.reply(
+		`${BUDGET}/api/integrations/bills?from=2026-03-01&to=2026-03-31&today=2026-03-01&includePaid=true`,
+		{ body: JSON.stringify({ bills: [bill] }) }
+	);
+	if (connect) {
+		await connectBudget(ctx, actorFromUser(user, 'session'), {
+			baseUrl: BUDGET,
+			token: 'lbt_abcdefghijklmnop'
+		});
+	}
+	return bill;
 }
 
 describe('addLink / listLinks', () => {
@@ -52,7 +77,7 @@ describe('addLink / listLinks', () => {
 			const task = await seedTask(db, { title: 'Party prep', userId: mia.id });
 			const event = await seedEvent(db, mia.id, 'Birthday');
 			const item = await seedGroceryItem(db, { userId: mia.id, name: 'Balloons' });
-			const bill = await seedBill(db, mia.id);
+			const bill = await seedBill(ctx, mia.id, mia);
 
 			const one = await addLink(ctx, actor, {
 				x: { kind: 'task', id: task.id },
@@ -110,7 +135,7 @@ describe('addLink / listLinks', () => {
 		const a = await seedTask(db, { title: 'A', userId: mia.id });
 		const b = await seedTask(db, { title: 'B', userId: mia.id });
 		const event = await seedEvent(db, mia.id);
-		const bill = await seedBill(db, mia.id);
+		const bill = await seedBill(ctx, mia.id, mia);
 		await expect(
 			addLink(ctx, actor, { x: { kind: 'task', id: a.id }, y: { kind: 'task', id: a.id } })
 		).rejects.toMatchObject({ code: 'invalid' });
@@ -131,7 +156,7 @@ describe('addLink / listLinks', () => {
 		const hers = await seedTask(db, { title: 'Hers', userId: eve.id, visibility: 'private' });
 		const herEvent = await seedEvent(db, eve.id);
 		const herItem = await seedGroceryItem(db, { userId: eve.id });
-		const herBill = await seedBill(db, eve.id);
+		const herBill = await seedBill(ctx, eve.id, eve, false);
 
 		await expect(
 			addLink(ctx, actor, {
@@ -153,7 +178,7 @@ describe('addLink / listLinks', () => {
 		}
 	});
 
-	rollbackTest('a family member sees and lists a family Task`s links', async (db) => {
+	rollbackTest('a Bill is only visible through its owner`s own Budget', async (db) => {
 		const mia = await seedUser(db);
 		const sam = await seedUser(db);
 		const family = await seedTaskFamily(db);
@@ -161,13 +186,17 @@ describe('addLink / listLinks', () => {
 		await addMember(db, sam.id, family.id);
 		const ctx = testCtx({ db, now: NOW });
 		const task = await seedTask(db, { title: 'Pay rent', userId: mia.id, familyId: family.id });
-		const bill = await seedBill(db, mia.id, family.id);
+		const bill = await seedBill(ctx, mia.id, mia);
 		await addLink(ctx, actorFromUser(mia, 'session'), {
 			x: { kind: 'task', id: task.id },
 			y: { kind: 'bill', id: bill.id }
 		});
-		const seen = await listLinks(ctx, actorFromUser(sam, 'session'), { kind: 'bill', id: bill.id });
-		expect(seen.map((l) => l.other.title)).toEqual(['Pay rent']);
+		// A Bill is the person's own Budget: a family member without it sees nothing.
+		await expect(
+			listLinks(ctx, actorFromUser(sam, 'session'), { kind: 'bill', id: bill.id })
+		).rejects.toMatchObject({ code: 'notFound' });
+		const mine = await listLinks(ctx, actorFromUser(mia, 'session'), { kind: 'bill', id: bill.id });
+		expect(mine.map((l) => l.other.title)).toEqual(['Pay rent']);
 	});
 });
 
@@ -198,7 +227,7 @@ describe('removeLink and the delete triggers', () => {
 		const task = await seedTask(db, { title: 'T', userId: mia.id });
 		const task2 = await seedTask(db, { title: 'T2', userId: mia.id });
 		const item = await seedGroceryItem(db, { userId: mia.id });
-		const bill = await seedBill(db, mia.id);
+		const bill = await seedBill(ctx, mia.id, mia);
 		await addLink(ctx, actor, {
 			x: { kind: 'task', id: task.id },
 			y: { kind: 'grocery_item', id: item.id }
@@ -212,7 +241,6 @@ describe('removeLink and the delete triggers', () => {
 		await db.delete(tasks).where(eq(tasks.id, task2.id));
 		expect(await db.select().from(entityLinks)).toHaveLength(0);
 		expect(await db.select().from(tasks).where(eq(tasks.id, task.id))).toHaveLength(1);
-		expect(await db.select().from(bills).where(eq(bills.id, bill.id))).toHaveLength(1);
 	});
 });
 

@@ -8,7 +8,7 @@ Domain words come from [CONTEXT.md](../../../../CONTEXT.md); use them exactly. A
 
 - Owns: the `entity_links` table (migration 030), who may link and see a pair, and the resolved "other end" the UI draws as a chip.
 - A link is an unordered pair kept in one canonical order, always with a Task on one side. Deleting either item removes its links (database triggers); a link never deletes an item.
-- Does not own: the items themselves (tasks, calendar, groceries; Bills have no code, they are parked), a Task's own `eventId` (the event checklist, still tasks'), or any sync with Ledger or Lodestone.
+- Does not own: the items themselves (tasks, calendar, groceries; Bills come from the budget module), a Task's own `eventId` (the event checklist, still tasks'), or any sync with Ledger or Lodestone.
 
 ## Files
 
@@ -19,7 +19,7 @@ Domain words come from [CONTEXT.md](../../../../CONTEXT.md); use them exactly. A
 | [ui/index.ts](ui/index.ts)                         | entry     | Public components: `LinkedItems`.                                                                                                                                                                                                                                                                                                                                     | —                                                              |
 | [links.rules.ts](links.rules.ts)                   | rules     | The closed kind set, `canonicalPair` (A,B = B,A), which pairs are allowed (a Task on exactly one side), the per-item cap.                                                                                                                                                                                                                                             | [links.rules.test.ts](links.rules.test.ts)                     |
 | [links.contract.ts](links.contract.ts)             | contract  | zod query/body for `/api/links`, the wire rows and the error copy.                                                                                                                                                                                                                                                                                                    | [links.http.db.test.ts](links.http.db.test.ts)                 |
-| [links.repo.server.ts](links.repo.server.ts)       | repo      | `entity_links` reads/writes (either-side read, idempotent insert) and the read-only look at `bills` for a Bill end.                                                                                                                                                                                                                                                   | [links.repo.db.test.ts](links.repo.db.test.ts)                 |
+| [links.repo.server.ts](links.repo.server.ts)       | repo      | `entity_links` reads/writes (either-side read, idempotent insert) and (the Bill end comes from `budget`).                                                                                                                                                                                                                                                             | [links.repo.db.test.ts](links.repo.db.test.ts)                 |
 | [links.service.server.ts](links.service.server.ts) | service   | `addLink` (idempotent; needs a mutable Task and a visible other end), `listLinks` (hides ends the viewer cannot see), `removeLink` (creator or Task editor). Each end is resolved through its owning module. `completeTasksOfCheckedItem` completes an open Task when all its linked shopping is checked (groceries' `groceryLinks` port calls it after a check-off). | [links.service.db.test.ts](links.service.db.test.ts)           |
 | [links.http.server.ts](links.http.server.ts)       | http      | `GET/POST /api/links`, `DELETE /api/links/[id]`: auth, statuses, bodies.                                                                                                                                                                                                                                                                                              | [links.http.db.test.ts](links.http.db.test.ts)                 |
 | [links.api.ts](links.api.ts)                       | api       | Typed browser calls for the routes plus the picker's candidate reads.                                                                                                                                                                                                                                                                                                 | [links.state.test.ts](links.state.test.ts)                     |
@@ -59,8 +59,7 @@ Domain words come from [CONTEXT.md](../../../../CONTEXT.md); use them exactly. A
 
 ## Depends on
 
-- May import: family, calendar, tasks, groceries (and lower ranks).
+- May import: family, calendar, tasks, groceries, budget (and lower ranks).
 - Owns tables: `entity_links`.
-- Reads (join only): `bills` (title, amount, due, paid, and its family scope).
-- Calls: `getEventForViewer` (calendar), `getMutableTask` and `listReadableTasks` (tasks), `listReadableGroceryItems` (groceries), `familyIdForActor` (family).
+- Calls: `getEventForViewer` (calendar), `getMutableTask` and `listReadableTasks` (tasks), `listReadableGroceryItems` (groceries), `getBudgetBillsByIds` (budget), `familyIdForActor` (family).
 - Called by: the two route pages that mount `LinkedItems` (`/calendar/tasks`, `/calendar/event/[id]`).

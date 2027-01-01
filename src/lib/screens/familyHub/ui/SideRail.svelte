@@ -39,6 +39,12 @@
 				Grocery list <span class="text-xs font-normal text-slate-500">Shared</span>
 			</a>
 			<a
+				href="/calendar/bills"
+				class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+			>
+				Bills <span class="text-xs font-normal text-slate-500">From Budget</span>
+			</a>
+			<a
 				href="/calendar"
 				class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
 			>

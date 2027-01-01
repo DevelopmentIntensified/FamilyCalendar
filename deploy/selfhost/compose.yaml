@@ -1,0 +1,72 @@
+# Family Planz for the Home Lab (Homecloud layout): app + its own Postgres + the
+# cron sidecar, in one machine. Copy this folder to Homecloud as apps/family-planz/
+# (see README.md). The app signs people in itself through Authentik (OIDC), so
+# Caddy does not put forward_auth in front: phones and API tokens must reach it.
+name: family-planz
+
+services:
+  db:
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    tmpfs: ["/run/postgresql", "/tmp"]
+    environment:
+      POSTGRES_USER: familyplanz
+      POSTGRES_DB: familyplanz
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/new-secrets.sh}
+    volumes:
+      - /srv/db/family-planz:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U familyplanz -d familyplanz"]
+      interval: 10s
+      retries: 20
+
+  app:
+    image: ${FAMILY_PLANZ_IMAGE:?set to the built image, e.g. family-planz:local}
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    tmpfs: ["/tmp"]
+    depends_on:
+      db: {condition: service_healthy}
+    # Only the front door may reach this port (firewall.tf).
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgres://familyplanz:${POSTGRES_PASSWORD}@db:5432/familyplanz
+      SITE_URL: https://planz.${DOMAIN:?}
+      ORIGIN: https://planz.${DOMAIN}
+      PROTOCOL_HEADER: x-forwarded-proto
+      HOST_HEADER: x-forwarded-host
+      BETTER_AUTH_SECRET: ${PLANZ_SESSION_SECRET:?run scripts/new-secrets.sh}
+      EMAILSECRET: ${PLANZ_EMAIL_SECRET:?run scripts/new-secrets.sh}
+      CRON_SECRET: ${PLANZ_CRON_SECRET:?run scripts/new-secrets.sh}
+      NOREPLYEMAIL: ${PLANZ_MAIL_FROM:-planz@${DOMAIN}}
+      OIDC_ISSUER: https://auth.${DOMAIN}/application/o/family-planz
+      OIDC_CLIENT_ID: family-planz
+      OIDC_CLIENT_SECRET: ${PLANZ_OIDC_SECRET:?run scripts/new-secrets.sh}
+      OIDC_LABEL: Sign in with Home Lab
+      # Mail is optional: set these to send invites and email codes.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-0}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    # The image's own HEALTHCHECK asks /api/health.
+
+  cron:
+    image: ${FAMILY_PLANZ_IMAGE}
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    depends_on: [app]
+    command: ["node", "scripts/selfhost-cron.mjs"]
+    healthcheck: {disable: true}
+    environment:
+      CRON_SECRET: ${PLANZ_CRON_SECRET}
+      CRON_BASE_URL: http://app:3000
+      CRON_REMINDERS: ${CRON_REMINDERS:-0}

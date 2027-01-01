@@ -49,6 +49,7 @@ import m031 from '../../../../../sql/migrations/031-ics-feeds-document-links.sql
 import m032 from '../../../../../sql/migrations/032-task-list-prior-dates.sql?raw';
 import m033 from '../../../../../sql/migrations/033-entity-links-follow-date.sql?raw';
 import m034 from '../../../../../sql/migrations/034-lodestone-people-sync.sql?raw';
+import m035 from '../../../../../sql/migrations/035-budget-connections.sql?raw';
 
 export type BundledMigration = { name: string; sql: string };
 
@@ -88,6 +89,7 @@ const MIGRATIONS: BundledMigration[] = [
 	{ name: '031-ics-feeds-document-links.sql', sql: m031 },
 	{ name: '032-task-list-prior-dates.sql', sql: m032 },
 	{ name: '033-entity-links-follow-date.sql', sql: m033 },
+	{ name: '035-budget-connections.sql', sql: m035 },
 	{ name: '034-lodestone-people-sync.sql', sql: m034 }
 ];
 

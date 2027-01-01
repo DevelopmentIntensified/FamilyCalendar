@@ -1,0 +1,15 @@
+# Family Planz. The app does its own sign-in with Authentik (OIDC), so there is no
+# forward_auth: phones and API tokens have to reach it. Replace 10.10.10.150 with the
+# address of the machine in infra/machines.tf.
+@planz host planz.{$DOMAIN}
+handle @planz {
+	request_header -X-Authentik-*
+	header {
+		Referrer-Policy same-origin
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	reverse_proxy 10.10.10.150:3000 {
+		header_up X-Forwarded-Proto https
+	}
+}
