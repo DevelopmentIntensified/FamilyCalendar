@@ -61,8 +61,8 @@ class DocumentLinkContractTest {
 	@Test
 	fun `DELETE task link answers Ok and a 403 maps to Forbidden`() = runBlocking {
 		server.enqueue(MockResponse().setBody("""{"removed":true}"""))
-		val denied = """{"error":"Only the person who added a link, or the owner, can remove it."}"""
-		server.enqueue(MockResponse().setResponseCode(403).setBody(denied))
+		val deniedBody = """{"error":"Only the person who added a link, or the owner, can remove it."}"""
+		server.enqueue(MockResponse().setResponseCode(403).setBody(deniedBody))
 
 		assertEquals(ApiResult.Ok(Unit), repo.removeDocumentLink(DocumentLinkKind.TASK, "t1", "l1"))
 		assertEquals("/api/tasks/t1/links/l1", server.takeRequest().path)
