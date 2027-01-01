@@ -30,7 +30,8 @@ class EntityLinkContractTest {
 	fun `GET links sends kind and id and parses the other end`() = runBlocking {
 		server.enqueue(
 			MockResponse().setBody(
-				"""{"links":[{"id":"l1","followDate":true,"other":{"kind":"event","id":"e1","title":"Recital","at":"2027-03-01T10:00:00.000Z","done":false,"amountCents":null,"extra":1}}]}""",
+				"""{"links":[{"id":"l1","followDate":true,"other":{"kind":"event","id":"e1","title":"Recital",""" +
+					""""at":"2027-03-01T10:00:00.000Z","done":false,"amountCents":null,"extra":1}}]}""",
 			),
 		)
 
