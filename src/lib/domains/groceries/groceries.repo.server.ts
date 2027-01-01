@@ -22,7 +22,7 @@
  *
  * Doc: ./README.md#invariants
  */
-import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { Db } from '$lib/kernel/db/database.server';
 import {
 	groceryItems,
@@ -54,6 +54,21 @@ function memoryInScope(scope: GroceryScope) {
 }
 
 // --- Items ------------------------------------------------------------------
+
+/** The items with these ids that sit in the viewer's Mine rows or the given family's list. */
+export async function findGroceryItemsByIds(
+	db: Db,
+	ids: readonly string[],
+	viewer: GroceryScope
+): Promise<GroceryItemRow[]> {
+	if (ids.length === 0) return [];
+	const inMine = and(eq(groceryItems.userId, viewer.userId), isNull(groceryItems.familyId));
+	const reachable = viewer.familyId ? or(inMine, eq(groceryItems.familyId, viewer.familyId)) : inMine;
+	return await db
+		.select()
+		.from(groceryItems)
+		.where(and(inArray(groceryItems.id, [...ids]), reachable));
+}
 
 /** Open items (`checkedAt` NULL) of one scope, oldest first. */
 export async function listOpenGroceryItems(db: Db, scope: GroceryScope): Promise<GroceryItemRow[]> {

@@ -1,0 +1,23 @@
+# 363 — Link tasks to events, bills and shopping
+
+Status: in-progress
+
+Source: owner 2027-01-01 — tasks tied to events and vice versa, to bills and to shopping; plan step 2 (task lists thread owns 029/032).
+
+## Decisions
+
+- One generic `entity_links` table (migration 030), unordered pair in canonical order, always a Task on one side. `tasks.eventId` (the event checklist) stays as is.
+- Deleting either item removes the link through database triggers; a link never deletes an item.
+- Bills are parked (no code, no UI): a Bill end is supported by the API and shown as a chip, but no screen creates or lists Bills yet.
+
+## Done
+
+- Server: migration `030-entity-links.sql`, `/api/links` (GET, POST, DELETE), tasks `listReadableTasks`, groceries `listReadableGroceryItems`, 19 tests.
+- Web: the "Linked" block in the task sheet and on the event page (chips, unlink, picker for events and shopping items, or Tasks).
+
+## Needs doing
+
+- Shopping page and Bills: show linked Tasks there (no Bills UI exists).
+- Side effects: a Task's due date following its Event, marking a Bill paid completing its Task, checking all linked items completing the Task.
+- Android: same DTO and a Linked row (needs the owner's PC build).
+- Link counts on Task rows, and the Task list's `?linked=` reads for TaskFocus.

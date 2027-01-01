@@ -27,4 +27,5 @@ Work on the v2 rewrite is tracked in [docs/rewrite/LEDGER.md](../rewrite/LEDGER.
 | [294 Android shell/theme](294-android-shell-theme.md) | Android |
 | [309 Android event form controls](309-android-event-form-controls.md) | Android |
 | [353 MCP server](353-mcp-server.md) | Website / API |
+| [363 Entity links](363-entity-links.md) | Website / API |
 | [325 Calendar month + share-target under 1 s on mobile repeat](325-calendar-share-target-under-1s-mobile-repeat.md) | Performance |

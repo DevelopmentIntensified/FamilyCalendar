@@ -44,6 +44,7 @@ import m026 from '../../../../../sql/migrations/026-task-inactive.sql?raw';
 import m027 from '../../../../../sql/migrations/027-reminder-deliveries.sql?raw';
 import m028 from '../../../../../sql/migrations/028-lodestone-links.sql?raw';
 import m029 from '../../../../../sql/migrations/029-task-lists.sql?raw';
+import m030 from '../../../../../sql/migrations/030-entity-links.sql?raw';
 import m031 from '../../../../../sql/migrations/031-ics-feeds-document-links.sql?raw';
 import m032 from '../../../../../sql/migrations/032-task-list-prior-dates.sql?raw';
 
@@ -81,6 +82,7 @@ const MIGRATIONS: BundledMigration[] = [
 	{ name: '027-reminder-deliveries.sql', sql: m027 },
 	{ name: '028-lodestone-links.sql', sql: m028 },
 	{ name: '029-task-lists.sql', sql: m029 },
+	{ name: '030-entity-links.sql', sql: m030 },
 	{ name: '031-ics-feeds-document-links.sql', sql: m031 },
 	{ name: '032-task-list-prior-dates.sql', sql: m032 }
 ];

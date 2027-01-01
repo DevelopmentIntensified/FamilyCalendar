@@ -1,0 +1,210 @@
+/**
+ * links services against real Postgres: link a Task to an Event, a Grocery
+ * Item and a Bill, both directions, idempotency, the access rules, and the
+ * delete triggers of migration 030. Every test runs in `rollbackTest`.
+ *
+ * Doc: ./README.md#how-to-test
+ */
+import { describe, expect } from 'vitest';
+import { actorFromUser } from '$lib/kernel/ctx/actor';
+import { bills, entityLinks, events, groceryItems, tasks } from '$lib/kernel/db/tables.server';
+import { eq } from 'drizzle-orm';
+import { seedUser } from '$lib/kernel/testing/seedRows.server';
+import { testCtx } from '$lib/kernel/testing/testCtx.server';
+import { rollbackTest } from '$lib/kernel/testing/testDb.server';
+import { seedGroceryItem } from '$lib/domains/groceries/groceries.fixtures.server';
+import { addMember, seedTask, seedTaskFamily } from '$lib/domains/tasks/tasks.fixtures.server';
+import { addLink, listLinks, removeLink } from './links.service.server';
+
+const NOW = '2026-03-01T09:00:00.000Z';
+
+async function seedEvent(db: Parameters<typeof seedTask>[0], ownerId: string, title = 'Dentist') {
+	const [row] = await db.insert(events).values({ ownerId, title, start: NOW }).returning();
+	return row;
+}
+
+async function seedBill(
+	db: Parameters<typeof seedTask>[0],
+	userId: string,
+	familyId: string | null = null
+) {
+	const [row] = await db
+		.insert(bills)
+		.values({ title: 'Electric', amountCents: 12000, userId, familyId })
+		.returning();
+	return row;
+}
+
+describe('addLink / listLinks', () => {
+	rollbackTest(
+		'links a Task to an Event, a Grocery Item and a Bill and lists them from both ends',
+		async (db) => {
+			const mia = await seedUser(db);
+			const actor = actorFromUser(mia, 'session');
+			const ctx = testCtx({ db, now: NOW });
+			const task = await seedTask(db, { title: 'Party prep', userId: mia.id });
+			const event = await seedEvent(db, mia.id, 'Birthday');
+			const item = await seedGroceryItem(db, { userId: mia.id, name: 'Balloons' });
+			const bill = await seedBill(db, mia.id);
+
+			const one = await addLink(ctx, actor, {
+				x: { kind: 'task', id: task.id },
+				y: { kind: 'event', id: event.id }
+			});
+			expect(one.created).toBe(true);
+			expect(one.link.other).toMatchObject({ kind: 'event', title: 'Birthday' });
+			await addLink(ctx, actor, {
+				x: { kind: 'grocery_item', id: item.id },
+				y: { kind: 'task', id: task.id }
+			});
+			await addLink(ctx, actor, {
+				x: { kind: 'task', id: task.id },
+				y: { kind: 'bill', id: bill.id }
+			});
+
+			const fromTask = await listLinks(ctx, actor, { kind: 'task', id: task.id });
+			expect(fromTask.map((l) => l.other.kind).sort()).toEqual(['bill', 'event', 'grocery_item']);
+			expect(fromTask.find((l) => l.other.kind === 'bill')?.other.amountCents).toBe(12000);
+
+			const fromEvent = await listLinks(ctx, actor, { kind: 'event', id: event.id });
+			expect(fromEvent).toHaveLength(1);
+			expect(fromEvent[0].other).toMatchObject({
+				kind: 'task',
+				id: task.id,
+				title: 'Party prep',
+				done: false
+			});
+		}
+	);
+
+	rollbackTest('is idempotent in either direction', async (db) => {
+		const mia = await seedUser(db);
+		const actor = actorFromUser(mia, 'session');
+		const ctx = testCtx({ db, now: NOW });
+		const task = await seedTask(db, { title: 'T', userId: mia.id });
+		const event = await seedEvent(db, mia.id);
+		const first = await addLink(ctx, actor, {
+			x: { kind: 'task', id: task.id },
+			y: { kind: 'event', id: event.id }
+		});
+		const again = await addLink(ctx, actor, {
+			x: { kind: 'event', id: event.id },
+			y: { kind: 'task', id: task.id }
+		});
+		expect(again.created).toBe(false);
+		expect(again.link.id).toBe(first.link.id);
+		expect(await db.select().from(entityLinks)).toHaveLength(1);
+	});
+
+	rollbackTest('refuses a self link, two Tasks and a pair with no Task', async (db) => {
+		const mia = await seedUser(db);
+		const actor = actorFromUser(mia, 'session');
+		const ctx = testCtx({ db, now: NOW });
+		const a = await seedTask(db, { title: 'A', userId: mia.id });
+		const b = await seedTask(db, { title: 'B', userId: mia.id });
+		const event = await seedEvent(db, mia.id);
+		const bill = await seedBill(db, mia.id);
+		await expect(
+			addLink(ctx, actor, { x: { kind: 'task', id: a.id }, y: { kind: 'task', id: a.id } })
+		).rejects.toMatchObject({ code: 'invalid' });
+		await expect(
+			addLink(ctx, actor, { x: { kind: 'task', id: a.id }, y: { kind: 'task', id: b.id } })
+		).rejects.toMatchObject({ code: 'invalid' });
+		await expect(
+			addLink(ctx, actor, { x: { kind: 'event', id: event.id }, y: { kind: 'bill', id: bill.id } })
+		).rejects.toMatchObject({ code: 'invalid' });
+	});
+
+	rollbackTest('keeps other people`s Tasks, Events, items and Bills out of reach', async (db) => {
+		const mia = await seedUser(db);
+		const eve = await seedUser(db);
+		const actor = actorFromUser(mia, 'session');
+		const ctx = testCtx({ db, now: NOW });
+		const mine = await seedTask(db, { title: 'Mine', userId: mia.id });
+		const hers = await seedTask(db, { title: 'Hers', userId: eve.id, visibility: 'private' });
+		const herEvent = await seedEvent(db, eve.id);
+		const herItem = await seedGroceryItem(db, { userId: eve.id });
+		const herBill = await seedBill(db, eve.id);
+
+		await expect(
+			addLink(ctx, actor, {
+				x: { kind: 'task', id: hers.id },
+				y: { kind: 'event', id: (await seedEvent(db, mia.id)).id }
+			})
+		).rejects.toMatchObject({ code: 'forbidden' });
+		for (const other of [
+			{ kind: 'event', id: herEvent.id },
+			{ kind: 'grocery_item', id: herItem.id },
+			{ kind: 'bill', id: herBill.id },
+			{ kind: 'event', id: 'missing' }
+		] as const) {
+			await expect(
+				addLink(ctx, actor, { x: { kind: 'task', id: mine.id }, y: other })
+			).rejects.toMatchObject({
+				code: expect.stringMatching(/notFound|forbidden/)
+			});
+		}
+	});
+
+	rollbackTest('a family member sees and lists a family Task`s links', async (db) => {
+		const mia = await seedUser(db);
+		const sam = await seedUser(db);
+		const family = await seedTaskFamily(db);
+		await addMember(db, mia.id, family.id);
+		await addMember(db, sam.id, family.id);
+		const ctx = testCtx({ db, now: NOW });
+		const task = await seedTask(db, { title: 'Pay rent', userId: mia.id, familyId: family.id });
+		const bill = await seedBill(db, mia.id, family.id);
+		await addLink(ctx, actorFromUser(mia, 'session'), {
+			x: { kind: 'task', id: task.id },
+			y: { kind: 'bill', id: bill.id }
+		});
+		const seen = await listLinks(ctx, actorFromUser(sam, 'session'), { kind: 'bill', id: bill.id });
+		expect(seen.map((l) => l.other.title)).toEqual(['Pay rent']);
+	});
+});
+
+describe('removeLink and the delete triggers', () => {
+	rollbackTest('removing a link keeps both items; a stranger cannot remove it', async (db) => {
+		const mia = await seedUser(db);
+		const eve = await seedUser(db);
+		const ctx = testCtx({ db, now: NOW });
+		const task = await seedTask(db, { title: 'T', userId: mia.id });
+		const event = await seedEvent(db, mia.id);
+		const { link } = await addLink(ctx, actorFromUser(mia, 'session'), {
+			x: { kind: 'task', id: task.id },
+			y: { kind: 'event', id: event.id }
+		});
+		await expect(
+			removeLink(ctx, actorFromUser(eve, 'session'), { linkId: link.id })
+		).rejects.toMatchObject({ code: 'notFound' });
+		await removeLink(ctx, actorFromUser(mia, 'session'), { linkId: link.id });
+		expect(await db.select().from(entityLinks)).toHaveLength(0);
+		expect(await db.select().from(tasks).where(eq(tasks.id, task.id))).toHaveLength(1);
+		expect(await db.select().from(events).where(eq(events.id, event.id))).toHaveLength(1);
+	});
+
+	rollbackTest('deleting either side deletes the link and never the other side', async (db) => {
+		const mia = await seedUser(db);
+		const actor = actorFromUser(mia, 'session');
+		const ctx = testCtx({ db, now: NOW });
+		const task = await seedTask(db, { title: 'T', userId: mia.id });
+		const task2 = await seedTask(db, { title: 'T2', userId: mia.id });
+		const item = await seedGroceryItem(db, { userId: mia.id });
+		const bill = await seedBill(db, mia.id);
+		await addLink(ctx, actor, {
+			x: { kind: 'task', id: task.id },
+			y: { kind: 'grocery_item', id: item.id }
+		});
+		await addLink(ctx, actor, {
+			x: { kind: 'task', id: task2.id },
+			y: { kind: 'bill', id: bill.id }
+		});
+
+		await db.delete(groceryItems).where(eq(groceryItems.id, item.id));
+		await db.delete(tasks).where(eq(tasks.id, task2.id));
+		expect(await db.select().from(entityLinks)).toHaveLength(0);
+		expect(await db.select().from(tasks).where(eq(tasks.id, task.id))).toHaveLength(1);
+		expect(await db.select().from(bills).where(eq(bills.id, bill.id))).toHaveLength(1);
+	});
+});

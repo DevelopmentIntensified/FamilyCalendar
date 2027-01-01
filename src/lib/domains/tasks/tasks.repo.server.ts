@@ -102,6 +102,12 @@ export async function findTask(db: Db, id: string): Promise<TaskRow | null> {
 	return row ?? null;
 }
 
+/** The Tasks with these ids (unknown ids are simply absent); callers apply the read rule. */
+export async function findTasksByIds(db: Db, ids: readonly string[]): Promise<TaskRow[]> {
+	if (ids.length === 0) return [];
+	return await db.select().from(tasks).where(inArray(tasks.id, [...ids]));
+}
+
 /** One Task by id, scoped to its owner (the owner's own patch path). */
 export async function findOwnedTask(db: Db, id: string, userId: string): Promise<TaskRow | null> {
 	const [row] = await db

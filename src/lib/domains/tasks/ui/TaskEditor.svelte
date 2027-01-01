@@ -8,6 +8,7 @@
 	Legacy reference: `components/tasks/EditTaskDialog.svelte`.
 -->
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import Sheet from '$lib/kernel/ui/Sheet.svelte';
 	import type { TaskPageRow, TaskRosterMember } from '../tasks.contract';
 	import type { TaskEditDraft } from '../tasks.editor.rules';
@@ -23,9 +24,11 @@
 		categories: readonly string[];
 		onsave: (draft: TaskEditDraft) => void;
 		onclose: () => void;
+		/** Extra block for an existing Task (the route supplies the Linked block). */
+		extras?: Snippet<[string]>;
 	}
 
-	let { task, currentUserId, roster, saving, categories, onsave, onclose }: Props = $props();
+	let { task, currentUserId, roster, saving, categories, onsave, onclose, extras }: Props = $props();
 
 	const FREQ_OPTIONS = [
 		{ value: '', label: "Doesn't repeat" },
@@ -205,6 +208,10 @@
 					<p class="mt-1 text-xs text-slate-500">They'll see it as pending until they accept.</p>
 				{/if}
 			</div>
+		{/if}
+
+		{#if extras}
+			{@render extras(task.id)}
 		{/if}
 
 		{#if draft.freq}
