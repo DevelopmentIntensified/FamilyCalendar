@@ -27,10 +27,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.familyplanz.app.data.DocumentLinkKind
+import com.familyplanz.app.data.LinkItemKind
 import com.familyplanz.app.data.TaskUpdatePatch
 import com.familyplanz.app.domain.Task
 import com.familyplanz.app.domain.TaskPriority
 import com.familyplanz.app.ui.DocumentLinksSection
+import com.familyplanz.app.ui.EntityLinksSection
 import com.familyplanz.app.ui.fpFieldColors
 import com.familyplanz.app.ui.fpFilterChipBorder
 import com.familyplanz.app.ui.fpFilterChipColors
@@ -170,6 +172,7 @@ fun EditTaskDialog(
 					}
 				}
 				DocumentLinksSection(DocumentLinkKind.TASK, task.id)
+				EntityLinksSection(LinkItemKind.TASK, task.id)
 				Text(
 					"Completing it rolls the due date forward automatically.",
 					style = MaterialTheme.typography.labelSmall,

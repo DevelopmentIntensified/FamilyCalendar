@@ -59,6 +59,9 @@ class AppModules(services: AppServices) {
 	/** Document links on events and tasks (server migration 031); read by [com.familyplanz.app.ui.LocalDocumentLinks]. */
 	val documentLinks: com.familyplanz.app.data.DocumentLinkSource = services.repository
 
+	/** What tasks, events and shopping items are linked to (server migration 030); read by [com.familyplanz.app.ui.LocalEntityLinks]. */
+	val entityLinks: com.familyplanz.app.data.EntityLinkSource = services.repository
+
 	/** Task lists (server migration 029); read by [com.familyplanz.app.ui.LocalTaskLists]. */
 	val taskLists: com.familyplanz.app.data.TaskListSource = services.repository
 
