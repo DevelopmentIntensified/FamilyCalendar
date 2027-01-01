@@ -17,7 +17,11 @@
 		accountConsentLabel,
 		accountTimeZones
 	} from '../account.calendar.rules';
-	import { CalendarFeedsCard, CalendarLodestoneLink } from '$lib/domains/calendar/ui';
+	import {
+		CalendarFeedsCard,
+		CalendarLodestoneLink,
+		CalendarNextcloudCard
+	} from '$lib/domains/calendar/ui';
 	import type { AccountSectionModel } from '../account.contract';
 	import type { AccountFormEnhancer } from '../account.state.svelte';
 
@@ -242,5 +246,6 @@
 		</a>
 	</form>
 	<CalendarFeedsCard />
+	<CalendarNextcloudCard />
 	<CalendarLodestoneLink />
 </div>

@@ -65,4 +65,39 @@ describe('createFetchOutboundHttp', () => {
 
 		await expect(http.request({ url: 'https://example.test/a' })).rejects.toThrow('network down');
 	});
+
+	describe('a person-typed address (network policy)', () => {
+		it('refuses a private address publicly and any loopback address, without calling fetch', async () => {
+			const { calls, fetcher } = recordingFetcher();
+			const http = createFetchOutboundHttp({}, fetcher);
+			await expect(
+				http.request({ url: 'https://10.0.0.5/', network: { allowPrivate: false } })
+			).rejects.toThrow('blocked network address');
+			await expect(
+				http.request({ url: 'https://127.0.0.1/', network: { allowPrivate: true } })
+			).rejects.toThrow('blocked network address');
+			await expect(
+				http.request({ url: 'https://[::1]/', network: { allowPrivate: true } })
+			).rejects.toThrow('blocked network address');
+			expect(calls).toHaveLength(0);
+		});
+
+		it('reaches a home address when private networks are allowed, and never follows redirects', async () => {
+			const { calls, fetcher } = recordingFetcher('ok');
+			const http = createFetchOutboundHttp({}, fetcher);
+			await http.request({
+				url: 'https://192.168.1.20/remote.php',
+				method: 'PROPFIND',
+				network: { allowPrivate: true }
+			});
+			expect(calls[0].init.redirect).toBe('manual');
+			expect(calls[0].init.method).toBe('PROPFIND');
+		});
+
+		it('follows redirects for a trusted address (no policy)', async () => {
+			const { calls, fetcher } = recordingFetcher();
+			await createFetchOutboundHttp({}, fetcher).request({ url: 'https://example.test/' });
+			expect(calls[0].init.redirect).toBe('follow');
+		});
+	});
 });

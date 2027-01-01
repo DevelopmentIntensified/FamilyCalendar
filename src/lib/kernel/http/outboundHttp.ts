@@ -18,11 +18,16 @@
 export type HttpRequest = {
 	readonly url: string;
 	/** `GET` when omitted. */
-	readonly method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+	readonly method?: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PROPFIND';
 	readonly headers?: Readonly<Record<string, string>>;
 	readonly body?: string;
 	/** Overrides the adapter's default (10 s) for this request. */
 	readonly timeoutMs?: number;
+	/**
+	 * The address came from a person: the real adapter refuses a host that resolves to a
+	 * blocked network (`networkPolicy.ts`) and does not follow redirects. Unset = trusted.
+	 */
+	readonly network?: { readonly allowPrivate: boolean };
 };
 
 export type HttpResponse = {
