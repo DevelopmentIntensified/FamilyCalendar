@@ -123,6 +123,21 @@ export {
 	removeLodestoneLinkEndpoint,
 	syncLodestoneEndpoint
 } from './calendar.lodestone.http.server';
+export {
+	addFeedEndpoint,
+	addEventLinkEndpoint,
+	listEventLinksEndpoint,
+	listFeedsEndpoint,
+	removeEventLinkEndpoint,
+	removeFeedEndpoint,
+	syncFeedEndpoint
+} from './calendar.feeds.http.server';
+export {
+	addDocumentLinkForTarget,
+	listDocumentLinksForTarget,
+	removeDocumentLinkForTarget,
+	type DocumentTargetKind
+} from './calendar.feeds.service.server';
 
 // --- Page loads ---------------------------------------------------------------
 

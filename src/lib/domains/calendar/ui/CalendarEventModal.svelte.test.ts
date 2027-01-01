@@ -16,7 +16,12 @@ afterEach(cleanup);
 /** Every api call resolves empty: the sheet's layout is under test, not I/O. */
 const api = new Proxy(
 	{},
-	{ get: () => async () => ({ ok: true, data: [], body: {} }) }
+	{
+		get: (_target, name) => async () =>
+			name === 'listDocumentLinks'
+				? { ok: true, data: { links: [] } }
+				: { ok: true, data: [], body: {} }
+	}
 ) as unknown as CalendarApi;
 
 const toasts = { success() {}, error() {}, info() {} };

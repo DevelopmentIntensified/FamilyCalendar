@@ -43,6 +43,7 @@ export {
 } from './tasks.items.service.server';
 export type { TaskUpdatedRow } from './tasks.completion.service.server';
 export { getMutableTask } from './tasks.completion.service.server';
+export { listReadableTasks } from './tasks.readable.service.server';
 export {
 	sweepOverdueTaskCursors,
 	type TaskCursorSweepReport,
@@ -121,3 +122,8 @@ export {
 export { tasksPageLoad } from './tasks.http.server';
 export { statsPageLoad } from './tasks.http.server';
 export { archiveEndpoint, archivePageLoad } from './tasks.archive.http.server';
+export {
+	addTaskLinkEndpoint,
+	listTaskLinksEndpoint,
+	removeTaskLinkEndpoint
+} from './tasks.docLinks.http.server';

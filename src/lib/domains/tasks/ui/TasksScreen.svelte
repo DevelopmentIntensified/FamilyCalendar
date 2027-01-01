@@ -8,6 +8,7 @@
 	legacy one; the shell moves it when its own S7 lands).
 -->
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { createToasts } from '$lib/kernel/client/toasts.svelte';
 	import Toaster from '$lib/kernel/ui/Toaster.svelte';
 	import { createTasksApi, type TasksApi } from '../tasks.api';
@@ -27,9 +28,11 @@
 		refresh: () => Promise<void>;
 		/** A fake client in tests; the real one in the browser. */
 		api?: TasksApi;
+		/** Rendered inside the Task sheet for the open Task (the route's Linked block). */
+		taskExtras?: Snippet<[string]>;
 	}
 
-	let { data, refresh, api = createTasksApi() }: Props = $props();
+	let { data, refresh, api = createTasksApi(), taskExtras }: Props = $props();
 
 	const toasts = createToasts();
 	const currentUserId = data.user?.id;
@@ -148,6 +151,7 @@
 				categories={categoryNames}
 				onsave={(draft) => page.saveEdit(draft)}
 				onclose={() => page.closeEditor()}
+				extras={taskExtras}
 			/>
 		{/await}
 	{/key}

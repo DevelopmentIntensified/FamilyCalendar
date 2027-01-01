@@ -93,6 +93,13 @@ export const MODULES = [
 		purpose: 'Grocery List (one list, scope filter), Grocery Items, Store Memory, Store Colours.'
 	},
 	{
+		name: 'links',
+		kind: 'domain',
+		rank: 11,
+		purpose:
+			'Entity links: one generic join between a Task and an Event, Bill or Grocery Item (030); who may link and see a pair, and the resolved other end.'
+	},
+	{
 		name: 'sponsored',
 		kind: 'domain',
 		rank: 12,
@@ -185,6 +192,7 @@ export const PORT_ORDER = [
 	'sponsored',
 	'calendar',
 	'tasks',
+	'links',
 	'access',
 	'marketing',
 	'shell',
@@ -229,11 +237,15 @@ export const TABLE_OWNERS = {
 	eventAttendance: 'calendar',
 	lodestoneLinks: 'calendar',
 	lodestoneEventLinks: 'calendar',
+	icsFeeds: 'calendar',
+	icsFeedEvents: 'calendar',
+	documentLinks: 'calendar',
 	tasks: 'tasks',
 	taskTags: 'tasks',
 	taskCompletions: 'tasks',
 	taskCategories: 'tasks',
 	taskLists: 'tasks',
+	entityLinks: 'links',
 	taskListPriorDates: 'tasks',
 	taskfocusCommands: 'tasks',
 	taskfocusSessions: 'tasks',
@@ -269,6 +281,9 @@ export const FOREIGN_READS = {
 	calendar: {
 		users:
 			'creator first name on every displayed occurrence and member first/last names on attendance rows'
+	},
+	links: {
+		bills: 'the other end of a Bill link (title, amount, due, paid) and its family scope; bills has no code (parked)'
 	},
 	tasks: {
 		events: "the parent Event's title, start and calendar on every task list row"
