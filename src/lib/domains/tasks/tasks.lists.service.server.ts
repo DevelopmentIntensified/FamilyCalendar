@@ -37,6 +37,7 @@ import {
 	insertList,
 	listListsForUser,
 	listTasksInLists,
+	restoreTasksDue,
 	setListTasksDue,
 	setTasksList,
 	updateList
@@ -94,7 +95,11 @@ export async function createTaskList(
 		displayMode: input.displayMode ?? 'single',
 		now: ctx.clock.now()
 	});
-	if (input.taskIds?.length) await setTasksList(ctx.db, actor.id, row.id, input.taskIds);
+	if (input.taskIds?.length) {
+		// A Task leaving another list gets its own date back before this list's date lands.
+		await restoreTasksDue(ctx.db, actor.id, { taskIds: input.taskIds });
+		await setTasksList(ctx.db, actor.id, row.id, input.taskIds);
+	}
 	if (dueDate) await setListTasksDue(ctx.db, actor.id, row.id, dueDate);
 	return await wireOne(ctx, row);
 }
@@ -115,11 +120,20 @@ export async function updateTaskList(
 		now: ctx.clock.now()
 	});
 	if (!updated) throw notFound(TASK_LIST_NOT_FOUND);
-	if (removeTaskIds?.length)
+	if (removeTaskIds?.length) {
+		await restoreTasksDue(ctx.db, actor.id, { listId: input.listId, taskIds: removeTaskIds });
 		await clearTasksFromList(ctx.db, actor.id, input.listId, removeTaskIds);
-	if (addTaskIds?.length) await setTasksList(ctx.db, actor.id, input.listId, addTaskIds);
-	// The list date is the Tasks' date: write it after membership changes so new members get it too.
-	if (typeof due === 'string') await setListTasksDue(ctx.db, actor.id, input.listId, due);
+	}
+	if (addTaskIds?.length) {
+		await restoreTasksDue(ctx.db, actor.id, { taskIds: addTaskIds });
+		await setTasksList(ctx.db, actor.id, input.listId, addTaskIds);
+	}
+	// The list date is the Tasks' date while they are in the list; clearing it gives theirs back.
+	if (due === null) await restoreTasksDue(ctx.db, actor.id, { listId: input.listId });
+	const effective = due === undefined ? updated.dueDate : due;
+	if (typeof effective === 'string') {
+		await setListTasksDue(ctx.db, actor.id, input.listId, new Date(effective).toISOString());
+	}
 	return await wireOne(ctx, updated);
 }
 
@@ -130,6 +144,7 @@ export async function removeTaskList(
 	input: { readonly listId: string }
 ): Promise<void> {
 	await requireList(ctx, actor, input.listId);
+	await restoreTasksDue(ctx.db, actor.id, { listId: input.listId });
 	await deleteListById(ctx.db, actor.id, input.listId);
 }
 
@@ -169,6 +184,10 @@ export async function archiveTaskList(
 	}
 	const recurring = members.filter((task) => task.recurrenceFrequency !== null);
 	if (recurring.length) {
+		await restoreTasksDue(ctx.db, actor.id, {
+			listId: list.id,
+			taskIds: recurring.map((task) => task.id)
+		});
 		await clearTasksFromList(
 			ctx.db,
 			actor.id,

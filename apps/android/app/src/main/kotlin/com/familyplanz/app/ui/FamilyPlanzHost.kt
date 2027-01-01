@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.familyplanz.app.AppModules
+import com.familyplanz.app.data.SsoInbox
 import com.familyplanz.app.ui.auth.SessionCredentials
 import com.familyplanz.app.ui.auth.SignInActions
 import com.familyplanz.app.ui.auth.SignInScreen
@@ -94,6 +95,7 @@ fun FamilyPlanzHost(
 	val sessionState by session.state.collectAsStateWithLifecycle()
 
 	SignInEffect(session, signInVm)
+	SsoEffect(session)
 
 	val canvas = if (sessionState is SessionState.SignedIn) canvasFor(nav.route, FpTheme.colors) else FpTheme.colors.canvasSlate
 	Column(modifier = Modifier.fillMaxSize().background(canvas)) {
@@ -246,6 +248,18 @@ private fun FadingEntry(nav: AppNav) {
 				.graphicsLayer { this.alpha = alpha.value }
 				.testTag("entry-${nav.route.name.lowercase()}"),
 		) { RouteEntry(nav) }
+	}
+}
+
+/** A self-hosted SSO redirect (`com.familyplanz.app://oidc?token=`) signs in like a pasted token. */
+@Composable
+private fun SsoEffect(session: SessionViewModel) {
+	val sso by SsoInbox.token.collectAsStateWithLifecycle()
+	LaunchedEffect(sso) {
+		sso?.let {
+			session.signIn(SessionCredentials(it))
+			SsoInbox.consume()
+		}
 	}
 }
 

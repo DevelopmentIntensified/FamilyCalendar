@@ -79,7 +79,7 @@ describe('createTaskList', () => {
 
 describe('updateTaskList', () => {
 	rollbackTest(
-		'a new list date cascades onto every Task; clearing it leaves their dates',
+		'a new list date overwrites every Task`s date; clearing it gives their own back',
 		async (db) => {
 			const mia = await seedUser(db);
 			const a = await seedTask(db, { title: 'A', userId: mia.id });
@@ -95,7 +95,8 @@ describe('updateTaskList', () => {
 				patch: { dueDate: null }
 			});
 			expect(cleared.dueDate).toBeNull();
-			expect(new Date((await row(db, a.id)).dueDate as string).toISOString()).toBe(DUE);
+			// Clearing the list date gives the Task its own date back (it had none).
+			expect((await row(db, a.id)).dueDate).toBeNull();
 		}
 	);
 
@@ -195,4 +196,63 @@ describe('removeTaskList', () => {
 		expect(freed).toBeDefined();
 		expect(freed.listId).toBeNull();
 	});
+});
+
+describe('a Task keeps its own date while a list date is applied', () => {
+	const OWN = '2026-03-05T12:00:00.000Z';
+
+	rollbackTest('restores it when removed, when moved, and when the list is deleted', async (db) => {
+		const mia = await seedUser(db);
+		const a = await seedTask(db, { title: 'A', userId: mia.id, dueDate: OWN });
+		const b = await seedTask(db, { title: 'B', userId: mia.id, dueDate: OWN });
+		const c = await seedTask(db, { title: 'C', userId: mia.id, dueDate: OWN });
+		const ctx = testCtx({ db, now: NOW });
+		const actor = actorFromUser(mia, 'session');
+		const due = (id: string) =>
+			row(db, id).then((t) => new Date(t.dueDate as string).toISOString());
+
+		const one = await createTaskList(ctx, actor, {
+			title: 'One',
+			dueDate: DUE,
+			taskIds: [a.id, b.id, c.id]
+		});
+		expect(await due(a.id)).toBe(DUE);
+
+		// Removed from the list: own date is back.
+		await updateTaskList(ctx, actor, { listId: one.id, patch: { removeTaskIds: [a.id] } });
+		expect(await due(a.id)).toBe(OWN);
+
+		// A later list-date change keeps the FIRST remembered date.
+		await updateTaskList(ctx, actor, {
+			listId: one.id,
+			patch: { dueDate: '2026-03-20T18:00:00.000Z' }
+		});
+		expect(await due(b.id)).toBe('2026-03-20T18:00:00.000Z');
+
+		// Moved to a list with no date: own date is back, not the old list's.
+		const two = await createTaskList(ctx, actor, { title: 'Two' });
+		await updateTaskList(ctx, actor, { listId: two.id, patch: { addTaskIds: [b.id] } });
+		expect(await due(b.id)).toBe(OWN);
+
+		// Deleting the list gives the rest back.
+		await removeTaskList(ctx, actor, { listId: one.id });
+		expect(await due(c.id)).toBe(OWN);
+	});
+
+	rollbackTest(
+		'a Task with no date gets none back; a Task added later takes the list date',
+		async (db) => {
+			const mia = await seedUser(db);
+			const a = await seedTask(db, { title: 'A', userId: mia.id });
+			const ctx = testCtx({ db, now: NOW });
+			const actor = actorFromUser(mia, 'session');
+			const list = await createTaskList(ctx, actor, { title: 'L', dueDate: DUE });
+
+			await updateTaskList(ctx, actor, { listId: list.id, patch: { addTaskIds: [a.id] } });
+			expect(new Date((await row(db, a.id)).dueDate as string).toISOString()).toBe(DUE);
+
+			await updateTaskList(ctx, actor, { listId: list.id, patch: { removeTaskIds: [a.id] } });
+			expect((await row(db, a.id)).dueDate).toBeNull();
+		}
+	);
 });

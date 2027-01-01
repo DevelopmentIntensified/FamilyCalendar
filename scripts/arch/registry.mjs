@@ -237,6 +237,7 @@ export const TABLE_OWNERS = {
 	taskCompletions: 'tasks',
 	taskCategories: 'tasks',
 	taskLists: 'tasks',
+	taskListPriorDates: 'tasks',
 	taskfocusCommands: 'tasks',
 	taskfocusSessions: 'tasks',
 	groceryItems: 'groceries',

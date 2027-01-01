@@ -172,6 +172,18 @@ export const taskLists = pgTable(
 	},
 	(table) => ({ userIdx: index('task_lists_user_idx').on(table.userId) })
 );
+/**
+ * A Task's own due date while its list's date is applied (032): a row means
+ * "overwritten by the list"; `priorDue` null = it had no date. Leaving the
+ * list restores it and deletes the row.
+ */
+export const taskListPriorDates = pgTable('task_list_prior_dates', {
+	taskId: text('task_id')
+		.primaryKey()
+		.references(() => tasks.id, { onDelete: 'cascade' }),
+	priorDue: timestamp('prior_due', { withTimezone: true, mode: 'string' })
+});
+
 export type TaskBatchRow = typeof taskLists.$inferSelect;
 export type NewTaskBatchRow = typeof taskLists.$inferInsert;
 
