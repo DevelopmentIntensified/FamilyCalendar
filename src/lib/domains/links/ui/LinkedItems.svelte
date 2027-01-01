@@ -14,10 +14,12 @@
 		kind: LinkKind;
 		id: string;
 		api?: LinksApi;
+		/** Called after a date-follow switch moved the Task's due date. */
+		onTaskDateChanged?: () => void;
 	}
-	let { kind, id, api = createLinksApi() }: Props = $props();
+	let { kind, id, api = createLinksApi(), onTaskDateChanged }: Props = $props();
 
-	const model = new LinksState({ api, self: { kind, id } });
+	const model = new LinksState({ api, self: { kind, id }, onTaskDateChanged });
 	let picking = $state(false);
 
 	$effect(() => {
@@ -70,6 +72,20 @@
 								? ` · $${(link.other.amountCents / 100).toFixed(2)}`
 								: ''}
 						</span>
+					{/if}
+					{#if kind === 'task' && link.other.kind === 'event'}
+						<button
+							type="button"
+							aria-pressed={link.followDate}
+							title={link.followDate
+								? 'Due date follows this event (tap to stop)'
+								: 'Make the due date follow this event'}
+							aria-label={`Due date follows ${link.other.title}`}
+							onclick={() => model.setFollowDate(link.id, !link.followDate)}
+							class="rounded-full px-1.5 {link.followDate
+								? 'bg-primary-100 text-primary-700'
+								: 'text-slate-400 hover:bg-slate-200 hover:text-slate-700'}">📅</button
+						>
 					{/if}
 					<button
 						type="button"

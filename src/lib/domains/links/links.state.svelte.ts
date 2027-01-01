@@ -33,7 +33,14 @@ export class LinksState {
 
 	private cache = new Map<LinkKind, LinkCandidate[]>();
 
-	constructor(private readonly deps: { api: LinksApi; self: { kind: LinkKind; id: string } }) {
+	constructor(
+		private readonly deps: {
+			api: LinksApi;
+			self: { kind: LinkKind; id: string };
+			/** The page re-reads its Tasks after a follow switch moved a date. */
+			onTaskDateChanged?: () => void;
+		}
+	) {
 		this.pickKind = pickerKindsFor(deps.self.kind)[0];
 	}
 
@@ -105,6 +112,20 @@ export class LinksState {
 		if (!this.links.some((l) => l.id === res.data.link.id)) {
 			this.links = [...this.links, res.data.link];
 		}
+	}
+
+	/** Toggle "due date follows the event"; on success the Task's new date is the server's, so ask the page to refresh. */
+	async setFollowDate(linkId: string, followDate: boolean): Promise<void> {
+		const before = this.links;
+		this.links = before.map((l) => (l.id === linkId ? { ...l, followDate } : l));
+		const res = await this.deps.api.setFollowDate(linkId, followDate);
+		if (!res.ok) {
+			this.links = before;
+			this.error = res.error;
+			return;
+		}
+		this.error = null;
+		if (followDate) this.deps.onTaskDateChanged?.();
 	}
 
 	async remove(linkId: string): Promise<void> {
