@@ -99,7 +99,8 @@ class EntityLinkContractTest {
 	fun `task candidates skip completed tasks`() = runBlocking {
 		server.enqueue(
 			MockResponse().setBody(
-				"""{"tasks":[{"id":"a","title":"Open","dueDate":"2027-01-05T10:00:00.000Z"},{"id":"b","title":"Done","completedAt":"2027-01-01T00:00:00Z"}]}""",
+				"""{"tasks":[{"id":"a","title":"Open","dueDate":"2027-01-05T10:00:00.000Z"},""" +
+						"""{"id":"b","title":"Done","completedAt":"2027-01-01T00:00:00Z"}]}""",
 			),
 		)
 
@@ -114,7 +115,8 @@ class EntityLinkContractTest {
 	fun `event candidates collapse a series to its master id`() = runBlocking {
 		server.enqueue(
 			MockResponse().setBody(
-				"""{"events":[{"id":"m1~2027-01-05","title":"Class","start":"2027-01-05T10:00:00Z"},{"id":"m1~2027-01-12","title":"Class","start":"2027-01-12T10:00:00Z"}]}""",
+				"""{"events":[{"id":"m1~2027-01-05","title":"Class","start":"2027-01-05T10:00:00Z"},""" +
+						"""{"id":"m1~2027-01-12","title":"Class","start":"2027-01-12T10:00:00Z"}]}""",
 			),
 		)
 
