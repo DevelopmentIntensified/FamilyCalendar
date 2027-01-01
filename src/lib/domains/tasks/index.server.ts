@@ -94,6 +94,12 @@ export {
 	clearCompletedTasksEndpoint,
 	listTaskCategoriesEndpoint,
 	createTaskCategoryEndpoint,
+	listTaskListsEndpoint,
+	createTaskListEndpoint,
+	updateTaskListEndpoint,
+	deleteTaskListEndpoint,
+	setTaskListDoneEndpoint,
+	archiveTaskListEndpoint,
 	renameTaskCategoryEndpoint,
 	deleteTaskCategoryEndpoint,
 	taskStatsEndpoint

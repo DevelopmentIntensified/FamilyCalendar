@@ -233,6 +233,7 @@ export const TABLE_OWNERS = {
 	taskTags: 'tasks',
 	taskCompletions: 'tasks',
 	taskCategories: 'tasks',
+	taskLists: 'tasks',
 	taskfocusCommands: 'tasks',
 	taskfocusSessions: 'tasks',
 	groceryItems: 'groceries',

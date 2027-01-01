@@ -32,9 +32,20 @@ import {
 import {
 	TaskCategoryNameBody,
 	TaskCreateBody,
+	TaskListCreateBody,
+	TaskListDoneBody,
+	TaskListPatchBody,
 	TaskListQuery,
 	TaskRouteParams
 } from './tasks.contract';
+import {
+	archiveTaskList,
+	createTaskList,
+	listTaskLists,
+	removeTaskList,
+	setTaskListDone,
+	updateTaskList
+} from './tasks.lists.service.server';
 import {
 	clearCompletedTasks,
 	createTask,
@@ -255,4 +266,55 @@ export const tasksPageLoad = pageLoad({
 			loadWarnings
 		};
 	}
+});
+
+// --- Task lists (029) ---------------------------------------------------------
+
+/** `GET /api/task-lists`: the caller's lists with their Tasks' ids and done/total counts. */
+export const listTaskListsEndpoint = endpoint({
+	auth: 'user',
+	handle: async ({ ctx, actor }) => ok({ lists: await listTaskLists(ctx, actor) })
+});
+
+/** `POST /api/task-lists {title, dueDate?, displayMode?, taskIds?}`. */
+export const createTaskListEndpoint = endpoint({
+	auth: 'user',
+	body: TaskListCreateBody,
+	handle: async ({ ctx, actor, body }) => created({ list: await createTaskList(ctx, actor, body) })
+});
+
+/** `PATCH /api/task-lists/[id]`: title, dueDate (cascades onto the Tasks), displayMode, add/remove Tasks. */
+export const updateTaskListEndpoint = endpoint({
+	auth: 'user',
+	params: TaskRouteParams,
+	body: TaskListPatchBody,
+	handle: async ({ ctx, actor, body, params }) =>
+		ok({ list: await updateTaskList(ctx, actor, { listId: params.id, patch: body }) })
+});
+
+/** `DELETE /api/task-lists/[id]`: frees its Tasks. */
+export const deleteTaskListEndpoint = endpoint({
+	auth: 'user',
+	params: TaskRouteParams,
+	handle: async ({ ctx, actor, params }) => {
+		await removeTaskList(ctx, actor, { listId: params.id });
+		return ok({ success: true });
+	}
+});
+
+/** `POST /api/task-lists/[id]/done {done}`: check or uncheck every Task in the list. */
+export const setTaskListDoneEndpoint = endpoint({
+	auth: 'user',
+	params: TaskRouteParams,
+	body: TaskListDoneBody,
+	handle: async ({ ctx, actor, body, params }) =>
+		ok({ list: await setTaskListDone(ctx, actor, { listId: params.id, done: body.done }) })
+});
+
+/** `POST /api/task-lists/[id]/archive`: complete and archive the list and its Tasks. */
+export const archiveTaskListEndpoint = endpoint({
+	auth: 'user',
+	params: TaskRouteParams,
+	handle: async ({ ctx, actor, params }) =>
+		ok(await archiveTaskList(ctx, actor, { listId: params.id }))
 });

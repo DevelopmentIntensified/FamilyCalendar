@@ -560,6 +560,8 @@ export const TaskWire = z.object({
 	category: z.string().nullable(),
 	/** #345: parked. Optional on the wire so older rows/clients parse. */
 	inactive: z.boolean().optional(),
+	/** 029: the task list this Task sits in; null = the main list. Optional so older rows/clients parse. */
+	listId: z.string().nullable().optional(),
 	createdAt: isoInstant()
 });
 export type TaskWire = z.infer<typeof TaskWire>;
@@ -864,3 +866,108 @@ export type TaskPageData = {
 	readonly recentCompletions?: readonly { readonly taskId: string; readonly completedAt: string }[];
 	readonly loadWarnings: readonly string[];
 };
+
+// --- Task lists (029) -------------------------------------------------------
+
+/** A list `title`: missing, blank or not a string. */
+export const TASK_LIST_TITLE_REQUIRED = 'title is required';
+/** A list `title` longer than the 120-character cap. */
+export const TASK_LIST_TITLE_TOO_LONG = 'title is too long';
+/** `displayMode` outside `single | expanded`. */
+export const TASK_LIST_INVALID_DISPLAY_MODE = 'Invalid displayMode';
+/** A `taskIds` / `addTaskIds` / `removeTaskIds` that is not an array of strings. */
+export const TASK_LIST_INVALID_TASK_IDS = 'Invalid task ids';
+/** Any list route: the id is unknown or another user's. */
+export const TASK_LIST_NOT_FOUND = 'List not found';
+
+export const TASK_LIST_DISPLAY_MODES = ['single', 'expanded'] as const;
+export type TaskListDisplayMode = (typeof TASK_LIST_DISPLAY_MODES)[number];
+
+function taskListTitleValue(raw: unknown, ctx: IssueContext): string {
+	const value = typeof raw === 'string' ? raw.trim() : '';
+	if (!value) {
+		ctx.addIssue({ code: 'custom', message: TASK_LIST_TITLE_REQUIRED, input: raw });
+		return z.NEVER;
+	}
+	if (value.length > 120) {
+		ctx.addIssue({ code: 'custom', message: TASK_LIST_TITLE_TOO_LONG, input: raw });
+		return z.NEVER;
+	}
+	return value;
+}
+
+const taskIdsField = z
+	.array(
+		z.string({ error: TASK_LIST_INVALID_TASK_IDS }).min(1, { error: TASK_LIST_INVALID_TASK_IDS }),
+		{
+			error: TASK_LIST_INVALID_TASK_IDS
+		}
+	)
+	.max(500, { error: TASK_LIST_INVALID_TASK_IDS });
+
+const taskListDisplayModeField = z.enum(TASK_LIST_DISPLAY_MODES, {
+	error: TASK_LIST_INVALID_DISPLAY_MODE
+});
+
+/** `POST /api/task-lists`: a title, optional due date (written onto the Tasks), mode and starting Tasks. */
+export const TaskListCreateBody = z.object(
+	{
+		title: z.unknown().transform((value, ctx) => taskListTitleValue(value, ctx)),
+		dueDate: isoInstant(TASK_INVALID_DUEDATE).nullable().optional(),
+		displayMode: taskListDisplayModeField.optional(),
+		taskIds: taskIdsField.optional()
+	},
+	{ error: TASK_LIST_TITLE_REQUIRED }
+);
+export type TaskListCreateBody = z.infer<typeof TaskListCreateBody>;
+
+/**
+ * `PATCH /api/task-lists/[id]`: every field optional. `dueDate` absent = unchanged,
+ * `null` = clear the list date (the Tasks keep the dates they have), a string = set
+ * it and write it onto every Task in the list.
+ */
+export const TaskListPatchBody = z.object(
+	{
+		title: z
+			.unknown()
+			.optional()
+			.transform((value, ctx) =>
+				value === undefined ? undefined : taskListTitleValue(value, ctx)
+			),
+		dueDate: isoInstant(TASK_INVALID_DUEDATE).nullable().optional(),
+		displayMode: taskListDisplayModeField.optional(),
+		addTaskIds: taskIdsField.optional(),
+		removeTaskIds: taskIdsField.optional()
+	},
+	{ error: TASK_LIST_TITLE_REQUIRED }
+);
+export type TaskListPatchBody = z.infer<typeof TaskListPatchBody>;
+
+/** A list on the wire: no `userId`, with its Tasks' ids and a done/total count. */
+export const TaskBatchWire = z.object({
+	id: z.string(),
+	title: z.string(),
+	dueDate: isoInstant().nullable(),
+	displayMode: z.enum(TASK_LIST_DISPLAY_MODES),
+	taskIds: z.array(z.string()),
+	total: z.number().int(),
+	done: z.number().int(),
+	createdAt: isoInstant(),
+	updatedAt: isoInstant()
+});
+export type TaskBatchWire = z.infer<typeof TaskBatchWire>;
+
+/** `GET /api/task-lists`. */
+export const TaskBatchesResponse = z.object({ lists: z.array(TaskBatchWire) });
+export type TaskBatchesResponse = z.infer<typeof TaskBatchesResponse>;
+
+/** `POST|PATCH /api/task-lists[...]` and the check/archive actions. */
+export const TaskBatchResponse = z.object({ list: TaskBatchWire });
+export type TaskBatchResponse = z.infer<typeof TaskBatchResponse>;
+
+/** `POST /api/task-lists/[id]/done`: `{done: boolean}`. */
+export const TaskListDoneBody = z.object(
+	{ done: z.boolean({ error: 'done must be true or false' }) },
+	{ error: 'done must be true or false' }
+);
+export type TaskListDoneBody = z.infer<typeof TaskListDoneBody>;
