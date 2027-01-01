@@ -32,6 +32,9 @@ import type {
 	CalendarFeedsResponse,
 	CalendarEventPeopleBody,
 	CalendarEventPeopleResponse,
+	CalendarNextcloudBody,
+	CalendarNextcloudBrowseResponse,
+	CalendarNextcloudResponse,
 	CalendarLodestoneLinkBody,
 	CalendarLodestonePeopleResponse,
 	CalendarPersonDocumentsResponse,
@@ -102,6 +105,10 @@ export interface CalendarApi {
 		contactId: string,
 		documentId: string
 	): Promise<ApiResult<CalendarPersonDocumentsResponse>>;
+	getNextcloud(): Promise<ApiResult<CalendarNextcloudResponse>>;
+	saveNextcloud(body: CalendarNextcloudBody): Promise<ApiResult<CalendarNextcloudResponse>>;
+	removeNextcloud(): Promise<ApiResult<{ readonly removed: boolean }>>;
+	browseNextcloud(path: string): Promise<ApiResult<CalendarNextcloudBrowseResponse>>;
 	getFeeds(): Promise<ApiResult<CalendarFeedsResponse>>;
 	addFeed(body: CalendarFeedCreateBody): Promise<ApiResult<CalendarFeedSyncResponse>>;
 	syncFeed(id: string): Promise<ApiResult<CalendarFeedSyncResponse>>;
@@ -225,6 +232,16 @@ export function createCalendarApi(client: ApiClient): CalendarApi {
 			client.request<CalendarPersonDocumentsResponse>(
 				'DELETE',
 				`/api/lodestone/people/${encodeURIComponent(contactId)}/documents/${encodeURIComponent(documentId)}`
+			),
+		getNextcloud: () => client.request<CalendarNextcloudResponse>('GET', '/api/nextcloud'),
+		saveNextcloud: (body) =>
+			client.request<CalendarNextcloudResponse>('PUT', '/api/nextcloud', body),
+		removeNextcloud: () =>
+			client.request<{ readonly removed: boolean }>('DELETE', '/api/nextcloud'),
+		browseNextcloud: (path) =>
+			client.request<CalendarNextcloudBrowseResponse>(
+				'GET',
+				`/api/nextcloud/browse?path=${encodeURIComponent(path)}`
 			),
 		getFeeds: () => client.request<CalendarFeedsResponse>('GET', '/api/feeds'),
 		addFeed: (body) => client.request<CalendarFeedSyncResponse>('POST', '/api/feeds', body),

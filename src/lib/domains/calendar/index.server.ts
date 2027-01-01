@@ -128,6 +128,12 @@ export {
 	removePersonDocumentEndpoint
 } from './calendar.lodestone.http.server';
 export {
+	browseNextcloudEndpoint,
+	getNextcloudEndpoint,
+	removeNextcloudEndpoint,
+	saveNextcloudEndpoint
+} from './calendar.nextcloud.http.server';
+export {
 	addFeedEndpoint,
 	addEventLinkEndpoint,
 	listEventLinksEndpoint,

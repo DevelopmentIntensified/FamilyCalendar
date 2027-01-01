@@ -276,3 +276,17 @@ export const documentLinks = pgTable(
 );
 
 export type DocumentLinkRecord = typeof documentLinks.$inferSelect;
+
+/** A person's Nextcloud: address, username and a sealed app password (migration 036). */
+export const nextcloudConnections = pgTable('nextcloud_connections', {
+	userId: text('user_id')
+		.primaryKey()
+		.references(() => users.id, { onDelete: 'cascade' }),
+	baseUrl: text('base_url').notNull(),
+	username: text('username').notNull(),
+	passwordCiphertext: text('password_ciphertext').notNull(),
+	lastCheckedAt: timestamp('last_checked_at', { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+});
+
+export type NextcloudConnectionRecord = typeof nextcloudConnections.$inferSelect;

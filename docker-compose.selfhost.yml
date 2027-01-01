@@ -36,6 +36,8 @@ services:
       ORIGIN: ${SITE_URL:?set SITE_URL}
       PROTOCOL_HEADER: x-forwarded-proto
       HOST_HEADER: x-forwarded-host
+      # A home server may reach the home network (feeds, Nextcloud). Never set on a public site.
+      ALLOW_PRIVATE_NETWORKS: '1'
     ports:
       - '127.0.0.1:${APP_PORT:-3000}:3000'
 

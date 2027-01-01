@@ -121,7 +121,8 @@ async function fetchFeed(
 		response = await ctx.http.request({
 			url,
 			headers: { Accept: 'text/calendar, text/plain, */*', 'User-Agent': ctx.config.userAgent },
-			timeoutMs: REQUEST_TIMEOUT_MS
+			timeoutMs: REQUEST_TIMEOUT_MS,
+			network: { allowPrivate: ctx.config.allowPrivateNetworks }
 		});
 	} catch {
 		return { problem: FEED_COPY.unreachable };
@@ -147,7 +148,7 @@ export async function addFeed(
 	actor: Actor,
 	input: { readonly url: string; readonly name: string; readonly calendarId: string }
 ): Promise<CalendarFeedSyncResponse> {
-	const url = normalizeFeedUrl(input.url, !ctx.config.production);
+	const url = normalizeFeedUrl(input.url, !ctx.config.production, ctx.config.allowPrivateNetworks);
 	if (!url) throw invalid(FEED_COPY.needsUrl);
 	const target = await resolveImportTarget(ctx, actor, input.calendarId);
 	if ((await listFeeds(ctx.db, actor.id)).length >= MAX_FEEDS) throw invalid(FEED_COPY.tooMany);

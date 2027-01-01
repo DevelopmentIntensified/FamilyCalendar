@@ -39,3 +39,4 @@ Short rollup of active work. The full history up to 2026-11-11 is in [archive/ST
 - [#360](issues/360-contact-birthdays-sync.md) Contact birthdays (Settings › Phone calendar): import contact birthdays as yearly events, add FamilyPlanz birthdays to contacts; on-device check open.
 - [#361](issues/361-lodestone-link.md) Two-way Lodestone link (Account › Calendar): Lodestone dates onto a calendar, birthdays back to Lodestone; needs lodestone PR 6 deployed.
 - [#365](issues/365-ics-feeds-document-links.md) ICS feed subscriptions (Account › Calendar) and document links on events and tasks; needs the leases app's feed for an end-to-end check.
+- [#366](issues/366-nextcloud-connection.md) Nextcloud connection (app password) and file picker for document links on web and Android; needs a real Nextcloud for an end-to-end check.

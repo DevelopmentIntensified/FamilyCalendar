@@ -77,6 +77,11 @@ export type AppConfig = {
 	readonly userAgent: string;
 	/** OIDC sign-in (`OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`). Null = no SSO button, routes answer 404. */
 	readonly oidc: OidcConfig | null;
+	/**
+	 * `ALLOW_PRIVATE_NETWORKS=1` (self-hosting): server-side requests to an address a person typed
+	 * (feeds, Nextcloud) may reach the home network. Off on the public site.
+	 */
+	readonly allowPrivateNetworks: boolean;
 };
 
 export type Ctx = {

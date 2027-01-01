@@ -69,4 +69,32 @@ class DocumentLinkContractTest {
 		val denied = repo.removeDocumentLink(DocumentLinkKind.EVENT, "ev1", "l9")
 		assertTrue(denied is ApiResult.Err && denied.error is ApiError.Forbidden)
 	}
+
+	@Test
+	fun `GET nextcloud says whether it is connected`() = runBlocking {
+		server.enqueue(MockResponse().setBody("""{"linked":true,"baseUrl":"https://c.example.com","username":"sam"}"""))
+
+		val result = repo.nextcloudConnected()
+
+		assertEquals("/api/nextcloud", server.takeRequest().path)
+		assertEquals(ApiResult.Ok(true), result)
+	}
+
+	@Test
+	fun `GET nextcloud browse sends the path and parses entries`() = runBlocking {
+		server.enqueue(
+			MockResponse().setBody(
+				"""{"path":"/Leases","parent":"","entries":[""" +
+					"""{"name":"a.pdf","path":"/Leases/a.pdf","folder":false,""" +
+					""""mime":"application/pdf","url":"https://c.example.com/f/9"}]}""",
+			),
+		)
+
+		val result = repo.browseNextcloud("/Leases")
+
+		assertEquals("/api/nextcloud/browse?path=%2FLeases", server.takeRequest().path)
+		result as ApiResult.Ok
+		assertEquals("https://c.example.com/f/9", result.value.entries.single().url)
+		assertEquals("", result.value.parent)
+	}
 }

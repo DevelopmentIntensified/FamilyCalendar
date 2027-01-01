@@ -172,6 +172,13 @@ export class CalendarDocumentLinksState {
 		this.title = '';
 	}
 
+	/** Link a file or folder chosen in the Nextcloud picker. */
+	async addPicked(url: string, title: string): Promise<void> {
+		this.url = url;
+		this.title = title;
+		await this.add();
+	}
+
 	async remove(linkId: string): Promise<void> {
 		if (this.busy) return;
 		this.busy = `remove:${linkId}`;

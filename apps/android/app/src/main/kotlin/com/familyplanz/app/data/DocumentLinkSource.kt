@@ -6,6 +6,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 /** One titled web link on an event or a task (server migration 031, `document_links`). */
 @Serializable
@@ -24,6 +25,28 @@ data class DocumentLinkRequest(val url: String, val title: String = "")
 
 @Serializable
 data class DocumentLinkRemoved(val removed: Boolean = false)
+
+/** `GET /api/nextcloud`: only whether a Nextcloud is connected matters on the phone. */
+@Serializable
+data class NextcloudStatusDto(val linked: Boolean = false)
+
+/** One file or folder in the person's Nextcloud; [url] is what a document link to it uses. */
+@Serializable
+data class NextcloudEntryDto(
+	val name: String,
+	val path: String,
+	val folder: Boolean = false,
+	val mime: String? = null,
+	val url: String,
+)
+
+/** `GET /api/nextcloud/browse`: one folder; [parent] is null at the root. */
+@Serializable
+data class NextcloudFolderDto(
+	val path: String = "",
+	val parent: String? = null,
+	val entries: List<NextcloudEntryDto> = emptyList(),
+)
 
 /** Which route a link hangs off: `/api/events/{id}/links` or `/api/tasks/{id}/links`. */
 enum class DocumentLinkKind { EVENT, TASK }
@@ -47,6 +70,12 @@ interface DocumentLinkApi {
 
 	@DELETE("api/tasks/{id}/links/{linkId}")
 	suspend fun removeTaskLink(@Path("id") id: String, @Path("linkId") linkId: String): DocumentLinkRemoved
+
+	@GET("api/nextcloud")
+	suspend fun nextcloudStatus(): NextcloudStatusDto
+
+	@GET("api/nextcloud/browse")
+	suspend fun nextcloudBrowse(@Query("path") path: String): NextcloudFolderDto
 }
 
 /** Plain document links on events and tasks. Defaults answer "unsupported" so test fakes need nothing. */
@@ -59,6 +88,11 @@ interface DocumentLinkSource {
 
 	suspend fun removeDocumentLink(kind: DocumentLinkKind, id: String, linkId: String): ApiResult<Unit> =
 		ApiResult.Err(ApiError.Unsupported)
+
+	/** Whether a Nextcloud is connected (connecting stays on the website). */
+	suspend fun nextcloudConnected(): ApiResult<Boolean> = ApiResult.Err(ApiError.Unsupported)
+
+	suspend fun browseNextcloud(path: String): ApiResult<NextcloudFolderDto> = ApiResult.Err(ApiError.Unsupported)
 }
 
 class NetworkDocumentLinkSource(private val api: DocumentLinkApi) : DocumentLinkSource {
@@ -95,4 +129,9 @@ class NetworkDocumentLinkSource(private val api: DocumentLinkApi) : DocumentLink
 			is ApiResult.Ok -> ApiResult.Ok(Unit)
 			is ApiResult.Err -> result
 		}
+
+	override suspend fun nextcloudConnected(): ApiResult<Boolean> = apiCall { api.nextcloudStatus().linked }
+
+	override suspend fun browseNextcloud(path: String): ApiResult<NextcloudFolderDto> =
+		apiCall { api.nextcloudBrowse(path) }
 }

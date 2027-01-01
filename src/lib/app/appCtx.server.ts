@@ -124,7 +124,8 @@ export const appCtx = wirePorts({
 		cerebrasApiKey: process.env.CEREBRAS_API_KEY ?? null,
 		cerebrasModel,
 		userAgent,
-		oidc
+		oidc,
+		allowPrivateNetworks: process.env.ALLOW_PRIVATE_NETWORKS === '1'
 	}
 } satisfies Ctx);
 

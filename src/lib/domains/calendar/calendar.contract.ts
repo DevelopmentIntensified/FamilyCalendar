@@ -699,3 +699,38 @@ export interface CalendarDocumentLinkBody {
 	readonly url: string;
 	readonly title: string;
 }
+
+// --- Nextcloud connection (migration 036) ---------------------------------------
+
+/** `GET|PUT /api/nextcloud`: the connection as the page shows it. The app password is never sent back. */
+export interface CalendarNextcloudResponse {
+	readonly linked: boolean;
+	readonly baseUrl: string | null;
+	readonly username: string | null;
+	readonly lastCheckedAt: string | null;
+	/** The saved password stopped opening (server secret changed): paste a new one. */
+	readonly needsNewPassword: boolean;
+}
+
+/** `PUT /api/nextcloud`: an empty password keeps the stored one. */
+export interface CalendarNextcloudBody {
+	readonly baseUrl: string;
+	readonly username: string;
+	readonly appPassword: string | null;
+}
+
+/** One file or folder of the person's Nextcloud. `url` is what a document link to it uses. */
+export interface CalendarNextcloudEntryWire {
+	readonly name: string;
+	readonly path: string;
+	readonly folder: boolean;
+	readonly mime: string | null;
+	readonly url: string;
+}
+
+/** `GET /api/nextcloud/browse?path=`: one folder. `parent` is null at the root. */
+export interface CalendarNextcloudBrowseResponse {
+	readonly path: string;
+	readonly parent: string | null;
+	readonly entries: readonly CalendarNextcloudEntryWire[];
+}

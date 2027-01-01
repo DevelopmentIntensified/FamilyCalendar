@@ -66,6 +66,13 @@ fun DocumentLinksSection(kind: DocumentLinkKind, id: String) {
 	var title by remember(kind, id) { mutableStateOf("") }
 	var error by remember(kind, id) { mutableStateOf<String?>(null) }
 	var busy by remember(kind, id) { mutableStateOf(false) }
+	var connected by remember { mutableStateOf(false) }
+	var picking by remember(kind, id) { mutableStateOf(false) }
+
+	LaunchedEffect(Unit) {
+		// Nextcloud is optional: the picker shows only once the website has connected it.
+		connected = (source.nextcloudConnected() as? ApiResult.Ok)?.value == true
+	}
 
 	LaunchedEffect(kind, id) {
 		when (val result = source.documentLinks(kind, id)) {
@@ -79,7 +86,28 @@ fun DocumentLinksSection(kind: DocumentLinkKind, id: String) {
 		modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).testTag("document-links"),
 		verticalArrangement = Arrangement.spacedBy(4.dp),
 	) {
-		DocumentsHeader(adding = adding, onAdd = { adding = true })
+		DocumentsHeader(
+			adding = adding,
+			onAdd = { adding = true },
+			onPick = if (connected) ({ picking = !picking }) else null,
+		)
+		if (picking) {
+			NextcloudPicker(
+				source = source,
+				onCancel = { picking = false },
+				onPick = { entry ->
+					picking = false
+					busy = true
+					scope.launch {
+						when (val result = source.addDocumentLink(kind, id, entry.url, entry.name)) {
+							is ApiResult.Ok -> links = links + result.value
+							is ApiResult.Err -> error = result.error.message
+						}
+						busy = false
+					}
+				},
+			)
+		}
 		if (loaded && links.isEmpty() && !adding) {
 			Text("No documents linked.", fontSize = 13.sp, color = FpTheme.colors.textMuted)
 		}
@@ -133,7 +161,7 @@ fun DocumentLinksSection(kind: DocumentLinkKind, id: String) {
 }
 
 @Composable
-private fun DocumentsHeader(adding: Boolean, onAdd: () -> Unit) {
+private fun DocumentsHeader(adding: Boolean, onAdd: () -> Unit, onPick: (() -> Unit)?) {
 	Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
 		Text(
 			"DOCUMENTS",
@@ -143,6 +171,16 @@ private fun DocumentsHeader(adding: Boolean, onAdd: () -> Unit) {
 			color = FpTheme.colors.textMuted,
 			modifier = Modifier.weight(1f),
 		)
+		if (!adding && onPick != null) {
+			Text(
+				"From Nextcloud",
+				fontSize = 13.sp,
+				fontWeight = FontWeight.SemiBold,
+				color = Primary.P700,
+				modifier = Modifier.clickable(role = Role.Button, onClick = onPick).padding(8.dp)
+					.testTag("document-nextcloud"),
+			)
+		}
 		if (!adding) {
 			Text(
 				"Add link",

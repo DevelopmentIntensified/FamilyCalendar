@@ -69,6 +69,7 @@ export type TestCtxOverrides = {
 	readonly codePepper?: string;
 	readonly production?: boolean;
 	readonly oidc?: OidcConfig | null;
+	readonly allowPrivateNetworks?: boolean;
 };
 
 export function testCtx(overrides: TestCtxOverrides = {}): TestCtx {
@@ -101,7 +102,8 @@ export function testCtx(overrides: TestCtxOverrides = {}): TestCtx {
 			cerebrasApiKey: null,
 			cerebrasModel: 'gpt-oss-120b',
 			userAgent: 'FamilyPlanz/1.0 (test@familyplanz.com)',
-			oidc: overrides.oidc ?? null
+			oidc: overrides.oidc ?? null,
+			allowPrivateNetworks: overrides.allowPrivateNetworks ?? false
 		}
 	};
 }

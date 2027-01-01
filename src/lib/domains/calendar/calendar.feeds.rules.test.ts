@@ -33,7 +33,7 @@ describe('normalizeFeedUrl', () => {
 			'https://leases.example.com/feed.ics?token=abc'
 		],
 		['webcal://leases.example.com/feed.ics', 'https://leases.example.com/feed.ics'],
-		['  https://192.168.1.20:8080/cal.ics  ', 'https://192.168.1.20:8080/cal.ics']
+		['  https://8.8.4.4:8080/cal.ics  ', 'https://8.8.4.4:8080/cal.ics']
 	])('accepts %s', (raw, expected) => {
 		expect(normalizeFeedUrl(raw, false)).toBe(expected);
 	});
@@ -51,6 +51,13 @@ describe('normalizeFeedUrl', () => {
 		'ftp://x.example.com/a.ics'
 	])('refuses %s', (raw) => {
 		expect(normalizeFeedUrl(raw, false)).toBeNull();
+	});
+
+	it('allows a home-network feed only when self-hosted', () => {
+		expect(normalizeFeedUrl('https://192.168.1.20/cal.ics', false)).toBeNull();
+		expect(normalizeFeedUrl('https://192.168.1.20/cal.ics', false, true)).toBe(
+			'https://192.168.1.20/cal.ics'
+		);
 	});
 
 	it('allows http only when asked (local development)', () => {

@@ -8,7 +8,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { createApiClient } from '$lib/kernel/client/apiClient';
-	import { createCalendarApi, type DocumentLinkKind } from '../calendar.api';
+	import { createCalendarApi, type CalendarApi, type DocumentLinkKind } from '../calendar.api';
+	import CalendarNextcloudPicker from './CalendarNextcloudPicker.svelte';
 	import {
 		CalendarDocumentLinksState,
 		type DocumentLinksApi
@@ -19,16 +20,39 @@
 		/** The event's master id or the task's id. */
 		id: string;
 		api?: DocumentLinksApi;
+		/** Tells whether Nextcloud is connected and browses it; defaults to the real api. */
+		nextcloud?: Pick<CalendarApi, 'getNextcloud' | 'browseNextcloud'>;
 	}
 
-	let { kind, id, api = createCalendarApi(createApiClient()) }: Props = $props();
+	let {
+		kind,
+		id,
+		api = createCalendarApi(createApiClient()),
+		nextcloud = createCalendarApi(createApiClient())
+	}: Props = $props();
 
 	// svelte-ignore state_referenced_locally
 	const docs = new CalendarDocumentLinksState(api, kind, id);
 	let adding = $state(false);
+	let picking = $state(false);
+	let connected = $state(false);
 	onMount(() => {
 		void docs.load();
+		// Nextcloud is optional: the picker shows only once it is connected.
+		void (async () => {
+			try {
+				const result = await nextcloud.getNextcloud();
+				connected = result.ok && result.data.linked === true;
+			} catch {
+				connected = false;
+			}
+		})();
 	});
+
+	async function picked(entry: { url: string; name: string }): Promise<void> {
+		picking = false;
+		await docs.addPicked(entry.url, entry.name);
+	}
 
 	async function submit(): Promise<void> {
 		await docs.add();
@@ -40,6 +64,15 @@
 	<div class="flex items-center justify-between">
 		<h4 class="text-sm font-semibold text-slate-900">Documents</h4>
 		{#if !adding}
+			{#if connected}
+				<button
+					type="button"
+					onclick={() => (picking = !picking)}
+					class="min-h-11 rounded-full px-3 text-sm font-semibold text-primary-600 hover:bg-slate-50"
+				>
+					From Nextcloud
+				</button>
+			{/if}
 			<button
 				type="button"
 				onclick={() => (adding = true)}
@@ -75,6 +108,13 @@
 			</li>
 		{/each}
 	</ul>
+	{#if picking}
+		<CalendarNextcloudPicker
+			api={nextcloud}
+			onpick={(entry) => void picked(entry)}
+			oncancel={() => (picking = false)}
+		/>
+	{/if}
 	{#if adding}
 		<form
 			class="mt-2 space-y-2"

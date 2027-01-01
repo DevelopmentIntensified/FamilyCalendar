@@ -9,24 +9,8 @@
  *
  * Doc: ./README.md#ics-feeds-and-document-links
  */
+import { isBlockedHost } from '$lib/kernel/http/networkPolicy';
 import type { IcsEventDraft, IcsEventWithUid } from './calendar.ics.rules';
-
-/** Hosts a server must never be made to read from (loopback, unspecified, link-local, metadata). */
-function isBlockedHost(hostname: string): boolean {
-	const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
-	if (host === 'localhost' || host.endsWith('.localhost')) return true;
-	if (host === 'metadata.google.internal') return true;
-	if (host === '::1' || host === '::' || host.startsWith('fe80:')) return true;
-	if (host.startsWith('::ffff:')) return true;
-	const v4 = host.match(/^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/);
-	if (v4) {
-		const a = Number(v4[1]);
-		const b = Number(v4[2]);
-		if (a === 127 || a === 0) return true;
-		if (a === 169 && b === 254) return true;
-	}
-	return false;
-}
 
 /**
  * A feed address as it is stored: https (http only when [allowHttp], for local
@@ -34,7 +18,11 @@ function isBlockedHost(hostname: string): boolean {
  * link-local host. The query stays: private feed URLs carry their token there.
  * Null when it is not such an address.
  */
-export function normalizeFeedUrl(raw: string, allowHttp: boolean): string | null {
+export function normalizeFeedUrl(
+	raw: string,
+	allowHttp: boolean,
+	allowPrivate = false
+): string | null {
 	const trimmed = raw.trim();
 	if (trimmed.length === 0 || trimmed.length > 2000) return null;
 	const text = trimmed.replace(/^webcals?:\/\//i, 'https://');
@@ -46,7 +34,7 @@ export function normalizeFeedUrl(raw: string, allowHttp: boolean): string | null
 	}
 	if (url.protocol !== 'https:' && !(allowHttp && url.protocol === 'http:')) return null;
 	if (url.username || url.password) return null;
-	if (isBlockedHost(url.hostname)) return null;
+	if (isBlockedHost(url.hostname, { allowPrivate })) return null;
 	url.hash = '';
 	return url.toString();
 }

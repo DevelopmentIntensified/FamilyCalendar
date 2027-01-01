@@ -248,6 +248,7 @@ export const TABLE_OWNERS = {
 	icsFeeds: 'calendar',
 	icsFeedEvents: 'calendar',
 	documentLinks: 'calendar',
+	nextcloudConnections: 'calendar',
 	tasks: 'tasks',
 	taskTags: 'tasks',
 	taskCompletions: 'tasks',

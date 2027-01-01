@@ -50,6 +50,7 @@ import m032 from '../../../../../sql/migrations/032-task-list-prior-dates.sql?ra
 import m033 from '../../../../../sql/migrations/033-entity-links-follow-date.sql?raw';
 import m034 from '../../../../../sql/migrations/034-lodestone-people-sync.sql?raw';
 import m035 from '../../../../../sql/migrations/035-budget-connections.sql?raw';
+import m036 from '../../../../../sql/migrations/036-nextcloud-connections.sql?raw';
 
 export type BundledMigration = { name: string; sql: string };
 
@@ -90,7 +91,8 @@ const MIGRATIONS: BundledMigration[] = [
 	{ name: '032-task-list-prior-dates.sql', sql: m032 },
 	{ name: '033-entity-links-follow-date.sql', sql: m033 },
 	{ name: '035-budget-connections.sql', sql: m035 },
-	{ name: '034-lodestone-people-sync.sql', sql: m034 }
+	{ name: '034-lodestone-people-sync.sql', sql: m034 },
+	{ name: '036-nextcloud-connections.sql', sql: m036 }
 ];
 
 /** Sorted ascending by numeric prefix. */

@@ -9,6 +9,8 @@
  *
  * Doc: src/lib/kernel/README.md#outbound-http
  */
+import { lookup } from 'node:dns/promises';
+import { isBlockedAddress } from './networkPolicy';
 import type { Http, HttpRequest, HttpResponse } from './outboundHttp';
 
 export type FetchHttpConfig = {
@@ -24,7 +26,18 @@ export function createFetchOutboundHttp(
 ): Http {
 	return {
 		async request(request: HttpRequest): Promise<HttpResponse> {
+			const policy = request.network;
+			if (policy) {
+				// A person-typed address: every address its name resolves to must be allowed,
+				// and a redirect is never followed (it could point anywhere).
+				const host = new URL(request.url).hostname.replace(/^\[|\]$/g, '');
+				const addresses = await lookup(host, { all: true, verbatim: true });
+				if (addresses.length === 0 || addresses.some((row) => isBlockedAddress(row.address, policy))) {
+					throw new Error('blocked network address');
+				}
+			}
 			const response = await fetcher(request.url, {
+				redirect: policy ? 'manual' : 'follow',
 				method: request.method ?? 'GET',
 				headers: request.headers,
 				body: request.body,

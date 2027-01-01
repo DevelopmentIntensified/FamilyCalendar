@@ -28,7 +28,7 @@ planz.example.ts.net {
 
 Required: `SITE_URL`, `DATABASE_URL` (compose builds it from `POSTGRES_PASSWORD`), `BETTER_AUTH_SECRET` (signs session cookies), `EMAILSECRET`, `CRON_SECRET`, `NOREPLYEMAIL`, plus `ORIGIN` (compose copies `SITE_URL`).
 
-Optional: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_LABEL`, `RESEND_API_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CEREBRAS_API_KEY`, `CEREBRAS_MODEL`, `FCM_SERVICE_ACCOUNT_JSON`, `CRON_REMINDERS`, `APP_PORT`.
+Optional: `ALLOW_PRIVATE_NETWORKS` (the compose file sets it to `1`: feed and Nextcloud addresses may be on your home network; leave it unset on a public site),  `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_LABEL`, `RESEND_API_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CEREBRAS_API_KEY`, `CEREBRAS_MODEL`, `FCM_SERVICE_ACCOUNT_JSON`, `CRON_REMINDERS`, `APP_PORT`.
 
 `SITE_URL` is the public origin (no trailing slash). It is used for links in mail and the OIDC redirect URI. Unset (Vercel), the old per-environment origins apply.
 
