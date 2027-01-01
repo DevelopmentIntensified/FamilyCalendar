@@ -1,10 +1,12 @@
 package com.familyplanz.app.data
 
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
+import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -37,6 +39,30 @@ data class EntityLinkResponse(val link: EntityLinkDto)
 data class EntityLinkFollowRequest(val followDate: Boolean)
 
 @Serializable
+data class EntityLinkCreateRequest(val aKind: String, val aId: String, val bKind: String, val bId: String)
+
+/** One thing the "Link…" picker can offer: an open Task, an upcoming Event or an open shopping item. */
+data class LinkCandidate(val id: String, val title: String, val hint: String? = null)
+
+@Serializable
+data class LinkTaskCandidate(val id: String, val title: String, val completedAt: String? = null, val dueDate: String? = null)
+
+@Serializable
+data class LinkTaskCandidates(val tasks: List<LinkTaskCandidate> = emptyList())
+
+@Serializable
+data class LinkEventCandidate(val id: String, val title: String, val start: String = "")
+
+@Serializable
+data class LinkEventCandidates(val events: List<LinkEventCandidate> = emptyList())
+
+@Serializable
+data class LinkGroceryCandidate(val id: String, val name: String)
+
+@Serializable
+data class LinkGroceryCandidates(val items: List<LinkGroceryCandidate> = emptyList())
+
+@Serializable
 data class EntityLinkRemoved(val success: Boolean = false)
 
 /** The kinds the server links; the wire spelling is [wire]. */
@@ -49,6 +75,18 @@ interface EntityLinkApi {
 
 	@PATCH("api/links/{id}")
 	suspend fun followEntityLink(@Path("id") id: String, @Body body: EntityLinkFollowRequest): EntityLinkResponse
+
+	@POST("api/links")
+	suspend fun addEntityLink(@Body body: EntityLinkCreateRequest): EntityLinkResponse
+
+	@GET("api/tasks")
+	suspend fun linkTaskCandidates(): LinkTaskCandidates
+
+	@GET("api/events")
+	suspend fun linkEventCandidates(@Query("from") from: String, @Query("to") to: String): LinkEventCandidates
+
+	@GET("api/groceries")
+	suspend fun linkGroceryCandidates(@Query("scope") scope: String): LinkGroceryCandidates
 
 	@DELETE("api/links/{id}")
 	suspend fun removeEntityLink(@Path("id") id: String): EntityLinkRemoved
@@ -63,6 +101,13 @@ interface EntityLinkSource {
 		ApiResult.Err(ApiError.Unsupported)
 
 	suspend fun removeEntityLink(linkId: String): ApiResult<Unit> = ApiResult.Err(ApiError.Unsupported)
+
+	/** Link two items (a Task on one side); an existing pair answers with its row. */
+	suspend fun addEntityLink(self: LinkItemKind, selfId: String, other: LinkItemKind, otherId: String): ApiResult<EntityLinkDto> =
+		ApiResult.Err(ApiError.Unsupported)
+
+	/** What a [kind] picker offers: open Tasks, Events from a week ago to 90 days ahead, or open shopping items. */
+	suspend fun linkCandidates(kind: LinkItemKind): ApiResult<List<LinkCandidate>> = ApiResult.Err(ApiError.Unsupported)
 }
 
 class NetworkEntityLinkSource(private val api: EntityLinkApi) : EntityLinkSource {
@@ -72,9 +117,41 @@ class NetworkEntityLinkSource(private val api: EntityLinkApi) : EntityLinkSource
 	override suspend fun setLinkFollowsDate(linkId: String, follow: Boolean): ApiResult<EntityLinkDto> =
 		apiCall { api.followEntityLink(linkId, EntityLinkFollowRequest(follow)).link }
 
+	override suspend fun addEntityLink(
+		self: LinkItemKind,
+		selfId: String,
+		other: LinkItemKind,
+		otherId: String,
+	): ApiResult<EntityLinkDto> =
+		apiCall { api.addEntityLink(EntityLinkCreateRequest(self.wire, selfId, other.wire, otherId)).link }
+
+	override suspend fun linkCandidates(kind: LinkItemKind): ApiResult<List<LinkCandidate>> = apiCall {
+		when (kind) {
+			LinkItemKind.TASK -> api.linkTaskCandidates().tasks
+				.filter { it.completedAt == null }
+				.map { LinkCandidate(it.id, it.title, it.dueDate?.take(DATE_CHARS)) }
+			LinkItemKind.EVENT -> {
+				val today = LocalDate.now()
+				api.linkEventCandidates(today.minusDays(EVENT_DAYS_BACK).toString(), today.plusDays(EVENT_DAYS_AHEAD).toString())
+					.events
+					.distinctBy { it.id.substringBefore('~') }
+					.map { LinkCandidate(it.id.substringBefore('~'), it.title, it.start.take(DATE_CHARS)) }
+			}
+			LinkItemKind.GROCERY_ITEM -> listOf("mine", "family").flatMap { scope ->
+				runCatching { api.linkGroceryCandidates(scope).items }.getOrDefault(emptyList())
+					.map { LinkCandidate(it.id, it.name, scope) }
+			}
+			LinkItemKind.BILL -> emptyList()
+		}
+	}
+
 	override suspend fun removeEntityLink(linkId: String): ApiResult<Unit> =
 		when (val result = apiCall { api.removeEntityLink(linkId) }) {
 			is ApiResult.Ok -> ApiResult.Ok(Unit)
 			is ApiResult.Err -> result
 		}
 }
+
+private const val DATE_CHARS = 10
+private const val EVENT_DAYS_BACK = 7L
+private const val EVENT_DAYS_AHEAD = 90L
