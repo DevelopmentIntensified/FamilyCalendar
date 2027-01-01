@@ -74,4 +74,53 @@ class EntityLinkContractTest {
 		assertEquals("/api/links/l1", delete.path)
 		assertTrue(removed is ApiResult.Ok)
 	}
+
+	@Test
+	fun `POST links sends both ends and parses the link`() = runBlocking {
+		server.enqueue(
+			MockResponse().setBody(
+				"""{"link":{"id":"l9","followDate":false,"other":{"kind":"event","id":"e1","title":"Recital"}}}""",
+			),
+		)
+
+		val result = repo.addEntityLink(LinkItemKind.TASK, "t1", LinkItemKind.EVENT, "e1")
+
+		val recorded = server.takeRequest()
+		assertEquals("POST", recorded.method)
+		assertEquals("/api/links", recorded.path)
+		val body = recorded.body.readUtf8()
+		assertTrue(body.contains("\"aKind\":\"task\""))
+		assertTrue(body.contains("\"bKind\":\"event\""))
+		result as ApiResult.Ok
+		assertEquals("l9", result.value.id)
+	}
+
+	@Test
+	fun `task candidates skip completed tasks`() = runBlocking {
+		server.enqueue(
+			MockResponse().setBody(
+				"""{"tasks":[{"id":"a","title":"Open","dueDate":"2027-01-05T10:00:00.000Z"},{"id":"b","title":"Done","completedAt":"2027-01-01T00:00:00Z"}]}""",
+			),
+		)
+
+		val result = repo.linkCandidates(LinkItemKind.TASK)
+
+		result as ApiResult.Ok
+		assertEquals(listOf("Open"), result.value.map { it.title })
+		assertEquals("2027-01-05", result.value.single().hint)
+	}
+
+	@Test
+	fun `event candidates collapse a series to its master id`() = runBlocking {
+		server.enqueue(
+			MockResponse().setBody(
+				"""{"events":[{"id":"m1~2027-01-05","title":"Class","start":"2027-01-05T10:00:00Z"},{"id":"m1~2027-01-12","title":"Class","start":"2027-01-12T10:00:00Z"}]}""",
+			),
+		)
+
+		val result = repo.linkCandidates(LinkItemKind.EVENT)
+
+		result as ApiResult.Ok
+		assertEquals(listOf("m1"), result.value.map { it.id })
+	}
 }
