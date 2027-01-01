@@ -76,6 +76,7 @@ export const FEED_COPY = {
 	needsUrl: 'Enter the feed address, like https://leases.example.com/calendar.ics.',
 	unreachable: 'Could not reach that feed. Check the address opens in your browser.',
 	notCalendar: 'That address did not return a calendar (.ics) file.',
+	gone: 'That feed address no longer works. It may have been replaced or turned off: get the new link and subscribe again.',
 	refused: 'The feed refused the request. If its address needs a token, use the full private link.',
 	tooLarge: 'That feed is too large to read (over 5 MB).',
 	tooMany: 'You can subscribe to at most 10 feeds.',
@@ -125,6 +126,7 @@ async function fetchFeed(
 	} catch {
 		return { problem: FEED_COPY.unreachable };
 	}
+	if (response.status === 404 || response.status === 410) return { problem: FEED_COPY.gone };
 	if (response.status === 401 || response.status === 403) return { problem: FEED_COPY.refused };
 	if (!response.ok) return { problem: FEED_COPY.unreachable };
 	if (response.body.length > MAX_FEED_BYTES) return { problem: FEED_COPY.tooLarge };

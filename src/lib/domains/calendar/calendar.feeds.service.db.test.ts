@@ -156,6 +156,63 @@ describe('feeds', () => {
 	});
 });
 
+describe('leases feed format', () => {
+	rollbackTest(
+		'a 404 says the link is gone, a 503 keeps the events, an ongoing stay moves in place',
+		async (db) => {
+			const { http, ctx, actor } = await setup(db);
+			const feedText = (end: string) =>
+				[
+					'BEGIN:VCALENDAR',
+					'BEGIN:VEVENT',
+					'UID:stay-7@lease-signing',
+					'SUMMARY:Stay: Room 2',
+					'CATEGORIES:Stay',
+					'X-LEASE-SIGNING-ONGOING:TRUE',
+					'DTSTART;VALUE=DATE:20270101',
+					`DTEND;VALUE=DATE:${end}`,
+					'END:VEVENT',
+					'BEGIN:VEVENT',
+					'UID:lease-3@lease-signing',
+					'SUMMARY:Lease: Room 2',
+					'CATEGORIES:Lease',
+					'DTSTART;VALUE=DATE:20270101',
+					'DTEND;VALUE=DATE:20270201',
+					'END:VEVENT',
+					'END:VCALENDAR'
+				].join('\r\n');
+			http.reply(URL_, { body: feedText('20280101') });
+			const { feed } = await addFeed(ctx, actor, {
+				url: URL_,
+				name: 'Leases',
+				calendarId: 'cal-feed'
+			});
+			expect(await titles(db)).toEqual(['Lease: Room 2', 'Stay: Room 2']);
+			const [stay] = await db.select().from(events).where(eq(events.title, 'Stay: Room 2'));
+			expect(new Date(stay!.end!).toISOString().slice(0, 10)).toBe('2027-12-31');
+
+			http.reply(URL_, { status: 503, body: '' });
+			await expect(syncFeed(ctx, actor, feed.id)).rejects.toMatchObject({
+				message: FEED_COPY.unreachable
+			});
+			expect(await titles(db)).toHaveLength(2);
+
+			http.reply(URL_, { body: feedText('20280201') });
+			expect(await syncFeed(ctx, actor, feed.id)).toMatchObject({
+				added: 0,
+				updated: 1,
+				removed: 0
+			});
+
+			http.reply(URL_, { status: 404, body: '' });
+			await expect(syncFeed(ctx, actor, feed.id)).rejects.toMatchObject({
+				message: FEED_COPY.gone
+			});
+			expect(await titles(db)).toHaveLength(2);
+		}
+	);
+});
+
 describe('refreshAllFeeds', () => {
 	rollbackTest(
 		'reads every feed as its owner; one failing feed does not stop the rest',
