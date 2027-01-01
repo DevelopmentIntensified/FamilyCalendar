@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package com.familyplanz.app.ui.auth
 
 import android.content.Intent
