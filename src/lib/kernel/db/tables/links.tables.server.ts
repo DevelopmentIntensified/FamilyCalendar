@@ -6,7 +6,7 @@
  *
  * Doc: src/lib/kernel/README.md#database
  */
-import { index, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, index, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { systemIds } from '../../ids/ids';
 import { users } from './identity.tables.server';
 
@@ -21,6 +21,8 @@ export const entityLinks = pgTable(
 		aId: text('a_id').notNull(),
 		bKind: text('b_kind').notNull(),
 		bId: text('b_id').notNull(),
+		// A Task <-> Event link whose Task due date follows the Event start (033).
+		followDate: boolean('follow_date').notNull().default(false),
 		createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
 		createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
 			.defaultNow()

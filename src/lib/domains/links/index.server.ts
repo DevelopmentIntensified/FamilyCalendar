@@ -8,14 +8,33 @@
  */
 import type { Actor } from '$lib/kernel/ctx/actor';
 import type { Ctx } from '$lib/kernel/ctx/ctx.server';
-import { completeTasksOfCheckedItem } from './links.service.server';
+import { completeTasksOfCheckedItem, moveFollowingTasks } from './links.service.server';
 
-export { addLink, completeTasksOfCheckedItem, listLinks, removeLink } from './links.service.server';
-export { createLinkEndpoint, deleteLinkEndpoint, listLinksEndpoint } from './links.http.server';
+export {
+	addLink,
+	completeTasksOfCheckedItem,
+	listLinks,
+	moveFollowingTasks,
+	removeLink,
+	setLinkFollowsDate
+} from './links.service.server';
+export {
+	createLinkEndpoint,
+	deleteLinkEndpoint,
+	listLinksEndpoint,
+	patchLinkEndpoint
+} from './links.http.server';
 
 /** A checked shopping item completes the Tasks whose linked shopping is all done. */
 export const groceryLinksPort = {
 	afterItemChecked: async (ctx: Ctx, actor: Actor, itemId: string): Promise<void> => {
 		await completeTasksOfCheckedItem(ctx, actor, itemId);
+	}
+};
+
+/** An Event's start moved: the Tasks that follow it move their due date. */
+export const eventLinksPort = {
+	afterEventStartChanged: async (ctx: Ctx, eventId: string, startIso: string): Promise<void> => {
+		await moveFollowingTasks(ctx, eventId, startIso);
 	}
 };

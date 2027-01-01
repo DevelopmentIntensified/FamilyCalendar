@@ -10,7 +10,8 @@ const wire = (
 	title: string
 ): LinkWire => ({
 	id,
-	other: { kind, id: otherId, title, at: null, done: false, amountCents: null }
+	other: { kind, id: otherId, title, at: null, done: false, amountCents: null },
+	followDate: false
 });
 
 function fakeApi(overrides: Partial<LinksApi> = {}): LinksApi {

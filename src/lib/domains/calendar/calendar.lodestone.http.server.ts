@@ -13,6 +13,14 @@ import {
 	saveLodestoneLink,
 	syncLodestone
 } from './calendar.lodestone.service.server';
+import {
+	addPersonDocument,
+	getEventPeople,
+	listLodestonePeople,
+	listPersonDocuments,
+	removePersonDocument,
+	setEventPeople
+} from './calendar.lodestone.person.service.server';
 
 const LodestoneLinkBody = z.object(
 	{
@@ -65,4 +73,73 @@ export const syncLodestoneEndpoint = endpoint({
 		message: 'Syncing too often. Wait a minute.'
 	},
 	handle: async ({ ctx, actor }) => ok(await syncLodestone(ctx, actor))
+});
+
+// --- people on events and documents on a person (#366) ------------------------
+
+const IdParams = z.object({ id: z.string().min(1).max(200) });
+const PersonDocParams = z.object({
+	id: z.string().min(1).max(200),
+	docId: z.string().min(1).max(200)
+});
+const EventPeopleBody = z.object(
+	{
+		people: z
+			.array(z.object({ contactId: z.string().min(1).max(200), name: z.string().max(200) }))
+			.max(50)
+	},
+	{ error: 'Invalid JSON' }
+);
+const PersonDocumentBody = z.object(
+	{ title: z.string().max(200).optional().default(''), url: z.string().max(2000) },
+	{ error: 'Invalid JSON' }
+);
+
+/** `GET /api/lodestone/people`: everyone in Lodestone, for the tag picker. */
+export const listLodestonePeopleEndpoint = endpoint({
+	auth: 'user',
+	rateLimit: { scope: 'lodestone-people', limit: 30, windowMs: 60_000, message: 'Too many tries.' },
+	handle: async ({ ctx, actor }) => ok(await listLodestonePeople(ctx, actor))
+});
+
+/** `GET /api/lodestone/events/[id]/people`: who is tagged on an Event. */
+export const getEventPeopleEndpoint = endpoint({
+	auth: 'user',
+	params: IdParams,
+	handle: async ({ ctx, actor, params }) => ok(await getEventPeople(ctx, actor, params.id))
+});
+
+/** `PUT /api/lodestone/events/[id]/people`: replace the tags, then sync. */
+export const setEventPeopleEndpoint = endpoint({
+	auth: 'user',
+	params: IdParams,
+	body: EventPeopleBody,
+	rateLimit: { scope: 'lodestone-tag', limit: 30, windowMs: 60_000, message: 'Too many tries.' },
+	handle: async ({ ctx, actor, params, body }) =>
+		ok(await setEventPeople(ctx, actor, params.id, { people: body.people }))
+});
+
+/** `GET /api/lodestone/people/[id]/documents`. */
+export const listPersonDocumentsEndpoint = endpoint({
+	auth: 'user',
+	params: IdParams,
+	handle: async ({ ctx, actor, params }) => ok(await listPersonDocuments(ctx, actor, params.id))
+});
+
+/** `POST /api/lodestone/people/[id]/documents`: link a document to a person. */
+export const addPersonDocumentEndpoint = endpoint({
+	auth: 'user',
+	params: IdParams,
+	body: PersonDocumentBody,
+	rateLimit: { scope: 'lodestone-doc', limit: 30, windowMs: 60_000, message: 'Too many tries.' },
+	handle: async ({ ctx, actor, params, body }) =>
+		ok(await addPersonDocument(ctx, actor, params.id, body))
+});
+
+/** `DELETE /api/lodestone/people/[id]/documents/[docId]`. */
+export const removePersonDocumentEndpoint = endpoint({
+	auth: 'user',
+	params: PersonDocParams,
+	handle: async ({ ctx, actor, params }) =>
+		ok(await removePersonDocument(ctx, actor, params.id, params.docId))
 });

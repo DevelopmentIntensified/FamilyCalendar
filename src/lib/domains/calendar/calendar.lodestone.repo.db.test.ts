@@ -59,7 +59,7 @@ describe('lodestone links', () => {
 		});
 		await db.delete(events).where(eq(events.id, event?.id ?? ''));
 		expect(await listLodestoneEventLinks(db, user.id)).toEqual([
-			{ lodestoneEventId: 'e1', eventId: null, direction: 'in' }
+			{ lodestoneEventId: 'e1', eventId: null, direction: 'in', fingerprint: null }
 		]);
 	});
 

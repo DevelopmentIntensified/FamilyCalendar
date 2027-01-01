@@ -33,6 +33,8 @@ Domain words come from [CONTEXT.md](../../../../CONTEXT.md); use them exactly. A
   - `LinkKind`, `LinkRef`, `LinkEndWire`, `LinkWire`, `LinkListResponse` — types.
 - `index.server.ts`:
   - `addLink`, `listLinks`, `removeLink`, `completeTasksOfCheckedItem` — the use-cases.
+  - `setLinkFollowsDate`, `moveFollowingTasks` — a Task <-> Event link may make the Task's due date follow the Event start (migration 033); `PATCH /api/links/[id] {followDate}`.
+  - `eventLinksPort` — the adapter wired into calendar's optional `eventLinks` port (an Event's start moved).
   - `groceryLinksPort` — the adapter wired into groceries' optional `groceryLinks` port.
   - `listLinksEndpoint`, `createLinkEndpoint`, `deleteLinkEndpoint` — the `/api/links` handlers.
 - `ui/index.ts`:
@@ -53,6 +55,7 @@ Domain words come from [CONTEXT.md](../../../../CONTEXT.md); use them exactly. A
 - Deleting one side deletes the link, never the other side — `links.service.db.test.ts › deleting either side…`.
 
 - A checked-off shopping item completes a linked Task only when ALL its linked items are checked, never reopens it, skips recurring Tasks — `links.service.db.test.ts › completeTasksOfCheckedItem`.
+- A following Task takes the Event start when switched on and whenever the Event start moves; completed, recurring and listed Tasks keep their date — `links.service.db.test.ts › date follow`.
 
 ## Depends on
 

@@ -73,6 +73,26 @@ export async function insertLink(
 	return row ?? null;
 }
 
+export async function setLinkFollowDate(db: Db, id: string, followDate: boolean): Promise<void> {
+	await db.update(entityLinks).set({ followDate }).where(eq(entityLinks.id, id));
+}
+
+/** The following Task <-> Event link rows of one Event. */
+export async function listFollowingLinksOfEvent(db: Db, eventId: string): Promise<EntityLinkRow[]> {
+	return await db
+		.select()
+		.from(entityLinks)
+		.where(
+			and(
+				eq(entityLinks.followDate, true),
+				or(
+					and(eq(entityLinks.aKind, 'event'), eq(entityLinks.aId, eventId)),
+					and(eq(entityLinks.bKind, 'event'), eq(entityLinks.bId, eventId))
+				)
+			)
+		);
+}
+
 export async function deleteLinkById(db: Db, id: string): Promise<void> {
 	await db.delete(entityLinks).where(eq(entityLinks.id, id));
 }

@@ -5,8 +5,8 @@
  * Doc: ./README.md#public-interface
  */
 import { created, endpoint, ok } from '$lib/kernel/http/endpoint.server';
-import { LinkCreateBody, LinkListQuery, LinkRouteParams } from './links.contract';
-import { addLink, listLinks, removeLink } from './links.service.server';
+import { LinkCreateBody, LinkListQuery, LinkPatchBody, LinkRouteParams } from './links.contract';
+import { addLink, listLinks, removeLink, setLinkFollowsDate } from './links.service.server';
 
 /** `GET /api/links?kind=&id=` -> `{links}`: the other end of every link on that item. */
 export const listLinksEndpoint = endpoint({
@@ -37,4 +37,15 @@ export const deleteLinkEndpoint = endpoint({
 		await removeLink(ctx, actor, { linkId: params.id });
 		return ok({ success: true });
 	}
+});
+
+/** `PATCH /api/links/[id] {followDate}` -> `{link}`: the Task's due date follows the Event start. */
+export const patchLinkEndpoint = endpoint({
+	auth: 'user',
+	params: LinkRouteParams,
+	body: LinkPatchBody,
+	handle: async ({ ctx, actor, params, body }) =>
+		ok({
+			link: await setLinkFollowsDate(ctx, actor, { linkId: params.id, followDate: body.followDate })
+		})
 });

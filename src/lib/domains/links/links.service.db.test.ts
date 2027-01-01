@@ -14,7 +14,14 @@ import { testCtx } from '$lib/kernel/testing/testCtx.server';
 import { rollbackTest } from '$lib/kernel/testing/testDb.server';
 import { seedGroceryItem } from '$lib/domains/groceries/groceries.fixtures.server';
 import { addMember, seedTask, seedTaskFamily } from '$lib/domains/tasks/tasks.fixtures.server';
-import { addLink, completeTasksOfCheckedItem, listLinks, removeLink } from './links.service.server';
+import {
+	addLink,
+	completeTasksOfCheckedItem,
+	listLinks,
+	moveFollowingTasks,
+	removeLink,
+	setLinkFollowsDate
+} from './links.service.server';
 
 const NOW = '2026-03-01T09:00:00.000Z';
 
@@ -234,4 +241,80 @@ describe('completeTasksOfCheckedItem', () => {
 		// A second check-off never toggles the Task back open.
 		expect(await completeTasksOfCheckedItem(ctx, actor, b.id)).toEqual([]);
 	});
+});
+
+describe('date follow', () => {
+	rollbackTest(
+		'a following Task takes the Event start now and when it moves; others do not',
+		async (db) => {
+			const mia = await seedUser(db);
+			const actor = actorFromUser(mia, 'session');
+			const ctx = testCtx({ db, now: NOW });
+			const event = await seedEvent(db, mia.id, 'Recital');
+			const follower = await seedTask(db, { title: 'Bring flowers', userId: mia.id });
+			const bystander = await seedTask(db, { title: 'Stretch', userId: mia.id });
+			const item = await seedGroceryItem(db, { userId: mia.id });
+			const a = await addLink(ctx, actor, {
+				x: { kind: 'task', id: follower.id },
+				y: { kind: 'event', id: event.id }
+			});
+			await addLink(ctx, actor, {
+				x: { kind: 'task', id: bystander.id },
+				y: { kind: 'event', id: event.id }
+			});
+			const groceryLink = await addLink(ctx, actor, {
+				x: { kind: 'task', id: follower.id },
+				y: { kind: 'grocery_item', id: item.id }
+			});
+
+			await expect(
+				setLinkFollowsDate(ctx, actor, { linkId: groceryLink.link.id, followDate: true })
+			).rejects.toMatchObject({ code: 'invalid' });
+
+			const wire = await setLinkFollowsDate(ctx, actor, { linkId: a.link.id, followDate: true });
+			expect(wire.followDate).toBe(true);
+			const due = async (id: string) =>
+				(await db.select().from(tasks).where(eq(tasks.id, id)))[0].dueDate;
+			expect(new Date((await due(follower.id)) as string).toISOString()).toBe(NOW);
+
+			const moved = '2026-03-05T15:00:00.000Z';
+			expect(await moveFollowingTasks(ctx, event.id, moved)).toEqual([follower.id]);
+			expect(new Date((await due(follower.id)) as string).toISOString()).toBe(moved);
+			expect(await due(bystander.id)).toBeNull();
+
+			await setLinkFollowsDate(ctx, actor, { linkId: a.link.id, followDate: false });
+			expect(await moveFollowingTasks(ctx, event.id, NOW)).toEqual([]);
+		}
+	);
+
+	rollbackTest(
+		'a stranger cannot switch a link, and a completed Task keeps its date',
+		async (db) => {
+			const mia = await seedUser(db);
+			const eve = await seedUser(db);
+			const ctx = testCtx({ db, now: NOW });
+			const event = await seedEvent(db, mia.id);
+			const task = await seedTask(db, {
+				title: 'T',
+				userId: mia.id,
+				completedAt: NOW,
+				dueDate: '2026-01-01T00:00:00.000Z'
+			});
+			const { link } = await addLink(ctx, actorFromUser(mia, 'session'), {
+				x: { kind: 'task', id: task.id },
+				y: { kind: 'event', id: event.id }
+			});
+			await expect(
+				setLinkFollowsDate(ctx, actorFromUser(eve, 'session'), {
+					linkId: link.id,
+					followDate: true
+				})
+			).rejects.toMatchObject({ code: 'notFound' });
+			await setLinkFollowsDate(ctx, actorFromUser(mia, 'session'), {
+				linkId: link.id,
+				followDate: true
+			});
+			expect(await moveFollowingTasks(ctx, event.id, '2026-05-01T00:00:00.000Z')).toEqual([]);
+		}
+	);
 });
