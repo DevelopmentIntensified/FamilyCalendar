@@ -53,6 +53,7 @@ import {
 import {
 	checkGroceryItem,
 	deleteGroceryColour,
+	findGroceryItemsByIds,
 	incrementGroceryMemory,
 	insertGroceryItem,
 	insertGroceryMemory,
@@ -365,4 +366,17 @@ export async function loadGroceriesPage(
 		leg<string[]>(knownStoresLeg, [])
 	]);
 	return { mine, family, hasFamily: !!familyId, userId: actor.id, familyId, colours, knownStores };
+}
+
+/**
+ * The Grocery Items among `ids` the actor may see: their own Mine rows and their
+ * family's list. Anything else reads as absent (for `links`, which holds ids).
+ */
+export async function listReadableGroceryItems(
+	ctx: Ctx,
+	actor: Actor,
+	ids: readonly string[]
+): Promise<GroceryItemRow[]> {
+	const familyId = await familyIdForActor(ctx, actor);
+	return await findGroceryItemsByIds(ctx.db, ids, { userId: actor.id, familyId });
 }

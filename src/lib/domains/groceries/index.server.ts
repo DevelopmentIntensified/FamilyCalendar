@@ -15,6 +15,7 @@ export {
 	listGroceryItems,
 	listGroceryKnownStores,
 	listGroceryStoreColours,
+	listReadableGroceryItems,
 	loadGroceriesPage,
 	setGroceryStoreColour,
 	suggestGroceryStore,
