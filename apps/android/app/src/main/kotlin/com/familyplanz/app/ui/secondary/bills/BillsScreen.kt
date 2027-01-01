@@ -80,7 +80,13 @@ private fun ConnectCard(knownAddress: String, busy: Boolean, onConnect: (String,
 	PageCard {
 		CardHeading("Connect Budget")
 		PageLead("In Budget open Settings, Connected apps, make a token, and paste it here with your Budget address.")
-		OutlinedTextField(address, { address = it }, label = { Text("Budget address") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("budget-address"))
+		OutlinedTextField(
+			address,
+			{ address = it },
+			label = { Text("Budget address") },
+			singleLine = true,
+			modifier = Modifier.fillMaxWidth().testTag("budget-address"),
+		)
 		OutlinedTextField(
 			token,
 			{ token = it },

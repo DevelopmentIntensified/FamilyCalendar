@@ -50,6 +50,7 @@ internal fun webRetrofit(services: AppServices): Retrofit =
  * L5's DI seam for the menu pages (Task stats, Archive, Report a Bug, Import, Print): their sources and ViewModel factories.
  * Each `…Override` is a test seam; production leaves it null and reads the network.
  */
+@Suppress("TooManyFunctions")
 class SecondaryModule(val services: AppServices) {
 	private val retrofit by lazy { webRetrofit(services) }
 

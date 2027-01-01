@@ -44,8 +44,18 @@ class BudgetContractTest {
 
 	@Test
 	fun `bills and mark paid use Budget ids`() = runBlocking {
-		server.enqueue(MockResponse().setBody("""{"bills":[{"id":"rent:2027-01","title":"Rent","amount":1200.5,"dueDate":"2027-01-01","overdue":true,"extra":1}]}"""))
-		server.enqueue(MockResponse().setBody("""{"bill":{"id":"rent:2027-01","title":"Rent","amount":1200.5,"dueDate":"2027-01-01","paid":true},"alreadyPaid":false}"""))
+		server.enqueue(
+			MockResponse().setBody(
+				"""{"bills":[{"id":"rent:2027-01","title":"Rent","amount":1200.5,""" +
+					""""dueDate":"2027-01-01","overdue":true,"extra":1}]}""",
+			),
+		)
+		server.enqueue(
+			MockResponse().setBody(
+				"""{"bill":{"id":"rent:2027-01","title":"Rent","amount":1200.5,""" +
+					""""dueDate":"2027-01-01","paid":true},"alreadyPaid":false}""",
+			),
+		)
 
 		val bills = (source.bills() as ApiResult.Ok).value
 		val paid = (source.markPaid("rent:2027-01") as ApiResult.Ok).value
