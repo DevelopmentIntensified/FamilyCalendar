@@ -54,7 +54,7 @@ val LocalDocumentLinks = staticCompositionLocalOf<DocumentLinkSource?> { null }
  * stored on the server; nothing is downloaded here.
  */
 @Composable
-@Suppress("LongMethod")
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 fun DocumentLinksSection(kind: DocumentLinkKind, id: String) {
 	val source = LocalDocumentLinks.current ?: return
 	val uriHandler = LocalUriHandler.current

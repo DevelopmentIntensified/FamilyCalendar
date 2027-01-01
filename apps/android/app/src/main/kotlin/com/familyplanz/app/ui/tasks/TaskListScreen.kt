@@ -172,6 +172,7 @@ private fun TasksContent(
 					)
 				}
 			}
+			item(key = "task-lists") { TaskListsCard(onChanged = actions.onRefresh) }
 			item(key = "focusing-now") {
 				state.tasks.firstOrNull { com.familyplanz.app.domain.isFocusing(it) }?.let { FocusingNowNote(it.title) }
 			}

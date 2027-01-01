@@ -48,6 +48,8 @@ data class TaskDto(
 	val phoneFocusStartedAt: String? = null,
 	/** #345: parked (not done, sorts below active work); absent on older servers = false. */
 	val inactive: Boolean? = null,
+	/** 029: the task list this task sits in; null/absent = the main list. */
+	val listId: String? = null,
 )
 
 @Serializable

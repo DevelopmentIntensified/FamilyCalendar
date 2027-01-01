@@ -107,7 +107,7 @@ export async function createTaskList(
 export async function updateTaskList(
 	ctx: Ctx,
 	actor: Actor,
-	input: { readonly listId: string; readonly patch: TaskListPatchBody }
+	input: { readonly listId: string; readonly patch: Partial<TaskListPatchBody> }
 ): Promise<TaskBatchWire> {
 	await requireList(ctx, actor, input.listId);
 	const { title, dueDate, displayMode, addTaskIds, removeTaskIds } = input.patch;
