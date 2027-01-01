@@ -10,6 +10,7 @@
 import { createApiClient, type ApiResult } from '$lib/kernel/client/apiClient';
 import type {
 	FocusSessionWire,
+	TaskBatchWire,
 	TaskCategoryWire,
 	TaskCreatePayload,
 	TaskListRowWire,
@@ -29,7 +30,9 @@ export function createTasksApi(client = createApiClient()) {
 		// --- Tasks --------------------------------------------------------------
 		listForEvent: (eventId: string): Promise<ApiResult<{ tasks: TaskListRowWire[] }>> =>
 			client.request('GET', `/api/tasks?eventId=${encodeURIComponent(eventId)}`),
-		create: (body: TaskCreatePayload): Promise<ApiResult<{ success: true; task: TaskWithTagsWire }>> =>
+		create: (
+			body: TaskCreatePayload
+		): Promise<ApiResult<{ success: true; task: TaskWithTagsWire }>> =>
 			client.request('POST', '/api/tasks', body),
 		update: (taskId: string, body: TaskUpdatePayload): Promise<ApiResult<TaskMutationAnswer>> =>
 			client.request('PUT', `/api/tasks/${encodeURIComponent(taskId)}`, body),
@@ -43,10 +46,41 @@ export function createTasksApi(client = createApiClient()) {
 			client.request('GET', '/api/task-categories'),
 		addCategory: (name: string): Promise<ApiResult<{ category: TaskCategoryWire }>> =>
 			client.request('POST', '/api/task-categories', { name }),
-		renameCategory: (categoryId: string, name: string): Promise<ApiResult<{ category: TaskCategoryWire }>> =>
+		renameCategory: (
+			categoryId: string,
+			name: string
+		): Promise<ApiResult<{ category: TaskCategoryWire }>> =>
 			client.request('PATCH', `/api/task-categories/${encodeURIComponent(categoryId)}`, { name }),
 		removeCategory: (categoryId: string): Promise<ApiResult<{ success: true }>> =>
 			client.request('DELETE', `/api/task-categories/${encodeURIComponent(categoryId)}`),
+
+		// --- Task lists (029) ---------------------------------------------------
+		listLists: (): Promise<ApiResult<{ lists: TaskBatchWire[] }>> =>
+			client.request('GET', '/api/task-lists'),
+		createList: (body: {
+			title: string;
+			dueDate?: string | null;
+			displayMode?: 'single' | 'expanded';
+			taskIds?: string[];
+		}): Promise<ApiResult<{ list: TaskBatchWire }>> =>
+			client.request('POST', '/api/task-lists', body),
+		updateList: (
+			listId: string,
+			body: {
+				title?: string;
+				dueDate?: string | null;
+				displayMode?: 'single' | 'expanded';
+				addTaskIds?: string[];
+				removeTaskIds?: string[];
+			}
+		): Promise<ApiResult<{ list: TaskBatchWire }>> =>
+			client.request('PATCH', `/api/task-lists/${encodeURIComponent(listId)}`, body),
+		deleteList: (listId: string): Promise<ApiResult<{ success: true }>> =>
+			client.request('DELETE', `/api/task-lists/${encodeURIComponent(listId)}`),
+		setListDone: (listId: string, done: boolean): Promise<ApiResult<{ list: TaskBatchWire }>> =>
+			client.request('POST', `/api/task-lists/${encodeURIComponent(listId)}/done`, { done }),
+		archiveList: (listId: string): Promise<ApiResult<{ archivedTaskIds: string[] }>> =>
+			client.request('POST', `/api/task-lists/${encodeURIComponent(listId)}/archive`),
 
 		// --- TaskFocus ----------------------------------------------------------
 		/** The device command channel; `stop` may carry no task id. */
