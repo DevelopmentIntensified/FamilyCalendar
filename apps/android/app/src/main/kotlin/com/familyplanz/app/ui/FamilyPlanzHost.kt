@@ -36,6 +36,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.familyplanz.app.AppModules
 import com.familyplanz.app.data.SsoInbox
+import com.familyplanz.app.ui.tasks.LocalTaskLists
 import com.familyplanz.app.ui.auth.SessionCredentials
 import com.familyplanz.app.ui.auth.SignInActions
 import com.familyplanz.app.ui.auth.SignInScreen
@@ -114,6 +115,9 @@ fun FamilyPlanzHost(
 					LocalViewModelStoreOwner provides state.lanes,
 					LocalAppModules provides modules,
 					LocalShell provides session.shell,
+					LocalDocumentLinks provides modules.documentLinks,
+					LocalEntityLinks provides modules.entityLinks,
+					LocalTaskLists provides modules.taskLists,
 				) {
 					// Owner 2026-11-03: open on the user's default view (Dashboard or Calendar).
 					LaunchedEffect(state) { nav.applyStart(modules.session.startRoute) }

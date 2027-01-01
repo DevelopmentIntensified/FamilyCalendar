@@ -47,6 +47,7 @@ import m029 from '../../../../../sql/migrations/029-task-lists.sql?raw';
 import m030 from '../../../../../sql/migrations/030-entity-links.sql?raw';
 import m031 from '../../../../../sql/migrations/031-ics-feeds-document-links.sql?raw';
 import m032 from '../../../../../sql/migrations/032-task-list-prior-dates.sql?raw';
+import m033 from '../../../../../sql/migrations/033-entity-links-follow-date.sql?raw';
 import m034 from '../../../../../sql/migrations/034-lodestone-people-sync.sql?raw';
 
 export type BundledMigration = { name: string; sql: string };
@@ -86,6 +87,7 @@ const MIGRATIONS: BundledMigration[] = [
 	{ name: '030-entity-links.sql', sql: m030 },
 	{ name: '031-ics-feeds-document-links.sql', sql: m031 },
 	{ name: '032-task-list-prior-dates.sql', sql: m032 },
+	{ name: '033-entity-links-follow-date.sql', sql: m033 },
 	{ name: '034-lodestone-people-sync.sql', sql: m034 }
 ];
 

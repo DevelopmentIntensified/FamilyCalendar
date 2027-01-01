@@ -22,6 +22,8 @@ export function createLinksApi(client = createApiClient(), now: () => number = D
 			b: { kind: LinkKind; id: string }
 		): Promise<ApiResult<{ link: LinkWire }>> =>
 			client.request('POST', '/api/links', { aKind: a.kind, aId: a.id, bKind: b.kind, bId: b.id }),
+		setFollowDate: (linkId: string, followDate: boolean): Promise<ApiResult<{ link: LinkWire }>> =>
+			client.request('PATCH', `/api/links/${encodeURIComponent(linkId)}`, { followDate }),
 		remove: (linkId: string): Promise<ApiResult<{ success: true }>> =>
 			client.request('DELETE', `/api/links/${encodeURIComponent(linkId)}`),
 

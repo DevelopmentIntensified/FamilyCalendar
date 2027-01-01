@@ -786,6 +786,8 @@ export type TaskPageRow = {
 	readonly eventStart: string | null;
 	/** Parked: not done, not deleted, sinks below active rows (#345). Absent = active. */
 	readonly inactive?: boolean;
+	/** 029: the task list this Task sits in (null/absent = the main list). */
+	readonly listId?: string | null;
 	/** #347: the caller's own (web/phone) focus — closed minutes, the open start and its id. */
 	readonly phoneFocusMinutes?: number;
 	readonly phoneFocusStartedAt?: string | null;

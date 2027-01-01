@@ -43,6 +43,7 @@ import {
 	listDocumentLinks,
 	listFeedLinks,
 	listFeeds,
+	listFeedsDueForRefresh,
 	markFeedResult,
 	saveFeedLink
 } from './calendar.feeds.repo.server';
@@ -75,6 +76,7 @@ export const FEED_COPY = {
 	needsUrl: 'Enter the feed address, like https://leases.example.com/calendar.ics.',
 	unreachable: 'Could not reach that feed. Check the address opens in your browser.',
 	notCalendar: 'That address did not return a calendar (.ics) file.',
+	gone: 'That feed address no longer works. It may have been replaced or turned off: get the new link and subscribe again.',
 	refused: 'The feed refused the request. If its address needs a token, use the full private link.',
 	tooLarge: 'That feed is too large to read (over 5 MB).',
 	tooMany: 'You can subscribe to at most 10 feeds.',
@@ -124,6 +126,7 @@ async function fetchFeed(
 	} catch {
 		return { problem: FEED_COPY.unreachable };
 	}
+	if (response.status === 404 || response.status === 410) return { problem: FEED_COPY.gone };
 	if (response.status === 401 || response.status === 403) return { problem: FEED_COPY.refused };
 	if (!response.ok) return { problem: FEED_COPY.unreachable };
 	if (response.body.length > MAX_FEED_BYTES) return { problem: FEED_COPY.tooLarge };
@@ -362,4 +365,36 @@ export async function removeEventLink(ctx: Ctx, actor: Actor, eventId: string, l
 		{ kind: 'event', id: masterId, ownedByActor: master?.ownerId === actor.id },
 		linkId
 	);
+}
+
+// --- scheduled refresh -----------------------------------------------------
+
+/** Most feeds one scheduled run reads: the longest-unsynced first, so every feed gets its turn. */
+export const FEED_REFRESH_LIMIT = 100;
+
+export interface FeedRefreshReport {
+	readonly feeds: number;
+	readonly failed: number;
+}
+
+/**
+ * The daily refresh of every subscribed feed (run from the tasks-sweep cron).
+ * Each feed is read as its owner would; one failing feed records its reason
+ * on itself and never stops the others.
+ */
+export async function refreshAllFeeds(
+	ctx: Ctx,
+	limit: number = FEED_REFRESH_LIMIT
+): Promise<FeedRefreshReport> {
+	const due = await listFeedsDueForRefresh(ctx.db, limit);
+	let failed = 0;
+	for (const feed of due) {
+		const owner: Actor = { id: feed.userId, email: null, isAdmin: false, via: 'session' };
+		try {
+			await syncFeed(ctx, owner, feed.id);
+		} catch {
+			failed++;
+		}
+	}
+	return { feeds: due.length, failed };
 }

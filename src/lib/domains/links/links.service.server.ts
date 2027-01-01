@@ -17,8 +17,14 @@ import type { EntityLinkRow } from '$lib/kernel/db/tables.server';
 import { getEventForViewer } from '$lib/domains/calendar/index.server';
 import { familyIdForActor } from '$lib/domains/family/index.server';
 import { listReadableGroceryItems } from '$lib/domains/groceries/index.server';
-import { getMutableTask, listReadableTasks } from '$lib/domains/tasks/index.server';
 import {
+	getMutableTask,
+	listReadableTasks,
+	moveTaskDueDate,
+	toggleTaskCompletion
+} from '$lib/domains/tasks/index.server';
+import {
+	LINK_FOLLOW_NEEDS_EVENT,
 	LINK_NEEDS_TASK,
 	LINK_NOT_FOUND,
 	LINK_SAME_ENTITY,
@@ -45,7 +51,9 @@ import {
 	findLinkById,
 	findLinkByPair,
 	insertLink,
-	listLinkRowsFor
+	listFollowingLinksOfEvent,
+	listLinkRowsFor,
+	setLinkFollowDate
 } from './links.repo.server';
 
 const REFUSAL_COPY = {
@@ -157,7 +165,7 @@ export async function listLinks(ctx: Ctx, actor: Actor, self: LinkRef): Promise<
 	const links: LinkWire[] = [];
 	rows.forEach((row, index) => {
 		const other = ends.get(refKey(others[index]));
-		if (other) links.push({ id: row.id, other });
+		if (other) links.push({ id: row.id, other, followDate: row.followDate });
 	});
 	return links;
 }
@@ -184,7 +192,12 @@ export async function addLink(
 	const otherWire = await requireEnd(ctx, actor, other);
 
 	const existing = await findLinkByPair(ctx.db, pair);
-	if (existing) return { link: { id: existing.id, other: otherWire }, created: false, self: task };
+	if (existing)
+		return {
+			link: { id: existing.id, other: otherWire, followDate: existing.followDate },
+			created: false,
+			self: task
+		};
 
 	if (
 		(await countLinksFor(ctx.db, task)) >= MAX_LINKS_PER_ENTITY ||
@@ -195,7 +208,11 @@ export async function addLink(
 	const row = await insertLink(ctx.db, { pair, createdBy: actor.id });
 	const stored = row ?? (await findLinkByPair(ctx.db, pair));
 	if (!stored) throw conflict(LINK_TOO_MANY);
-	return { link: { id: stored.id, other: otherWire }, created: row !== null, self: task };
+	return {
+		link: { id: stored.id, other: otherWire, followDate: stored.followDate },
+		created: row !== null,
+		self: task
+	};
 }
 
 /** Remove a link the actor made, or whose Task end they may mutate. */
@@ -210,4 +227,74 @@ export async function removeLink(
 	const mayMutate = task ? (await getMutableTask(ctx, actor, { taskId: task.id })) !== null : false;
 	if (row.createdBy !== actor.id && !mayMutate) throw notFound(LINK_NOT_FOUND);
 	await deleteLinkById(ctx.db, row.id);
+}
+
+/**
+ * A shopping item was just checked off: every OPEN, non-recurring Task linked to
+ * it whose linked shopping items are ALL checked is completed (as the actor, who
+ * must be allowed to mutate it). Un-checking never reopens a Task. Returns the
+ * ids it completed.
+ */
+export async function completeTasksOfCheckedItem(
+	ctx: Ctx,
+	actor: Actor,
+	itemId: string
+): Promise<string[]> {
+	const item: LinkRef = { kind: 'grocery_item', id: itemId };
+	const taskIds = (await listLinkRowsFor(ctx.db, item)).map((row) => otherEnd(pairOf(row), item));
+	const done: string[] = [];
+	for (const task of taskIds) {
+		if (task.kind !== 'task') continue;
+		const mutable = await getMutableTask(ctx, actor, { taskId: task.id });
+		if (!mutable || mutable.completedAt || mutable.recurrenceFrequency) continue;
+		const itemRefs = (await listLinkRowsFor(ctx.db, task))
+			.map((row) => otherEnd(pairOf(row), task))
+			.filter((ref) => ref.kind === 'grocery_item');
+		const ends = await resolveEnds(ctx, actor, itemRefs);
+		if (itemRefs.length === 0 || !itemRefs.every((ref) => ends.get(refKey(ref))?.done)) continue;
+		await toggleTaskCompletion(ctx, actor, { taskId: task.id });
+		done.push(task.id);
+	}
+	return done;
+}
+
+/**
+ * Make a Task <-> Event link's Task due date follow the Event start (or stop).
+ * Turning it on writes the Event's start onto the Task now. The actor must be
+ * able to mutate the Task; completed, recurring and listed Tasks keep their date.
+ */
+export async function setLinkFollowsDate(
+	ctx: Ctx,
+	actor: Actor,
+	input: { readonly linkId: string; readonly followDate: boolean }
+): Promise<LinkWire> {
+	const row = await findLinkById(ctx.db, input.linkId);
+	if (!row) throw notFound(LINK_NOT_FOUND);
+	const pair = pairOf(row);
+	const task = taskEnd(pair);
+	const event = [pair.a, pair.b].find((ref) => ref.kind === 'event');
+	if (!task || !event) throw invalid(LINK_FOLLOW_NEEDS_EVENT);
+	if (!(await getMutableTask(ctx, actor, { taskId: task.id }))) throw notFound(LINK_NOT_FOUND);
+	const eventWire = await requireEnd(ctx, actor, event);
+	await setLinkFollowDate(ctx.db, row.id, input.followDate);
+	if (input.followDate && eventWire.at) await moveTaskDueDate(ctx, task.id, eventWire.at);
+	return {
+		id: row.id,
+		other: await requireEnd(ctx, actor, task),
+		followDate: input.followDate
+	};
+}
+
+/** An Event's start moved: every Task following it gets the new due date. Returns the Task ids written. */
+export async function moveFollowingTasks(
+	ctx: Ctx,
+	eventId: string,
+	startIso: string
+): Promise<string[]> {
+	const moved: string[] = [];
+	for (const row of await listFollowingLinksOfEvent(ctx.db, eventId)) {
+		const task = taskEnd(pairOf(row));
+		if (task && (await moveTaskDueDate(ctx, task.id, startIso))) moved.push(task.id);
+	}
+	return moved;
 }

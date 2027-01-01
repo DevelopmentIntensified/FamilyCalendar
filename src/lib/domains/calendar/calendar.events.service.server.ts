@@ -321,6 +321,16 @@ export async function createEvent(
 }
 
 /**
+ * A higher-ranked module's reaction to an Event's start moving (links: Tasks
+ * that follow the Event's date). Optional on the ctx; a failure never fails the edit.
+ */
+export type CalendarPorts = {
+	readonly eventLinks?: {
+		afterEventStartChanged(ctx: Ctx, eventId: string, startIso: string): Promise<void>;
+	};
+};
+
+/**
  * `PUT /api/events/[id]`: `id` may be a composite occurrence id. A `scope:
  * 'this'` write on a recurring master stores an Exception Override (read access
  * is enough, attendee edits land on the master series and the answer is the
@@ -448,6 +458,17 @@ export async function updateEvent(
 
 	// #272: old + new calendar on a move.
 	void nudgeCalendarEventsChanged(ctx, actor, [existing.calendarId, updated.calendarId]);
+	if (patch.start && new Date(patch.start).getTime() !== new Date(existing.start).getTime()) {
+		try {
+			await (ctx as Ctx & CalendarPorts).eventLinks?.afterEventStartChanged(
+				ctx,
+				eventId,
+				new Date(patch.start).toISOString()
+			);
+		} catch (error) {
+			ctx.log.error('calendar_link_followup_failed', { error: String(error) });
+		}
+	}
 	return { kind: 'event', event: updated };
 }
 
