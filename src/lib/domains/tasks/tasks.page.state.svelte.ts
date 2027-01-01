@@ -289,8 +289,15 @@ export class TasksPageState {
 
 	// --- Filters --------------------------------------------------------------
 
+	/**
+	 * Tasks folded into a collapsed list's single row (029): the list panel shows
+	 * them, the main list does not. An expanded list leaves its Tasks in the list.
+	 */
+	hiddenTaskIds = $state<ReadonlySet<string>>(new Set());
+
 	private passesFilters(row: TaskPageRow): boolean {
 		return (
+			!this.hiddenTaskIds.has(row.id) &&
 			matchesTaskChip(row, this.chip) &&
 			matchesTaskTagFilter(row.tags, this.tagFilter) &&
 			matchesTaskSearch(row, this.searchQuery, this.memberName) &&
