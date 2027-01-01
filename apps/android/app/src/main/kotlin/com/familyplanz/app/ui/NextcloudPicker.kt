@@ -80,7 +80,12 @@ private fun PickerHeader(path: String, parent: String?, onUp: () -> Unit, onClos
 		if (parent != null) {
 			Text("Up", fontSize = 13.sp, color = Primary.P700, modifier = Modifier.clickable(role = Role.Button, onClick = onUp).padding(8.dp))
 		}
-		Text("Close", fontSize = 13.sp, color = FpTheme.colors.textMuted, modifier = Modifier.clickable(role = Role.Button, onClick = onClose).padding(8.dp))
+		Text(
+			"Close",
+			fontSize = 13.sp,
+			color = FpTheme.colors.textMuted,
+			modifier = Modifier.clickable(role = Role.Button, onClick = onClose).padding(8.dp),
+		)
 	}
 }
 
@@ -98,7 +103,12 @@ private fun PickerRow(entry: NextcloudEntryDto, onOpen: () -> Unit, onPick: () -
 				.padding(vertical = 10.dp),
 		)
 		if (entry.folder) {
-			Text("Link folder", fontSize = 12.sp, color = Primary.P700, modifier = Modifier.clickable(role = Role.Button, onClick = onPick).padding(8.dp))
+			Text(
+				"Link folder",
+				fontSize = 12.sp,
+				color = Primary.P700,
+				modifier = Modifier.clickable(role = Role.Button, onClick = onPick).padding(8.dp),
+			)
 		}
 	}
 }

@@ -84,7 +84,9 @@ class DocumentLinkContractTest {
 	fun `GET nextcloud browse sends the path and parses entries`() = runBlocking {
 		server.enqueue(
 			MockResponse().setBody(
-				"""{"path":"/Leases","parent":"","entries":[{"name":"a.pdf","path":"/Leases/a.pdf","folder":false,"mime":"application/pdf","url":"https://c.example.com/f/9"}]}""",
+				"""{"path":"/Leases","parent":"","entries":[""" +
+					"""{"name":"a.pdf","path":"/Leases/a.pdf","folder":false,""" +
+					""""mime":"application/pdf","url":"https://c.example.com/f/9"}]}""",
 			),
 		)
 
