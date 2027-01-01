@@ -30,7 +30,7 @@ interface TaskBoardApi {
 }
 
 /** Slices of the /api/tasks surface the phone consumes (spec, 2026-10-29). */
-interface FamilyPlanzApi : TaskCategoryApi, TaskBoardApi, FocusSessionApi, DocumentLinkApi, TaskListApi, EntityLinkApi {
+interface FamilyPlanzApi : TaskCategoryApi, TaskBoardApi, FocusSessionApi, DocumentLinkApi, TaskListApi, EntityLinkApi, EventPeopleApi {
 	@GET("api/tasks")
 	suspend fun tasks(): TaskListResponse
 

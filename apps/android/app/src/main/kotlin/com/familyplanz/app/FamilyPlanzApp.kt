@@ -62,6 +62,9 @@ class AppModules(services: AppServices) {
 	/** What tasks, events and shopping items are linked to (server migration 030); read by [com.familyplanz.app.ui.LocalEntityLinks]. */
 	val entityLinks: com.familyplanz.app.data.EntityLinkSource = services.repository
 
+	/** Lodestone people on events (server migration 034); read by [com.familyplanz.app.ui.LocalEventPeople]. */
+	val eventPeople: com.familyplanz.app.data.EventPeopleSource = services.repository
+
 	/** Task lists (server migration 029); read by [com.familyplanz.app.ui.LocalTaskLists]. */
 	val taskLists: com.familyplanz.app.data.TaskListSource = services.repository
 

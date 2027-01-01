@@ -117,6 +117,7 @@ fun FamilyPlanzHost(
 					LocalShell provides session.shell,
 					LocalDocumentLinks provides modules.documentLinks,
 					LocalEntityLinks provides modules.entityLinks,
+					LocalEventPeople provides modules.eventPeople,
 					LocalTaskLists provides modules.taskLists,
 				) {
 					// Owner 2026-11-03: open on the user's default view (Dashboard or Calendar).
