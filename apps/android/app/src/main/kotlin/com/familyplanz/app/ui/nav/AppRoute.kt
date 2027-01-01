@@ -18,6 +18,7 @@ enum class AppRoute(val webPath: String) {
 	ACCOUNT("/account"),
 
 	// Menu / secondary pages (§2.14), all native (owner, 2026-11-03).
+	BILLS("/calendar/bills"),
 	STATS("/calendar/stats"),
 	ARCHIVE("/calendar/archive"),
 	REPORT_BUG("/report-bug"),
