@@ -13,7 +13,7 @@
 	Doc: ../../README.md#invariants
 -->
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { DateTime } from 'luxon';
 	import { createApiClient } from '$lib/kernel/client/apiClient';
 	import { createToasts } from '$lib/kernel/client/toasts.svelte';
@@ -27,9 +27,11 @@
 		readonly data: CalendarEventDetailPageData;
 		/** The route's `goto`; the detail page leaves for `/calendar` after a delete. */
 		readonly onnavigate: (path: string) => void;
+		/** Rendered under the description for this Event (the route's Linked block). */
+		readonly eventExtras?: Snippet<[string]>;
 	}
 
-	let { data, onnavigate }: Props = $props();
+	let { data, onnavigate, eventExtras }: Props = $props();
 
 	const toasts = createToasts();
 	// The page payload is one read: the state class is built from it once and
@@ -307,6 +309,10 @@
 						<h2 class="mb-2 text-lg font-semibold text-gray-800">Description</h2>
 						<p class="text-gray-700">{event.description}</p>
 					</div>
+				{/if}
+
+				{#if eventExtras}
+					<div class="mb-6">{@render eventExtras(event.id)}</div>
 				{/if}
 
 				<!-- RSVP Section -->
