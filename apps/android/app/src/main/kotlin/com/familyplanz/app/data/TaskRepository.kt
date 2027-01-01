@@ -13,7 +13,8 @@ interface TaskRepository :
 	AccountSource,
 	DocumentLinkSource,
 	TaskListSource,
-	EntityLinkSource
+	EntityLinkSource,
+	EventPeopleSource
 
 class NetworkTaskRepository(
 	api: FamilyPlanzApi,
@@ -26,4 +27,5 @@ class NetworkTaskRepository(
 	AccountSource by NetworkAccountSource(api),
 	DocumentLinkSource by NetworkDocumentLinkSource(api),
 	TaskListSource by NetworkTaskListSource(api),
-	EntityLinkSource by NetworkEntityLinkSource(api)
+	EntityLinkSource by NetworkEntityLinkSource(api),
+	EventPeopleSource by NetworkEventPeopleSource(api)
