@@ -57,11 +57,7 @@ export {
 	moveGuestEvents,
 	type MoveGuestEventsInput
 } from './calendar.guest.service.server';
-export {
-	getEventAttendance,
-	rsvpEvent,
-	inviteEventGuest
-} from './calendar.rsvp.service.server';
+export { getEventAttendance, rsvpEvent, inviteEventGuest } from './calendar.rsvp.service.server';
 export { resolveEventInvites, type EventInvitePayload } from './calendar.invites.service.server';
 export {
 	exportEventIcs,
@@ -93,6 +89,7 @@ export {
 	type LodestoneLinkView,
 	type LodestoneSyncReport
 } from './calendar.lodestone.service.server';
+export { syncPeopleIfAny, syncQuietly } from './calendar.lodestone.person.service.server';
 
 // --- HTTP handlers ------------------------------------------------------------
 
@@ -121,7 +118,13 @@ export {
 	getLodestoneLinkEndpoint,
 	saveLodestoneLinkEndpoint,
 	removeLodestoneLinkEndpoint,
-	syncLodestoneEndpoint
+	syncLodestoneEndpoint,
+	listLodestonePeopleEndpoint,
+	getEventPeopleEndpoint,
+	setEventPeopleEndpoint,
+	listPersonDocumentsEndpoint,
+	addPersonDocumentEndpoint,
+	removePersonDocumentEndpoint
 } from './calendar.lodestone.http.server';
 export {
 	addFeedEndpoint,

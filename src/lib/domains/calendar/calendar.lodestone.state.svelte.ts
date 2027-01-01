@@ -36,6 +36,12 @@ export function lodestoneSyncNote(report: CalendarLodestoneSyncResponse): Lodest
 	if (report.updated > 0) parts.push(`updated ${report.updated}`);
 	if (report.sent > 0)
 		parts.push(`sent ${plural(report.sent, 'birthday', 'birthdays')} to Lodestone`);
+	if (report.peopleSent > 0)
+		parts.push(`sent ${plural(report.peopleSent, 'event', 'events')} with people to Lodestone`);
+	if (report.peopleEdited > 0)
+		parts.push(`carried ${plural(report.peopleEdited, 'edit', 'edits')} between the two`);
+	if (report.removed > 0)
+		parts.push(`removed ${plural(report.removed, 'deleted date', 'deleted dates')}`);
 	const line =
 		parts.length > 0
 			? `Synced: ${parts.join(', ')}.`

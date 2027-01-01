@@ -47,6 +47,9 @@ function fakeApi(overrides: Partial<LodestoneApi> = {}): LodestoneApi & { saved:
 			ok({
 				added: 2,
 				updated: 0,
+				peopleSent: 0,
+				peopleEdited: 0,
+				removed: 0,
 				sent: 1,
 				skipped: 0,
 				unmatched: ['Bo'],
@@ -110,6 +113,9 @@ describe('lodestoneSyncNote', () => {
 		const report: CalendarLodestoneSyncResponse = {
 			added: 0,
 			updated: 0,
+			peopleSent: 0,
+			peopleEdited: 0,
+			removed: 0,
 			sent: 0,
 			skipped: 4,
 			unmatched: [],

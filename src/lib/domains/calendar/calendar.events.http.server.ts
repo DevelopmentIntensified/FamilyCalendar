@@ -43,6 +43,7 @@ import {
 	updateEvent
 } from './calendar.events.service.server';
 import { exportEventIcs } from './calendar.ics.service.server';
+import { syncPeopleIfAny } from './calendar.lodestone.person.service.server';
 import { resolveEventRange } from './calendar.range.rules';
 import { getEventAttendance, inviteEventGuest, rsvpEvent } from './calendar.rsvp.service.server';
 
@@ -108,6 +109,7 @@ const updateEventHandler = endpoint({
 	failMessage: CALENDAR_COPY.failedToUpdate,
 	handle: async ({ ctx, actor, params, body }) => {
 		const result = await updateEvent(ctx, actor, params.id, body);
+		await syncPeopleIfAny(ctx, actor);
 		if (result.kind === 'series-note') {
 			return ok({ success: true, note: CALENDAR_COPY.seriesNote });
 		}
@@ -136,6 +138,7 @@ export const deleteEventEndpoint = endpoint({
 		// while a literal `null` still throws, so this read stays hand-rolled.
 		const body = (await event.request.json().catch(() => ({}))) as CalendarEventDeleteBody;
 		await deleteEvent(ctx, actor, params.id, body);
+		await syncPeopleIfAny(ctx, actor);
 		return ok({ success: true });
 	}
 });
