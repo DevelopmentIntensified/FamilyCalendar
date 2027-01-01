@@ -11,12 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.familyplanz.app.ui.FpHeader
 import com.familyplanz.app.ui.nav.AppNav
 import com.familyplanz.app.ui.nav.AppRoute
 import com.familyplanz.app.ui.shell.LocalAppModules
 import com.familyplanz.app.ui.shell.LocalShell
-import com.familyplanz.app.ui.shell.ShellMenuButton
 
 /** L4's Groceries screen (§2.5 of docs/specs/android-mobile-clone.md). */
 @Composable
@@ -44,7 +42,6 @@ fun GroceriesRoute(vm: GroceriesViewModel, nav: AppNav, scope: String? = null) {
 		}
 	}
 	Column(Modifier.fillMaxSize().background(Color.White)) {
-		FpHeader("Family Planz") { ShellMenuButton(nav) }
 		GroceriesScreen(
 				state = state,
 				actions = GroceriesActions(

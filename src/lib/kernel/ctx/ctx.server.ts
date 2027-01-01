@@ -37,6 +37,16 @@ export type FaultReporter = {
 	report(fault: Fault): void;
 };
 
+/** OpenID Connect sign-in against the household's own identity provider (self-hosting). */
+export type OidcConfig = {
+	/** Issuer URL; `/.well-known/openid-configuration` is fetched from it. */
+	readonly issuer: string;
+	readonly clientId: string;
+	readonly clientSecret: string;
+	/** Text of the sign-in button. */
+	readonly label: string;
+};
+
 /** Configuration values read once from the environment by src/lib/app. */
 export type AppConfig = {
 	/** Shared secret for `/api/cron/*` (Vercel Cron). Null = cron endpoints refuse everyone. */
@@ -65,6 +75,8 @@ export type AppConfig = {
 	readonly cerebrasModel: string;
 	/** `User-Agent` for outbound calls (the legacy Nominatim literal). */
 	readonly userAgent: string;
+	/** OIDC sign-in (`OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`). Null = no SSO button, routes answer 404. */
+	readonly oidc: OidcConfig | null;
 };
 
 export type Ctx = {

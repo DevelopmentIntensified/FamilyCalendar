@@ -7,6 +7,7 @@ import com.familyplanz.app.data.DataStoreTokenStore
 import com.familyplanz.app.data.FileTaskCache
 import com.familyplanz.app.data.NetworkAuthSource
 import com.familyplanz.app.data.NetworkTaskRepository
+import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.data.TaskRepository
 import com.familyplanz.app.push.PushGraph
 import com.familyplanz.app.push.SessionHooks
@@ -50,14 +51,14 @@ class AppServices(
 		fun production(app: Application): AppServices {
 			val store = DataStoreTokenStore(app)
 			val token = { runBlocking { store.token() } }
-			val api = ApiFactory.create(BuildConfig.API_BASE_URL, token)
+			val api = ApiFactory.create(ServerConfig.baseUrl, token)
 			val cache = ReminderAwareCache(FileTaskCache(app.filesDir)) { Reminders.rescheduleFromCache(app) }
-			val shell = NetworkShellSource(shellApi(BuildConfig.API_BASE_URL, token))
+			val shell = NetworkShellSource(shellApi(ServerConfig.baseUrl, token))
 			return AppServices(
 				repository = NetworkTaskRepository(api, cache),
 				tokenStore = store,
 				// #288 native sign-in; also revokes the token on sign-out.
-				auth = NetworkAuthSource(ApiFactory.createAuth(BuildConfig.API_BASE_URL)),
+				auth = NetworkAuthSource(ApiFactory.createAuth(ServerConfig.baseUrl)),
 				sessionHooks = PushGraph.session(app),
 				startRoute = SettingsStartRoute(shell),
 				shell = shell,

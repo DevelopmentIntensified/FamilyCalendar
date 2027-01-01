@@ -100,6 +100,18 @@ class CalendarQuickAddTest {
 	}
 
 	@Test
+	fun `a_refused_cloud_parse_retries_locally_instead_of_failing`() {
+		events.quick = {
+			if (events.requests.size == 1) ApiResult.Err(ApiError.Server("AI usage limit reached")) else single("Party")
+		}
+		val seen = parse("new years eve party at my house on Thursday")
+		idle()
+		assertEquals("Party", seen.parsed?.title)
+		assertFalse(seen.failed)
+		assertEquals(listOf(true, false), events.requests.map { it.second })
+	}
+
+	@Test
 	fun `a_multi_result_offers_the_pair`() {
 		events.quick = {
 			ApiResult.Ok(

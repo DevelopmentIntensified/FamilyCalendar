@@ -20,13 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.familyplanz.app.ui.calendar.form.EventFormSheet
 import com.familyplanz.app.ui.calendar.model.CalendarEmpty
 import com.familyplanz.app.ui.calendar.model.VisibleCalendar
@@ -115,7 +115,11 @@ private fun BoxScope.Fab(onClick: () -> Unit) {
 			.testTag("calendar-fab"),
 		contentAlignment = Alignment.Center,
 	) {
-		Text("+", fontSize = 32.sp, fontWeight = FontWeight.Normal, color = Slate.S50)
+		androidx.compose.foundation.Canvas(Modifier.size(24.dp)) {
+			val stroke = 3.dp.toPx()
+			drawLine(Slate.S50, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), stroke, StrokeCap.Round)
+			drawLine(Slate.S50, Offset(size.width / 2f, 0f), Offset(size.width / 2f, size.height), stroke, StrokeCap.Round)
+		}
 	}
 }
 

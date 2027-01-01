@@ -33,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.familyplanz.app.R
 import com.familyplanz.app.data.AuthIntent
+import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.data.SignupNames
 import com.familyplanz.app.ui.FpCard
 import com.familyplanz.app.ui.FpOutlineButton
@@ -84,6 +86,7 @@ object SignInTags {
 	const val FIRST_NAME = "signin-first-name"
 	const val LAST_NAME = "signin-last-name"
 	const val SUBMIT = "signin-submit"
+	const val SERVER = "signin-server"
 }
 
 /**
@@ -247,6 +250,7 @@ private fun AdvancedTokenEntry(onSave: (String) -> Unit) {
 			colors = ButtonDefaults.textButtonColors(contentColor = FpTheme.colors.textMuted),
 		) { Text(if (open) "Hide advanced" else "Advanced") }
 		if (!open) return@Column
+		ServerAddressEntry()
 		Text(
 			"Paste a personal API token minted in the web app (Settings > API tokens).",
 			style = MaterialTheme.typography.bodySmall,
@@ -270,5 +274,44 @@ private fun AdvancedTokenEntry(onSave: (String) -> Unit) {
 	}
 }
 
+/**
+ * Self-hosting: which server the app talks to. Blank = the default
+ * (familyplanz.com). The clients are built once per process, so the new
+ * address applies after the app is closed and reopened.
+ */
+@Composable
+private fun ServerAddressEntry() {
+	val context = LocalContext.current
+	var address by rememberSaveable { mutableStateOf(ServerConfig.baseUrl.trimEnd('/')) }
+	var note by rememberSaveable { mutableStateOf<String?>(null) }
+	Text(
+		"Using your own server? Enter its address, then close and reopen the app.",
+		style = MaterialTheme.typography.bodySmall,
+		color = MaterialTheme.colorScheme.onSurfaceVariant,
+	)
+	OutlinedTextField(
+		value = address,
+		onValueChange = { address = it },
+		label = { Text("Server address") },
+		modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag(SignInTags.SERVER),
+		singleLine = true,
+		keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+		shape = FpShape.Input,
+		colors = fpFieldColors(),
+	)
+	FpOutlineButton(
+		onClick = {
+			note = if (ServerConfig.save(context, address)) {
+				"Saved. Close and reopen the app to use ${ServerConfig.baseUrl.trimEnd('/')}."
+			} else {
+				"That does not look like a server address."
+			}
+		},
+		modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp),
+	) { Text("Save server") }
+	note?.let {
+		Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+	}
+}
 
 private data class HeaderCopy(val title: String, val lead: String, val link: String, val tail: String)

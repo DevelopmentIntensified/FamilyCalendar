@@ -55,9 +55,9 @@ fun CalendarToolbar(state: CalendarUiState, visible: VisibleCalendar, actions: C
 	Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
 		verticalArrangement = Arrangement.spacedBy(8.dp)) {
 		DateNav(state, actions)
-		Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+		Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
 			ViewToggle(state.view, actions.nav.onSetView)
-			Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+			Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
 				ToggleButton(
 					label = "Add by dragging a time range",
 					on = state.addMode,
@@ -157,7 +157,7 @@ private fun ViewToggle(view: CalendarView, onSetView: (CalendarView) -> Unit) {
 			val selected = view == option || (view == CalendarView.DAY && option == CalendarView.MONTH)
 			Box(
 				modifier = Modifier
-					.size(width = 36.dp, height = 40.dp)
+					.size(width = 32.dp, height = 40.dp)
 					.clip(MaterialTheme.shapes.small)
 					.background(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent)
 					.semantics { contentDescription = option.label }
@@ -178,7 +178,7 @@ private fun ViewToggle(view: CalendarView, onSetView: (CalendarView) -> Unit) {
 private fun ToggleButton(label: String, on: Boolean, onClick: () -> Unit, icon: @Composable () -> Unit) {
 	Box(
 		modifier = Modifier
-			.size(width = 40.dp, height = 40.dp)
+			.size(width = 36.dp, height = 40.dp)
 			.clip(MaterialTheme.shapes.medium)
 			.border(1.dp, if (on) Primary.P300 else Slate.S200, MaterialTheme.shapes.medium)
 			.background(if (on) Primary.P50 else Color.Transparent)
@@ -195,7 +195,7 @@ private fun ToggleButton(label: String, on: Boolean, onClick: () -> Unit, icon: 
 private fun ActionsButton(hidden: Int, onClick: () -> Unit) {
 	Box(
 		modifier = Modifier
-			.size(44.dp)
+			.size(width = 40.dp, height = 40.dp)
 			.clip(MaterialTheme.shapes.medium)
 			.border(1.dp, Slate.S200, MaterialTheme.shapes.medium)
 			.background(MaterialTheme.colorScheme.surface)

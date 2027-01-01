@@ -12,8 +12,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.familyplanz.app.BuildConfig
 import com.familyplanz.app.birthdays.BirthdaysSlot
+import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.phonecal.PhoneCalendarSlot
 import com.familyplanz.app.ui.nav.AppNav
 import com.familyplanz.app.ui.nav.AppRoute
@@ -34,7 +34,7 @@ fun AccountEntry(nav: AppNav) {
 
 /** The screen over its ViewModel: the section a link asked for, the data-export save and sign-out after a delete. */
 @Composable
-fun AccountRoute(vm: AccountViewModel, nav: AppNav, baseUrl: String = BuildConfig.API_BASE_URL) {
+fun AccountRoute(vm: AccountViewModel, nav: AppNav, baseUrl: String = ServerConfig.baseUrl) {
 	val shell = LocalShell.current
 	val uri = LocalUriHandler.current
 	val context = LocalContext.current

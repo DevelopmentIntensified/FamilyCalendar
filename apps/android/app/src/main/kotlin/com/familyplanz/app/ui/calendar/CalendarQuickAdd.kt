@@ -5,6 +5,7 @@ import com.familyplanz.app.data.ApiResult
 import com.familyplanz.app.data.CalendarSource
 import com.familyplanz.app.data.EventSource
 import com.familyplanz.app.data.ParsedEventDto
+import com.familyplanz.app.domain.EventQuickAddLocal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -42,7 +43,13 @@ class CalendarQuickAdd(
 	) {
 		val mine = scope.launch {
 			if (auto) delay(AUTOPARSE_DELAY_MS)
-			val result = events.parseQuickAdd(phrase, useCloud)
+			var result = events.parseQuickAdd(phrase, useCloud)
+			// A refused or failed cloud parse (monthly AI cap 429, vendor 5xx) must not
+			// leave the form empty: the server's local parser needs no cloud, so retry
+			// once without it. Network/auth failures would fail again, so skip those.
+			if (useCloud && result is ApiResult.Err && result.error.isCloudRefusal()) {
+				result = events.parseQuickAdd(phrase, useCloud = false)
+			}
 			if (!isActive) return@launch
 			when (result) {
 				is ApiResult.Ok -> {
@@ -55,7 +62,9 @@ class CalendarQuickAdd(
 					}
 				}
 
-				is ApiResult.Err -> onFail()
+				// The server could not answer at all (offline, signed out, 5xx): parse on
+				// the device so Quick Add still fills the form.
+				is ApiResult.Err -> EventQuickAddLocal.parse(phrase)?.let(onParsed) ?: onFail()
 			}
 		}
 		job?.cancel()
@@ -90,3 +99,5 @@ class CalendarQuickAdd(
 		const val EVENT_PARSE_SOURCE = "event_parse"
 	}
 }
+
+private fun ApiError.isCloudRefusal(): Boolean = this is ApiError.Server || this is ApiError.BadRequest

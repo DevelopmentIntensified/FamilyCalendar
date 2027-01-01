@@ -51,24 +51,22 @@ fun GroceryCardTitle(text: String) {
 }
 
 /**
- * Everything under the add form: the checked-off card, the store colours
- * card, then either the empty line or one card per store (§2.5).
+ * Everything under the add form: either the empty line or one card per store, then
+ * nothing: the checked-off and store colours cards live behind the ⋯ sheet (§2.5).
  */
 fun LazyListScope.items(state: GroceriesUiState, actions: GroceriesActions) {
-	if (state.checked.isNotEmpty()) item { CheckedCard(state, actions) }
-	item { StoreColoursCard(state, actions) }
 	if (state.items.isEmpty()) {
 		item { EmptyListNote(state) }
-		return
-	}
-	state.groups.forEach { group ->
-		item(key = "group-${storeKey(group.store)}") { StoreGroupCard(group, state, actions) }
+	} else {
+		state.groups.forEach { group ->
+			item(key = "group-${storeKey(group.store)}") { StoreGroupCard(group, state, actions) }
+		}
 	}
 }
 
 /** "Checked off (n)": each row unchecks, which is the only UI an undo has here. */
 @Composable
-private fun CheckedCard(state: GroceriesUiState, actions: GroceriesActions) {
+internal fun CheckedCard(state: GroceriesUiState, actions: GroceriesActions) {
 	FpCard(Modifier.testTag("checked-off")) {
 		GroceryCardTitle("Checked off (${state.checked.size})")
 		state.checked.forEach { rec ->

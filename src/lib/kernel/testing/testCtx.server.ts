@@ -16,7 +16,7 @@
  * Doc: src/lib/kernel/README.md#testing
  */
 import { createMemoryAi, type MemoryAi } from '../ai/ai';
-import type { Ctx, Fault, FaultReporter } from '../ctx/ctx.server';
+import type { Ctx, Fault, FaultReporter, OidcConfig } from '../ctx/ctx.server';
 import type { Db } from '../db/database.server';
 import { createMemoryHttp, type MemoryHttp } from '../http/outboundHttp';
 import { sequentialIds } from '../ids/ids';
@@ -68,6 +68,7 @@ export type TestCtxOverrides = {
 	readonly sessionSecret?: string;
 	readonly codePepper?: string;
 	readonly production?: boolean;
+	readonly oidc?: OidcConfig | null;
 };
 
 export function testCtx(overrides: TestCtxOverrides = {}): TestCtx {
@@ -99,7 +100,8 @@ export function testCtx(overrides: TestCtxOverrides = {}): TestCtx {
 			fcmServiceAccount: null,
 			cerebrasApiKey: null,
 			cerebrasModel: 'gpt-oss-120b',
-			userAgent: 'FamilyPlanz/1.0 (test@familyplanz.com)'
+			userAgent: 'FamilyPlanz/1.0 (test@familyplanz.com)',
+			oidc: overrides.oidc ?? null
 		}
 	};
 }

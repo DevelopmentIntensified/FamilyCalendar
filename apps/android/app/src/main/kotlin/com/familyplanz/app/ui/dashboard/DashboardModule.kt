@@ -1,11 +1,11 @@
 package com.familyplanz.app.ui.dashboard
 
 import com.familyplanz.app.AppServices
-import com.familyplanz.app.BuildConfig
 import com.familyplanz.app.data.DashboardApi
 import com.familyplanz.app.data.DashboardSource
 import com.familyplanz.app.data.L4Http
 import com.familyplanz.app.data.NetworkDashboardSource
+import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.ui.nav.AppRoute
 import com.familyplanz.app.ui.nav.DeepLink
 import kotlinx.coroutines.runBlocking
@@ -20,7 +20,7 @@ class DashboardModule(
 ) {
 	val source: DashboardSource by lazy {
 		source ?: NetworkDashboardSource(
-			L4Http.create(BuildConfig.API_BASE_URL, DashboardApi::class.java) { runBlocking { services.tokenStore.token() } },
+			L4Http.create(ServerConfig.baseUrl, DashboardApi::class.java) { runBlocking { services.tokenStore.token() } },
 		)
 	}
 

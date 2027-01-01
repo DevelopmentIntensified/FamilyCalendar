@@ -171,6 +171,26 @@ self.addEventListener('push', (event) => {
 	} catch {
 		// Malformed push payloads fall back to the default notification body.
 	}
+	if (payload.kind === 'events_changed') {
+		// Silent sync nudge: tell open tabs to re-read their reminders. A push
+		// must show something unless a tab is visible, so a hidden or closed one
+		// gets a notification that is closed straight away.
+		event.waitUntil(
+			(async () => {
+				const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+				for (const client of windows) client.postMessage({ type: 'events-changed' });
+				if (windows.some((client) => client.visibilityState === 'visible')) return;
+				await self.registration.showNotification('FamilyPlanz', {
+					tag: 'events-changed',
+					silent: true
+				});
+				for (const shown of await self.registration.getNotifications({ tag: 'events-changed' })) {
+					shown.close();
+				}
+			})()
+		);
+		return;
+	}
 	const title = payload.title || 'FamilyPlanz';
 	event.waitUntil(
 		self.registration.showNotification(title, {

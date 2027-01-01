@@ -37,6 +37,8 @@ import { createResendMailer } from '$lib/kernel/mail/resendMailer.server';
 import { createMemoryRateLimiter } from '$lib/kernel/ratelimit/rateLimiter';
 import { systemClock } from '$lib/kernel/time/clock';
 import { resolveCodePepper, resolveSessionSecret } from '$lib/domains/identity/index.server';
+import { resolveOidcConfig } from './oidcConfig';
+import { resolveSiteUrl } from './siteUrl';
 import { wirePorts } from './ports.server';
 import { createPushTransport } from './pushTransport.server';
 
@@ -63,13 +65,10 @@ const mailFrom = process.env.NOREPLYEMAIL ?? '';
  * developing, the test host under
  * NODE_ENV=test, the marketing origin otherwise.
  */
-const siteUrl =
-	process.env.NODE_ENV === 'development'
-		? 'http://localhost:5173'
-		: process.env.NODE_ENV === 'test'
-			? 'https://test.familyplanz.com'
-			: 'https://familyplanz.com';
-const vapidSubject = process.env.VAPID_SUBJECT ?? 'mailto:admin@familyplanz.com';
+const siteUrl = resolveSiteUrl(process.env.SITE_URL, process.env.NODE_ENV);
+const vapidSubject = process.env.VAPID_SUBJECT || 'mailto:admin@familyplanz.com';
+/** Optional OIDC sign-in (self-hosting); null unless issuer, client id and secret are all set. */
+const oidc = resolveOidcConfig(process.env);
 const cerebrasModel = process.env.CEREBRAS_MODEL || 'gpt-oss-120b';
 /** The legacy geocoder's `User-Agent`, unchanged (`api/location-search/+server.ts`). */
 const userAgent = 'FamilyPlanz/1.0 (test@familyplanz.com)';
@@ -113,7 +112,8 @@ export const appCtx = wirePorts({
 		fcmServiceAccount: process.env.FCM_SERVICE_ACCOUNT_JSON ?? null,
 		cerebrasApiKey: process.env.CEREBRAS_API_KEY ?? null,
 		cerebrasModel,
-		userAgent
+		userAgent,
+		oidc
 	}
 } satisfies Ctx);
 

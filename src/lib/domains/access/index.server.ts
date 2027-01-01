@@ -38,6 +38,8 @@ export {
 	claimVerifyAction,
 	claimVerifyPage,
 	loginCallback,
+	loginOidc,
+	loginOidcCallback,
 	loginPage,
 	mergeGuestAction,
 	mergeGuestPage,

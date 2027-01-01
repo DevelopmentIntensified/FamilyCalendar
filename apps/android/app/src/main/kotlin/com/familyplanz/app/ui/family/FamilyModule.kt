@@ -1,10 +1,10 @@
 package com.familyplanz.app.ui.family
 
 import com.familyplanz.app.AppServices
-import com.familyplanz.app.BuildConfig
 import com.familyplanz.app.data.FamilyApis
 import com.familyplanz.app.data.FamilySource
 import com.familyplanz.app.data.NetworkFamilySource
+import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.ui.nav.AppRoute
 import com.familyplanz.app.ui.nav.DeepLink
 import kotlinx.coroutines.runBlocking
@@ -41,7 +41,7 @@ class FamilyModule(
 		)
 
 		private fun network(services: AppServices): FamilySource {
-			val api = FamilyApis.create(BuildConfig.API_BASE_URL) { runBlocking { services.tokenStore.token() } }
+			val api = FamilyApis.create(ServerConfig.baseUrl) { runBlocking { services.tokenStore.token() } }
 			return NetworkFamilySource(api)
 		}
 	}

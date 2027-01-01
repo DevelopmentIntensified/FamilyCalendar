@@ -18,6 +18,7 @@ export {
 export type { AlertPreferenceSave } from './alerts.preferences.service.server';
 export {
 	getPushPublicKey,
+	eventsChangedNudgeConfigured,
 	nudgeEventsChanged,
 	registerDevice,
 	removePushSubscription,

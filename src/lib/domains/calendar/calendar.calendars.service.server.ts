@@ -19,7 +19,7 @@
 import { DateTime } from 'luxon';
 import type { Actor } from '$lib/kernel/ctx/actor';
 import type { Ctx } from '$lib/kernel/ctx/ctx.server';
-import { nudgeEventsChanged } from '$lib/domains/alerts/index.server';
+import { eventsChangedNudgeConfigured, nudgeEventsChanged } from '$lib/domains/alerts/index.server';
 import {
 	listFamilies,
 	listPersonFamilyIds,
@@ -301,7 +301,7 @@ export async function nudgeCalendarEventsChanged(
 	actor: Actor,
 	calendarIds: readonly (string | null | undefined)[]
 ): Promise<void> {
-	if (!ctx.push.devicesConfigured()) return;
+	if (!eventsChangedNudgeConfigured(ctx)) return;
 	try {
 		const touched = calendarIds.filter((id): id is string => !!id);
 		const familyIds = await listPersonFamilyIds(ctx, actor.id);

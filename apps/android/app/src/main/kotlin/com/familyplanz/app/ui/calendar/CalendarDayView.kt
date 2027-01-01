@@ -166,7 +166,8 @@ private fun DayHourGrid(day: LocalDate, state: CalendarUiState, actions: Calenda
 						fontSize = 10.sp,
 						fontWeight = FontWeight.Medium,
 						color = Slate.S400,
-						modifier = Modifier.width(32.dp).padding(end = 4.dp),
+						textAlign = androidx.compose.ui.text.style.TextAlign.End,
+						modifier = Modifier.width(36.dp).padding(start = 4.dp, end = 6.dp),
 					)
 					Box(Modifier.fillMaxWidth().height(1.dp).background(Slate.S100))
 				}

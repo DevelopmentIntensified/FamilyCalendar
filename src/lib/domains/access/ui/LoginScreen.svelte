@@ -224,6 +224,18 @@
 			{/if}
 		{/if}
 
+		{#if data.ssoLabel && !login.sent && !(data.isLoggedIn && !data.mergeMode)}
+			<div class="mt-6 border-t border-slate-100 pt-5">
+				<a
+					href={`/login/oidc?redirect=${encodeURIComponent(data.redirectTo)}`}
+					data-sveltekit-reload
+					class="flex min-h-[48px] w-full items-center justify-center rounded-full border border-primary-600 px-4 py-3 text-center text-base font-semibold text-primary-700 transition-colors hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+				>
+					{data.ssoLabel}
+				</a>
+			</div>
+		{/if}
+
 		{#if data.isGuest && !data.mergeMode}
 			<div class="mt-6 border-t border-slate-100 pt-5">
 				<a

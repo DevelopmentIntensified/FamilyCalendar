@@ -59,6 +59,7 @@ class BirthdaySync(
 		return report
 	}
 
+	@Suppress("ReturnCount")
 	private suspend fun importBatch(batch: List<PhoneContact>, fpCalendarId: String): BirthdayReport {
 		val ics = BirthdayIcs.write(batch, now())
 		val file = ImportFileDto(FILE_NAME, Base64.getEncoder().encodeToString(ics.toByteArray(Charsets.UTF_8)))

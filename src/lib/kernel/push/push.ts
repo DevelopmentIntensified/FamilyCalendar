@@ -25,6 +25,8 @@ export type PushNotice = {
 	readonly link?: string;
 	/** Notification tag: a second push with the same tag replaces the first instead of stacking. */
 	readonly tag?: string;
+	/** `events_changed`: a silent sync nudge, not a visible notice; the service worker tells open tabs to re-read. */
+	readonly kind?: 'events_changed';
 };
 
 /** One browser subscription, as `pushSubscriptions` stores it. */

@@ -54,8 +54,16 @@
 			if (document.visibilityState === 'visible') void clock.refresh();
 		};
 		document.addEventListener('visibilitychange', onVisible);
+		// An Event was created or edited on another device: the service worker
+		// relays the silent push, and the timers are re-armed from the new data.
+		const onWorkerMessage = (message: MessageEvent<{ type?: string } | null>) => {
+			if (message.data?.type === 'events-changed') void clock.refresh();
+		};
+		const worker = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
+		worker?.addEventListener('message', onWorkerMessage);
 		return () => {
 			document.removeEventListener('visibilitychange', onVisible);
+			worker?.removeEventListener('message', onWorkerMessage);
 			clock.stop();
 		};
 	});

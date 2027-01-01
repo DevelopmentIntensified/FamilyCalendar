@@ -2,6 +2,7 @@ package com.familyplanz.app
 
 import android.app.Application
 import com.familyplanz.app.birthdays.BirthdaysModule
+import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.phonecal.PhoneCalendarModule
 import com.familyplanz.app.push.ActivityNotifier
 import com.familyplanz.app.push.FirebasePush
@@ -29,6 +30,8 @@ class FamilyPlanzApp : Application() {
 
 	override fun onCreate() {
 		super.onCreate()
+		// Before any client is built: a self-hoster's chosen server address.
+		ServerConfig.init(this)
 		if (FirebasePush.init(this)) ActivityNotifier.ensureChannel(this)
 	}
 }
