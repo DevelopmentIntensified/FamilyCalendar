@@ -618,3 +618,51 @@ export interface CalendarLodestoneSyncResponse {
 	readonly errors: readonly string[];
 	readonly lastSyncedAt: string;
 }
+
+// --- ICS feeds and document links (migration 031) -------------------------------
+
+/** One subscribed feed as the page shows it. `url` goes only to its owner (it may hold a token). */
+export interface CalendarFeedWire {
+	readonly id: string;
+	readonly name: string;
+	readonly url: string;
+	readonly calendarId: string;
+	readonly calendarName: string;
+	readonly lastSyncedAt: string | null;
+	readonly lastError: string | null;
+}
+
+/** `GET /api/feeds`: the person's feeds and the calendars a feed may land on. */
+export interface CalendarFeedsResponse {
+	readonly feeds: readonly CalendarFeedWire[];
+	readonly calendars: readonly { readonly id: string; readonly name: string }[];
+}
+
+/** `POST /api/feeds`. */
+export interface CalendarFeedCreateBody {
+	readonly url: string;
+	readonly name: string;
+	readonly calendarId: string;
+}
+
+/** `POST /api/feeds/:id/sync`: what one run did. */
+export interface CalendarFeedSyncResponse {
+	readonly feed: CalendarFeedWire;
+	readonly added: number;
+	readonly updated: number;
+	readonly removed: number;
+}
+
+/** One link on an event or a task. */
+export interface CalendarDocumentLinkWire {
+	readonly id: string;
+	readonly url: string;
+	readonly title: string;
+	readonly createdAt: string;
+}
+
+/** `POST /api/events/:id/links` and `POST /api/tasks/:id/links`. */
+export interface CalendarDocumentLinkBody {
+	readonly url: string;
+	readonly title: string;
+}
