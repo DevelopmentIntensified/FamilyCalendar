@@ -42,6 +42,10 @@ internal fun taskListDueText(iso: String?): String {
 	return day.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()) + " " + day.dayOfMonth
 }
 
+/** Ids of the Tasks in lists shown as one row: they are folded out of the main task list. */
+internal fun collapsedListTaskIds(lists: List<TaskListDto>): Set<String> =
+	lists.filter { it.displayMode != "expanded" }.flatMap { it.taskIds }.toSet()
+
 private const val DATE_LENGTH = 10
 
 /**

@@ -1,5 +1,6 @@
 package com.familyplanz.app.data
 
+import com.familyplanz.app.ui.tasks.collapsedListTaskIds
 import com.familyplanz.app.ui.tasks.taskListDueText
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
@@ -79,5 +80,13 @@ class TaskListContractTest {
 	fun `due text shows the calendar day or No date`() {
 		assertEquals("No date", taskListDueText(null))
 		assertTrue(taskListDueText("2027-03-10T12:00:00.000Z").endsWith("10"))
+	}
+
+	@Test
+	fun `only lists shown as one row fold their tasks out of the main list`() {
+		val single = TaskListDto(id = "l1", title = "A", taskIds = listOf("a", "b"))
+		val expanded = TaskListDto(id = "l2", title = "B", displayMode = "expanded", taskIds = listOf("c"))
+
+		assertEquals(setOf("a", "b"), collapsedListTaskIds(listOf(single, expanded)))
 	}
 }
