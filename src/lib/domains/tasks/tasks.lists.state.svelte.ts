@@ -44,6 +44,13 @@ export class TaskListsState {
 		return new Set(this.lists.flatMap((list) => list.taskIds));
 	}
 
+	/** Tasks of lists shown as ONE row: they leave the main task list. */
+	get collapsedIds(): Set<string> {
+		return new Set(
+			this.lists.filter((list) => list.displayMode !== 'expanded').flatMap((list) => list.taskIds)
+		);
+	}
+
 	async load(): Promise<void> {
 		this.loading = true;
 		let result;

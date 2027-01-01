@@ -122,4 +122,14 @@ describe('TaskListsState', () => {
 		await state.setDue(state.lists[0], null);
 		expect(toasts.items[1].text).toBe('"Party prep" date cleared — tasks keep their own dates.');
 	});
+
+	it('only lists shown as one row fold their tasks out of the main list', () => {
+		const { state } = setup({});
+		state.lists = [
+			list({ taskIds: ['a', 'b'] }),
+			list({ id: 'l2', displayMode: 'expanded', taskIds: ['c'] })
+		];
+		expect([...state.collapsedIds]).toEqual(['a', 'b']);
+		expect([...state.memberIds].sort()).toEqual(['a', 'b', 'c']);
+	});
 });
