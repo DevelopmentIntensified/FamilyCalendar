@@ -34,6 +34,13 @@
 				<action android:name="android.intent.action.MAIN" />
 				<category android:name="android.intent.category.LAUNCHER" />
 			</intent-filter>
+			<!-- Self-hosted SSO: the server redirects the browser to com.familyplanz.app://oidc?token=fp_... -->
+			<intent-filter>
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
+				<data android:scheme="com.familyplanz.app" android:host="oidc" />
+			</intent-filter>
 			<!-- #312: share-to-app — text shared from anywhere opens the create form, like the PWA share_target. -->
 			<intent-filter>
 				<action android:name="android.intent.action.SEND" />

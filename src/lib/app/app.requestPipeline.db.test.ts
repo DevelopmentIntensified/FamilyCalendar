@@ -252,6 +252,20 @@ describe('Bearer tokens (only on /api/*)', () => {
 		expect(resolved).toBe(false);
 	});
 
+	rollbackTest('leaves Bearer on /api/cron/* to the route (Vercel Cron sends CRON_SECRET there)', async (db) => {
+		const { handle } = pipeline(db);
+		const event = makeEvent({ pathname: '/api/cron/cleanup', auth: 'Bearer some-cron-secret' });
+		let resolved = false;
+
+		const response = await run(handle, event, () => {
+			resolved = true;
+			return new Response('ok');
+		});
+
+		expect(resolved).toBe(true);
+		expect(response.status).toBe(200);
+	});
+
 	rollbackTest('ignores a Bearer header off /api/* — page routes stay cookie-only', async (db) => {
 		const { ctx, handle } = pipeline(db);
 		const person = await seedUser(db);

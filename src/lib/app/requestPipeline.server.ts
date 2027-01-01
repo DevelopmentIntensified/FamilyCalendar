@@ -108,7 +108,9 @@ function sessionPipeline(ctx: Ctx): Handle {
 		// 401 JSON (never a redirect). No Bearer header → cookie path below,
 		// untouched. A Bearer header off /api/* is ignored: page routes stay
 		// cookie-only.
-		if (pathname.startsWith('/api/')) {
+		// /api/cron/* authenticates itself (CRON_SECRET via Bearer or x-cron-secret,
+		// which is what Vercel Cron sends), so a Bearer there is not a personal token.
+		if (pathname.startsWith('/api/') && !pathname.startsWith('/api/cron/')) {
 			const bearer = await resolveBearer(ctx, event.request.headers.get('authorization'));
 			if (bearer.kind === 'invalid') {
 				// RFC 6750 §3: a rejected token says so, which MCP clients key off.
