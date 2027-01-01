@@ -21,7 +21,7 @@ import com.familyplanz.app.ui.shell.LocalShell
 fun GroceriesEntry(nav: AppNav) {
 	val modules = LocalAppModules.current
 	val scope = remember(nav) { nav.takeArg(AppRoute.GROCERIES) }
-	GroceriesRoute(viewModel { modules.groceries.groceriesViewModel() }, nav, scope)
+	GroceriesRoute(viewModel { modules.groceries.groceriesViewModel() }, scope)
 }
 
 /**
@@ -29,7 +29,7 @@ fun GroceriesEntry(nav: AppNav) {
  * a 401 ends the session, and [scope] (from a dashboard card) picks the list.
  */
 @Composable
-fun GroceriesRoute(vm: GroceriesViewModel, nav: AppNav, scope: String? = null) {
+fun GroceriesRoute(vm: GroceriesViewModel, scope: String? = null) {
 	val shell = LocalShell.current
 	val state by vm.ui.collectAsStateWithLifecycle()
 
