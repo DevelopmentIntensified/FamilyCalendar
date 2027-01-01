@@ -8,6 +8,7 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import type { Db } from '$lib/kernel/db/database.server';
 import {
+	taskListPriorDates,
 	taskLists,
 	tasks,
 	type NewTaskBatchRow,
@@ -131,19 +132,74 @@ export async function clearTasksFromList(
 	return moved.length;
 }
 
-/** Write one due date onto every Task in a list (the list date is the Tasks' date). */
+/**
+ * Write one due date onto every live Task in a list. The first time a Task's date
+ * is overwritten its own date is remembered (`task_list_prior_dates`), so leaving
+ * the list can give it back. Later list-date changes keep the first memory.
+ */
 export async function setListTasksDue(
 	db: Db,
 	userId: string,
 	listId: string,
 	dueDate: string
 ): Promise<number> {
-	const moved = await db
-		.update(tasks)
-		.set({ dueDate })
-		.where(and(eq(tasks.userId, userId), eq(tasks.listId, listId), isNull(tasks.archivedAt)))
-		.returning({ id: tasks.id });
-	return moved.length;
+	return await db.transaction(async (tx) => {
+		const members = await tx
+			.select({ id: tasks.id, dueDate: tasks.dueDate })
+			.from(tasks)
+			.where(and(eq(tasks.userId, userId), eq(tasks.listId, listId), isNull(tasks.archivedAt)));
+		if (members.length === 0) return 0;
+		await tx
+			.insert(taskListPriorDates)
+			.values(members.map((task) => ({ taskId: task.id, priorDue: task.dueDate })))
+			.onConflictDoNothing();
+		await tx
+			.update(tasks)
+			.set({ dueDate })
+			.where(
+				inArray(
+					tasks.id,
+					members.map((task) => task.id)
+				)
+			);
+		return members.length;
+	});
+}
+
+/**
+ * Give Tasks back the due date they had before a list's date was applied
+ * (only the caller's, only those with a memory), and forget the memory.
+ * Pass `taskIds` for specific Tasks or `listId` for every Task in that list.
+ */
+export async function restoreTasksDue(
+	db: Db,
+	userId: string,
+	scope: { readonly taskIds?: readonly string[]; readonly listId?: string }
+): Promise<number> {
+	return await db.transaction(async (tx) => {
+		const owned = and(
+			eq(tasks.userId, userId),
+			scope.listId ? eq(tasks.listId, scope.listId) : undefined,
+			scope.taskIds ? inArray(tasks.id, [...scope.taskIds]) : undefined
+		);
+		const rows = await tx
+			.select({ id: tasks.id, priorDue: taskListPriorDates.priorDue })
+			.from(tasks)
+			.innerJoin(taskListPriorDates, eq(taskListPriorDates.taskId, tasks.id))
+			.where(owned);
+		for (const row of rows) {
+			await tx.update(tasks).set({ dueDate: row.priorDue }).where(eq(tasks.id, row.id));
+		}
+		if (rows.length) {
+			await tx.delete(taskListPriorDates).where(
+				inArray(
+					taskListPriorDates.taskId,
+					rows.map((row) => row.id)
+				)
+			);
+		}
+		return rows.length;
+	});
 }
 
 /** Archive the listed Tasks (callers pass only completed, non-recurring ones); returns the ids archived. */
