@@ -17,7 +17,11 @@ import type { EntityLinkRow } from '$lib/kernel/db/tables.server';
 import { getEventForViewer } from '$lib/domains/calendar/index.server';
 import { familyIdForActor } from '$lib/domains/family/index.server';
 import { listReadableGroceryItems } from '$lib/domains/groceries/index.server';
-import { getMutableTask, listReadableTasks } from '$lib/domains/tasks/index.server';
+import {
+	getMutableTask,
+	listReadableTasks,
+	toggleTaskCompletion
+} from '$lib/domains/tasks/index.server';
 import {
 	LINK_NEEDS_TASK,
 	LINK_NOT_FOUND,
@@ -210,4 +214,33 @@ export async function removeLink(
 	const mayMutate = task ? (await getMutableTask(ctx, actor, { taskId: task.id })) !== null : false;
 	if (row.createdBy !== actor.id && !mayMutate) throw notFound(LINK_NOT_FOUND);
 	await deleteLinkById(ctx.db, row.id);
+}
+
+/**
+ * A shopping item was just checked off: every OPEN, non-recurring Task linked to
+ * it whose linked shopping items are ALL checked is completed (as the actor, who
+ * must be allowed to mutate it). Un-checking never reopens a Task. Returns the
+ * ids it completed.
+ */
+export async function completeTasksOfCheckedItem(
+	ctx: Ctx,
+	actor: Actor,
+	itemId: string
+): Promise<string[]> {
+	const item: LinkRef = { kind: 'grocery_item', id: itemId };
+	const taskIds = (await listLinkRowsFor(ctx.db, item)).map((row) => otherEnd(pairOf(row), item));
+	const done: string[] = [];
+	for (const task of taskIds) {
+		if (task.kind !== 'task') continue;
+		const mutable = await getMutableTask(ctx, actor, { taskId: task.id });
+		if (!mutable || mutable.completedAt || mutable.recurrenceFrequency) continue;
+		const itemRefs = (await listLinkRowsFor(ctx.db, task))
+			.map((row) => otherEnd(pairOf(row), task))
+			.filter((ref) => ref.kind === 'grocery_item');
+		const ends = await resolveEnds(ctx, actor, itemRefs);
+		if (itemRefs.length === 0 || !itemRefs.every((ref) => ends.get(refKey(ref))?.done)) continue;
+		await toggleTaskCompletion(ctx, actor, { taskId: task.id });
+		done.push(task.id);
+	}
+	return done;
 }

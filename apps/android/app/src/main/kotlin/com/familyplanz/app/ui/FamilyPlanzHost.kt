@@ -114,6 +114,7 @@ fun FamilyPlanzHost(
 					LocalViewModelStoreOwner provides state.lanes,
 					LocalAppModules provides modules,
 					LocalShell provides session.shell,
+					LocalDocumentLinks provides modules.documentLinks,
 				) {
 					// Owner 2026-11-03: open on the user's default view (Dashboard or Calendar).
 					LaunchedEffect(state) { nav.applyStart(modules.session.startRoute) }
