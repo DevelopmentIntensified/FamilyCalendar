@@ -219,6 +219,17 @@ export type GroceryUpdateInput = {
 };
 
 /**
+ * A higher-ranked module's reaction to a check-off (links: a Task whose linked
+ * shopping is all checked completes). Optional on the ctx, and a failure in it
+ * never fails the check (the item IS checked).
+ */
+export type GroceryPorts = {
+	readonly groceryLinks?: {
+		afterItemChecked(ctx: Ctx, actor: Actor, itemId: string): Promise<void>;
+	};
+};
+
+/**
  * `PATCH /api/groceries/[id]`: check / uncheck / replace stores / move, one
  * use-case. `groceryChangeOf` owns every shape it refuses (one message), a move
  * re-owns the row to the mover, and a store edit trains Store Memory from the
@@ -255,6 +266,13 @@ export async function updateGroceryItem(
 			? await checkGroceryItem(ctx.db, scope, input.id, ctx.clock.now())
 			: await uncheckGroceryItem(ctx.db, scope, input.id);
 	if (!row) throw notFound(GROCERY_ITEM_NOT_FOUND_MESSAGE);
+	if (change.op === 'check') {
+		try {
+			await (ctx as Ctx & GroceryPorts).groceryLinks?.afterItemChecked(ctx, actor, input.id);
+		} catch (error) {
+			ctx.log.error('groceries_link_followup_failed', { error: String(error) });
+		}
+	}
 }
 
 /** `DELETE /api/groceries/[id]?scope=`: remove the row; Store Memory survives. */
@@ -335,10 +353,7 @@ export async function setGroceryStoreColour(
  * yet…" line; the page's own filter, search and optimistic state stay in the
  * page.
  */
-export async function loadGroceriesPage(
-	ctx: Ctx,
-	actor: Actor
-): Promise<GroceriesPageData> {
+export async function loadGroceriesPage(ctx: Ctx, actor: Actor): Promise<GroceriesPageData> {
 	const familyId = await familyIdForActor(ctx, actor);
 	const leg = async <T>(read: () => Promise<T>, fallback: T): Promise<T> => {
 		try {
@@ -360,7 +375,10 @@ export async function loadGroceriesPage(
 			[]
 		),
 		familyId
-			? leg<GroceryItemRow[]>(() => listOpenGroceryItems(ctx.db, { userId: actor.id, familyId }), [])
+			? leg<GroceryItemRow[]>(
+					() => listOpenGroceryItems(ctx.db, { userId: actor.id, familyId }),
+					[]
+				)
 			: Promise.resolve<GroceryItemRow[]>([]),
 		leg<StoreColourRow[]>(() => listGroceryColourRows(ctx.db, { userId: actor.id, familyId }), []),
 		leg<string[]>(knownStoresLeg, [])

@@ -8,17 +8,19 @@
 	legacy one; the shell moves it when its own S7 lands).
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { createToasts } from '$lib/kernel/client/toasts.svelte';
 	import Toaster from '$lib/kernel/ui/Toaster.svelte';
 	import { createTasksApi, type TasksApi } from '../tasks.api';
 	import type { TaskPageData } from '../tasks.contract';
 	import { TasksPageState } from '../tasks.page.state.svelte';
+	import { TaskListsState } from '../tasks.lists.state.svelte';
 	import { TaskQuickAddState } from '../tasks.quickadd.state.svelte';
 	import TaskAssignments from './TaskAssignments.svelte';
 	import TaskCategoryManager from './TaskCategoryManager.svelte';
 	import TaskFilters from './TaskFilters.svelte';
 	import TaskList from './TaskList.svelte';
+	import TaskListsPanel from './TaskListsPanel.svelte';
 	import { taskFilterCategories, taskPeople } from '../tasks.overview.rules';
 	import TaskQuickAdd from './TaskQuickAdd.svelte';
 
@@ -60,6 +62,9 @@
 		onAdded: (row) => page.addTask(row),
 		onError: (message) => (page.error = message)
 	});
+
+	const listsState = new TaskListsState({ api, toasts, refresh });
+	onMount(() => void listsState.load());
 
 	const warnings = $derived(page.warnings);
 	const filterCategories = $derived(
@@ -129,6 +134,8 @@
 				</button>
 			</div>
 		{/if}
+
+		<TaskListsPanel state={listsState} tasks={page.openTasks} />
 
 		<TaskList state={page} {currentUserId} {people} categories={categoryNames} />
 

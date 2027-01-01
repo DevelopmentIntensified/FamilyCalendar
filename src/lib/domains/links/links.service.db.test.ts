@@ -14,7 +14,7 @@ import { testCtx } from '$lib/kernel/testing/testCtx.server';
 import { rollbackTest } from '$lib/kernel/testing/testDb.server';
 import { seedGroceryItem } from '$lib/domains/groceries/groceries.fixtures.server';
 import { addMember, seedTask, seedTaskFamily } from '$lib/domains/tasks/tasks.fixtures.server';
-import { addLink, listLinks, removeLink } from './links.service.server';
+import { addLink, completeTasksOfCheckedItem, listLinks, removeLink } from './links.service.server';
 
 const NOW = '2026-03-01T09:00:00.000Z';
 
@@ -206,5 +206,32 @@ describe('removeLink and the delete triggers', () => {
 		expect(await db.select().from(entityLinks)).toHaveLength(0);
 		expect(await db.select().from(tasks).where(eq(tasks.id, task.id))).toHaveLength(1);
 		expect(await db.select().from(bills).where(eq(bills.id, bill.id))).toHaveLength(1);
+	});
+});
+
+describe('completeTasksOfCheckedItem', () => {
+	rollbackTest('completes a Task only when every linked shopping item is checked', async (db) => {
+		const mia = await seedUser(db);
+		const actor = actorFromUser(mia, 'session');
+		const ctx = testCtx({ db, now: NOW });
+		const task = await seedTask(db, { title: 'Party prep', userId: mia.id });
+		const a = await seedGroceryItem(db, { userId: mia.id, name: 'Balloons' });
+		const b = await seedGroceryItem(db, { userId: mia.id, name: 'Cake' });
+		for (const item of [a, b]) {
+			await addLink(ctx, actor, {
+				x: { kind: 'task', id: task.id },
+				y: { kind: 'grocery_item', id: item.id }
+			});
+		}
+
+		await db.update(groceryItems).set({ checkedAt: NOW }).where(eq(groceryItems.id, a.id));
+		expect(await completeTasksOfCheckedItem(ctx, actor, a.id)).toEqual([]);
+
+		await db.update(groceryItems).set({ checkedAt: NOW }).where(eq(groceryItems.id, b.id));
+		expect(await completeTasksOfCheckedItem(ctx, actor, b.id)).toEqual([task.id]);
+		const [row] = await db.select().from(tasks).where(eq(tasks.id, task.id));
+		expect(row.completedAt).not.toBeNull();
+		// A second check-off never toggles the Task back open.
+		expect(await completeTasksOfCheckedItem(ctx, actor, b.id)).toEqual([]);
 	});
 });
