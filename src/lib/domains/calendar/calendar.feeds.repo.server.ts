@@ -7,7 +7,7 @@
  *
  * Doc: ./README.md#ics-feeds-and-document-links
  */
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from '$lib/kernel/db/database.server';
 import {
 	documentLinks,
@@ -26,8 +26,13 @@ export async function listFeeds(db: Db, userId: string): Promise<IcsFeedRecord[]
 		.orderBy(asc(icsFeeds.createdAt));
 }
 
-export async function countFeeds(db: Db, userId: string): Promise<number> {
-	return (await listFeeds(db, userId)).length;
+/** Feeds for the scheduled refresh: never-synced first, then the longest since a sync. */
+export async function listFeedsDueForRefresh(db: Db, limit: number): Promise<IcsFeedRecord[]> {
+	return await db
+		.select()
+		.from(icsFeeds)
+		.orderBy(sql`${icsFeeds.lastSyncedAt} asc nulls first`)
+		.limit(limit);
 }
 
 export async function findFeed(db: Db, userId: string, id: string): Promise<IcsFeedRecord | null> {

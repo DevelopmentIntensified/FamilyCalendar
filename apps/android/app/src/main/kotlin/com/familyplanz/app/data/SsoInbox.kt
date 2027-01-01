@@ -21,10 +21,9 @@ object SsoInbox {
 
 	/** The `fp_` token carried by an SSO redirect [link], or null for any other link. */
 	fun tokenFrom(link: String?): String? {
-		if (link == null) return null
-		val uri = runCatching { java.net.URI(link) }.getOrNull() ?: return null
-		if (uri.scheme != SCHEME || uri.host != HOST) return null
-		val token = uri.rawQuery.orEmpty().split('&')
+		val uri = link?.let { runCatching { java.net.URI(it) }.getOrNull() }
+		val isSso = uri != null && uri.scheme == SCHEME && uri.host == HOST
+		val token = uri?.takeIf { isSso }?.rawQuery.orEmpty().split('&')
 			.map { it.split('=', limit = 2) }
 			.firstOrNull { it[0] == "token" && it.size == 2 }
 			?.get(1)

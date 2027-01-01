@@ -134,6 +134,7 @@ export {
 } from './calendar.feeds.http.server';
 export {
 	addDocumentLinkForTarget,
+	refreshAllFeeds,
 	listDocumentLinksForTarget,
 	removeDocumentLinkForTarget,
 	type DocumentTargetKind
