@@ -63,14 +63,15 @@ import type {
 } from '$lib/domains/family/index.server';
 import type { IdentityPorts } from '$lib/domains/identity/index.server';
 import { sponsoredAdConsentPort } from '$lib/domains/sponsored/index.server';
-import { groceryLinksPort } from '$lib/domains/links/index.server';
+import { eventLinksPort, groceryLinksPort } from '$lib/domains/links/index.server';
+import type { CalendarPorts } from '$lib/domains/calendar/index.server';
 import type { GroceryPorts } from '$lib/domains/groceries/index.server';
 import { unassignMemberTasks } from '$lib/domains/tasks/index.server';
 import { createEmailPerson } from '$lib/domains/identity/index.server';
 import { ensurePersonalCalendar } from '$lib/domains/calendar/index.server';
 
 /** Cross-module adapters. Grows one owning module at a time. */
-export type AppPorts = IdentityPorts & FamilyPorts & GroceryPorts;
+export type AppPorts = IdentityPorts & FamilyPorts & GroceryPorts & CalendarPorts;
 
 /** `EMAILSECRET` signed the legacy invite tokens; the legacy invite page still validates with it. */
 const INVITE_TOKEN_SECRET = new TextEncoder().encode(process.env.EMAILSECRET ?? '');
@@ -135,6 +136,7 @@ export function wirePorts<C extends Ctx>(ctx: C): C & AppPorts {
 		calendar: createFamilyCalendarPort(),
 		tasks: { unassignMemberTasks },
 		groceryLinks: groceryLinksPort,
+		eventLinks: eventLinksPort,
 		moduleSwitches: dashboardModuleSwitches,
 		childAccount,
 		inviteLink: inviteLinkPort(ctx.config.siteUrl)

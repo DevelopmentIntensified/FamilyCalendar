@@ -32,6 +32,11 @@ export const LinkCreateBody = z.object({
 });
 export type LinkCreateBody = z.infer<typeof LinkCreateBody>;
 
+/** `PATCH /api/links/[id]`: a Task <-> Event link's due date follows the Event start. */
+export const LinkPatchBody = z.object({ followDate: z.boolean() });
+export type LinkPatchBody = z.infer<typeof LinkPatchBody>;
+export const LINK_FOLLOW_NEEDS_EVENT = 'Only a task linked to an event can follow its date';
+
 export const LinkRouteParams = z.object({ id: z.string() });
 export type LinkRouteParams = z.infer<typeof LinkRouteParams>;
 
@@ -48,5 +53,5 @@ export type LinkEndWire = {
 };
 
 /** One link seen from one of its ends: the link id and the OTHER end. */
-export type LinkWire = { id: string; other: LinkEndWire };
+export type LinkWire = { id: string; other: LinkEndWire; followDate: boolean };
 export type LinkListResponse = { links: LinkWire[] };

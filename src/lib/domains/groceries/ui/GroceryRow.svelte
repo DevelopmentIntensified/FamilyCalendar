@@ -12,6 +12,7 @@
 	Doc: ../README.md#public-interface
 -->
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { groceryStoreKey, type StoreColour } from '../groceries.colours.rules';
 	import type { GroceryListItem } from '../groceries.contract';
 	import { cleanGroceryStores } from '../groceries.items.rules';
@@ -22,18 +23,21 @@
 	interface Props {
 		state: GroceriesListState;
 		item: GroceryListItem;
+		/** The route's Linked block for this item (tasks it is linked to). */
+		extras?: Snippet<[string]>;
 	}
 
-	let { state, item }: Props = $props();
+	let { state: list, item, extras }: Props = $props();
+	let linksOpen = $state(false);
 
 	const rowScope = $derived(groceryScopeOf(item));
 	const destination = $derived(rowScope === 'mine' ? 'Family' : 'Mine');
 	const stores = $derived(cleanGroceryStores(item.stores));
-	const busy = $derived(state.busyId === item.id);
-	const editing = $derived(state.editingId === item.id);
+	const busy = $derived(list.busyId === item.id);
+	const editing = $derived(list.editingId === item.id);
 
 	function chipTint(store: string): StoreColour | null {
-		return state.colourOf(store);
+		return list.colourOf(store);
 	}
 </script>
 
@@ -45,7 +49,7 @@
 			aria-label="Check off {item.name}"
 			disabled={busy}
 			class="h-5 w-5 shrink-0 rounded-md border-2 border-slate-300 hover:border-primary-500"
-			onclick={() => state.check(item)}
+			onclick={() => list.check(item)}
 		></button>
 		<div class="min-w-0 flex-1">
 			<p class="truncate text-sm font-semibold text-slate-800">
@@ -92,19 +96,28 @@
 			<!-- The row carries its actions as quiet icon buttons — edit, move
 			     (only when there is another list to move to), delete — rather than
 			     hiding move behind an edit-mode the user has to find first. -->
+			{#if extras}
+				<button
+					class="flex h-7 w-7 items-center justify-center rounded-lg text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+					aria-label="Linked tasks for {item.name}"
+					aria-expanded={linksOpen}
+					title="Linked tasks"
+					onclick={() => (linksOpen = !linksOpen)}>🔗</button
+				>
+			{/if}
 			<button
 				class="flex h-7 w-7 items-center justify-center rounded-lg text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-700"
 				aria-label="Edit stores for {item.name}"
 				title="Edit stores"
-				onclick={() => state.startEditing(item)}>✎</button
+				onclick={() => list.startEditing(item)}>✎</button
 			>
-			{#if state.canMove(item)}
+			{#if list.canMove(item)}
 				<button
 					class="flex h-7 w-7 items-center justify-center rounded-lg text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-700"
 					aria-label="Move {item.name} to {destination}"
 					title="Move to {destination}"
 					disabled={busy}
-					onclick={() => state.move(item)}>⇄</button
+					onclick={() => list.move(item)}>⇄</button
 				>
 			{/if}
 			<button
@@ -112,10 +125,14 @@
 				aria-label="Delete {item.name}"
 				title="Delete"
 				disabled={busy}
-				onclick={() => state.removeItem(item)}>✕</button
+				onclick={() => list.removeItem(item)}>✕</button
 			>
 		</div>
 	</div>
+
+	{#if extras && linksOpen}
+		<div class="mt-2 border-t border-slate-100 pt-2">{@render extras(item.id)}</div>
+	{/if}
 
 	{#if editing}
 		<div
@@ -125,22 +142,22 @@
 				<GroceryStorePicker
 					inputClass="w-full rounded border border-slate-300 bg-white px-2 py-1 text-slate-700 focus:border-primary-500 focus:outline-none"
 					placeholder="stores, comma-separated"
-					value={state.editStores}
-					options={state.editStoreOptions}
+					value={list.editStores}
+					options={list.editStoreOptions}
 					label="Stores for {item.name}"
-					oninput={(next) => state.setEditStores(next)}
-					onpick={(store) => state.pickEditStore(store)}
+					oninput={(next) => list.setEditStores(next)}
+					onpick={(store) => list.pickEditStore(store)}
 				/>
 			</div>
 			<button
 				class="font-semibold underline"
 				aria-label="Save stores for {item.name}"
-				onclick={() => state.saveStores(item)}>Save</button
+				onclick={() => list.saveStores(item)}>Save</button
 			>
 			<button
 				class="text-slate-500 underline"
 				aria-label="Cancel editing {item.name}"
-				onclick={() => state.cancelEditing()}>Cancel</button
+				onclick={() => list.cancelEditing()}>Cancel</button
 			>
 		</div>
 	{/if}

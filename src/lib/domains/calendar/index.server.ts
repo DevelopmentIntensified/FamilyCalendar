@@ -49,6 +49,7 @@ export {
 	type CalendarEventWriteResult,
 	type CalendarEventDetail
 } from './calendar.events.service.server';
+export type { CalendarPorts } from './calendar.events.service.server';
 export { listDueEventReminders } from './calendar.reminders.service.server';
 export type { DueReminder } from './calendar.reminders.rules';
 export {
