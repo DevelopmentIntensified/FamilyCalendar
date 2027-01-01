@@ -15,8 +15,8 @@ import type { Ctx } from '$lib/kernel/ctx/ctx.server';
 import { AppError, conflict, forbidden, invalid, notFound } from '$lib/kernel/errors/appError';
 import type { EntityLinkRow } from '$lib/kernel/db/tables.server';
 import { getEventForViewer } from '$lib/domains/calendar/index.server';
-import { familyIdForActor } from '$lib/domains/family/index.server';
 import { listReadableGroceryItems } from '$lib/domains/groceries/index.server';
+import { getBudgetBillsByIds } from '$lib/domains/budget/index.server';
 import {
 	getMutableTask,
 	listReadableTasks,
@@ -47,7 +47,6 @@ import {
 import {
 	countLinksFor,
 	deleteLinkById,
-	findBillsByIds,
 	findLinkById,
 	findLinkByPair,
 	insertLink,
@@ -128,14 +127,14 @@ async function resolveEnds(
 
 	const billIds = idsOf('bill');
 	if (billIds.length > 0) {
-		const familyId = await familyIdForActor(ctx, actor);
-		for (const bill of await findBillsByIds(ctx.db, billIds, { userId: actor.id, familyId })) {
+		// Bills live in the person's Budget app; not connected or unreachable shows nothing.
+		for (const bill of await getBudgetBillsByIds(ctx, actor, billIds)) {
 			out.set(refKey({ kind: 'bill', id: bill.id }), {
 				kind: 'bill',
 				id: bill.id,
 				title: bill.title,
 				at: bill.dueDate,
-				done: bill.paidAt !== null,
+				done: bill.paid,
 				amountCents: bill.amountCents
 			});
 		}

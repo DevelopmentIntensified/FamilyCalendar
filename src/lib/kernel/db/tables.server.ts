@@ -29,3 +29,4 @@ export * from './tables/feedback.tables.server';
 export * from './tables/access.tables.server';
 export * from './tables/marketing.tables.server';
 export * from './tables/links.tables.server';
+export * from './tables/budget.tables.server';

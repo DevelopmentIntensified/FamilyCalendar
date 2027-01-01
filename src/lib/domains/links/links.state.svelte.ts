@@ -9,9 +9,9 @@ import type { LinkWire } from './links.contract';
 import type { LinkCandidate, LinksApi } from './links.api';
 import type { LinkKind } from './links.rules';
 
-/** What each kind of item may be linked to in the picker (Bills have no list yet). */
+/** What each kind of item may be linked to in the picker (a Bill comes from the person's Budget). */
 export function pickerKindsFor(self: LinkKind): LinkKind[] {
-	return self === 'task' ? ['event', 'grocery_item'] : ['task'];
+	return self === 'task' ? ['event', 'grocery_item', 'bill'] : ['task'];
 }
 
 export const LINK_KIND_LABEL: Record<LinkKind, string> = {
@@ -87,7 +87,7 @@ export class LinksState {
 					? await this.deps.api.eventCandidates()
 					: kind === 'grocery_item'
 						? await this.deps.api.groceryCandidates()
-						: ({ ok: true, data: [] as LinkCandidate[] } as const);
+						: await this.deps.api.billCandidates();
 		this.candidatesLoading = false;
 		if (!res.ok) {
 			this.error = res.error;

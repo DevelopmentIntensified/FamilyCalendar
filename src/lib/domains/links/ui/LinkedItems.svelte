@@ -29,7 +29,8 @@
 	const HREF: Partial<Record<LinkKind, (id: string) => string>> = {
 		event: (eventId) => `/calendar/event/${encodeURIComponent(eventId)}`,
 		grocery_item: () => '/calendar/groceries',
-		task: () => '/calendar/tasks'
+		task: () => '/calendar/tasks',
+		bill: () => '/calendar/bills'
 	};
 
 	function startPicking() {

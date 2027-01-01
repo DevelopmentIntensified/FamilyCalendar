@@ -43,7 +43,7 @@ function fakeApi(overrides: Partial<LinksApi> = {}): LinksApi {
 
 describe('pickerKindsFor', () => {
 	it('offers events and shopping for a Task, Tasks for everything else', () => {
-		expect(pickerKindsFor('task')).toEqual(['event', 'grocery_item']);
+		expect(pickerKindsFor('task')).toEqual(['event', 'grocery_item', 'bill']);
 		expect(pickerKindsFor('event')).toEqual(['task']);
 	});
 });

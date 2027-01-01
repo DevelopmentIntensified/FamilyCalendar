@@ -61,6 +61,19 @@ export function createLinksApi(client = createApiClient(), now: () => number = D
 			}
 			return { ok: true, data: out };
 		},
+		/** Bills from the person's Budget (unpaid, next weeks); none when Budget is not connected. */
+		async billCandidates(): Promise<ApiResult<LinkCandidate[]>> {
+			const res = await client.request<{
+				bills: { id: string; title: string; amount: number; dueDate: string; paid: boolean }[];
+			}>('GET', '/api/budget/bills');
+			if (!res.ok) return res;
+			return {
+				ok: true,
+				data: res.data.bills
+					.filter((bill) => !bill.paid)
+					.map((bill) => ({ id: bill.id, title: bill.title, hint: bill.dueDate }))
+			};
+		},
 		/** Open shopping items, Mine then Family. */
 		async groceryCandidates(): Promise<ApiResult<LinkCandidate[]>> {
 			const out: LinkCandidate[] = [];
