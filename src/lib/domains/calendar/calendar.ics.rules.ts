@@ -357,9 +357,15 @@ function unescapeText(value: string): string {
 		.replace(/\\\\/g, '\\');
 }
 
-/** Parse every VEVENT in an .ics text into drafts (at most MAX_ICS_EVENTS). */
-export function parseIcs(raw: string): IcsEventDraft[] {
-	const events: IcsEventDraft[] = [];
+/** One VEVENT with its identity: the UID (null when absent) and whether it overrides one occurrence. */
+export interface IcsEventWithUid {
+	readonly uid: string | null;
+	readonly isOverride: boolean;
+	readonly draft: IcsEventDraft;
+}
+
+function parseVevents(raw: string): IcsEventWithUid[] {
+	const out: IcsEventWithUid[] = [];
 	const lines = unfold(raw);
 
 	let current: Record<string, IcsProp[]> | null = null;
@@ -371,7 +377,10 @@ export function parseIcs(raw: string): IcsEventDraft[] {
 		if (/^END:VEVENT$/i.test(line)) {
 			if (current) {
 				const draft = buildDraft(current);
-				if (draft && events.length < MAX_ICS_EVENTS) events.push(draft);
+				if (draft && out.length < MAX_ICS_EVENTS) {
+					const uid = current['UID']?.[0]?.value.trim() || null;
+					out.push({ uid, isOverride: current['RECURRENCE-ID'] !== undefined, draft });
+				}
 			}
 			current = null;
 			continue;
@@ -381,7 +390,17 @@ export function parseIcs(raw: string): IcsEventDraft[] {
 		if (!prop) continue;
 		(current[prop.name] ||= []).push(prop);
 	}
-	return events;
+	return out;
+}
+
+/** Parse every VEVENT in an .ics text into drafts (at most MAX_ICS_EVENTS). */
+export function parseIcs(raw: string): IcsEventDraft[] {
+	return parseVevents(raw).map((entry) => entry.draft);
+}
+
+/** Like `parseIcs`, but keeps each VEVENT's UID: what a feed subscription matches on. */
+export function parseIcsWithUids(raw: string): IcsEventWithUid[] {
+	return parseVevents(raw);
 }
 
 function buildDraft(props: Record<string, IcsProp[]>): IcsEventDraft | null {

@@ -45,79 +45,71 @@ object EventQuickAddLocal {
 	private val LOCATION = Regex("\\b(?:at|in)\\s+(?:(?:my|our|the)\\s+)?(.+)$", OPT)
 	private val SPACES = Regex("\\s+")
 
-	fun parse(input: String, today: LocalDate = LocalDate.now()): ParsedEventDto? {
-		var text = " ${input.trim()} "
-		if (text.isBlank()) return null
-		var date: LocalDate? = null
-		var start: String? = null
-
-		fun take(re: Regex, onMatch: (MatchResult) -> Boolean): Boolean {
-			val m = re.find(text) ?: return false
-			if (!onMatch(m)) return false
-			text = text.removeRange(m.range)
-			return true
+	/** Text being consumed: each recognised fragment is cut out so the remainder becomes the title. */
+	private class Scan(var text: String) {
+		fun <T : Any> take(re: Regex, read: (MatchResult) -> T?): T? {
+			val m = re.find(text)
+			val value = m?.let(read)
+			if (m != null && value != null) text = text.removeRange(m.range)
+			return value
 		}
-
-		// Time first so "at 7pm" is not read as a location.
-		take(TIME_AMPM) { m ->
-			val h = m.groupValues[1].toInt()
-			if (h !in 1..12) return@take false
-			val pm = m.groupValues[3].equals("pm", true)
-			start = "%02d:%s".format((h % 12) + if (pm) 12 else 0, m.groupValues[2].ifEmpty { "00" })
-			true
-		} || take(TIME_24) { m ->
-			val h = m.groupValues[1].toInt()
-			if (h > 23) return@take false
-			start = "%02d:%s".format(h, m.groupValues[2])
-			true
-		} || take(NOON) { m ->
-			start = if (m.groupValues[1].equals("noon", true)) "12:00" else "00:00"
-			true
-		}
-
-		take(TOMORROW) { date = today.plusDays(1); true } ||
-			take(TODAY) { date = today; true } ||
-			take(NEXT_WEEKDAY) { m ->
-				date = today.with(TemporalAdjusters.next(WEEKDAYS.getValue(m.groupValues[1].lowercase()))
-				true
-			} ||
-			take(WEEKDAY) { m ->
-				date = today.with(TemporalAdjusters.nextOrSame(WEEKDAYS.getValue(m.groupValues[1].lowercase())))
-				true
-			} ||
-			take(MONTH_DAY) { m ->
-				date = resolve(MONTHS.getValue(m.groupValues[1].lowercase()).value, m.groupValues[2].toInt(), today)
-				date != null
-			} ||
-			take(NUMERIC) { m ->
-				date = resolve(m.groupValues[1].toInt(), m.groupValues[2].toInt(), today)
-				date != null
-			}
-
-		var location: String? = null
-		take(LOCATION) { m ->
-			location = m.groupValues[1].trim().trimEnd('.', ',').takeIf { it.isNotBlank() }
-				?.replaceFirstChar { it.uppercase() }
-			location != null
-		}
-
-		val title = text.replace(SPACES, " ").trim().trim(',', '.', '-').trim()
-			.replace(Regex("\\s+(on|at|in|for)$", OPT), "").trim()
-			.replaceFirstChar { it.uppercase() }
-		// A bare title with nothing recognised is not a parse: let the caller offer the report.
-		if (date == null && start == null && location == null) return null
-		return ParsedEventDto(
-			title = title.ifEmpty { null },
-			date = (date ?: today).toString(),
-			startTime = start,
-			location = location,
-			allDay = start == null,
-		)
 	}
 
+	fun parse(input: String, today: LocalDate = LocalDate.now()): ParsedEventDto? {
+		val scan = Scan(" ${input.trim()} ")
+		// Time first so "at 7pm" is not read as a location.
+		val start = readTime(scan)
+		val date = readDate(scan, today)
+		val location = scan.take(LOCATION) { m ->
+			m.groupValues[1].trim().trimEnd('.', ',').takeIf { it.isNotBlank() }?.replaceFirstChar { it.uppercase() }
+		}
+		// A bare title with nothing recognised is not a parse: let the caller offer the report.
+		return if (date == null && start == null && location == null) {
+			null
+		} else {
+			ParsedEventDto(
+				title = titleOf(scan.text).ifEmpty { null },
+				date = (date ?: today).toString(),
+				startTime = start,
+				location = location,
+				allDay = start == null,
+			)
+		}
+	}
+
+	private fun titleOf(rest: String): String =
+		rest.replace(SPACES, " ").trim().trim(',', '.', '-').trim()
+			.replace(Regex("\\s+(on|at|in|for)$", OPT), "").trim()
+			.replaceFirstChar { it.uppercase() }
+
+	private fun readTime(scan: Scan): String? =
+		scan.take(TIME_AMPM) { m ->
+			val h = m.groupValues[1].toInt()
+			val pm = m.groupValues[3].equals("pm", true)
+			if (h in 1..12) "%02d:%s".format((h % 12) + if (pm) 12 else 0, m.groupValues[2].ifEmpty { "00" }) else null
+		} ?: scan.take(TIME_24) { m ->
+			val h = m.groupValues[1].toInt()
+			if (h <= 23) "%02d:%s".format(h, m.groupValues[2]) else null
+		} ?: scan.take(NOON) { m -> if (m.groupValues[1].equals("noon", true)) "12:00" else "00:00" }
+
+	private fun readDate(scan: Scan, today: LocalDate): LocalDate? =
+		scan.take(TOMORROW) { today.plusDays(1) }
+			?: scan.take(TODAY) { today }
+			?: scan.take(NEXT_WEEKDAY) { m -> today.with(TemporalAdjusters.next(weekday(m))) }
+			?: scan.take(WEEKDAY) { m -> today.with(TemporalAdjusters.nextOrSame(weekday(m))) }
+			?: scan.take(MONTH_DAY) { m ->
+				resolve(MONTHS.getValue(m.groupValues[1].lowercase()).value, m.groupValues[2].toInt(), today)
+			}
+			?: scan.take(NUMERIC) { m -> resolve(m.groupValues[1].toInt(), m.groupValues[2].toInt(), today) }
+
+	private fun weekday(m: MatchResult): DayOfWeek = WEEKDAYS.getValue(m.groupValues[1].lowercase())
+
 	private fun resolve(month: Int, day: Int, today: LocalDate): LocalDate? {
-		if (month !in 1..12 || day !in 1..31) return null
-		val thisYear = runCatching { LocalDate.of(today.year, month, day) }.getOrNull() ?: return null
-		return if (thisYear.isBefore(today)) thisYear.plusYears(1) else thisYear
+		val thisYear = if (month in 1..12 && day in 1..31) {
+			runCatching { LocalDate.of(today.year, month, day) }.getOrNull()
+		} else {
+			null
+		}
+		return thisYear?.let { if (it.isBefore(today)) it.plusYears(1) else it }
 	}
 }

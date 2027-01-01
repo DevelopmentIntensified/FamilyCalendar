@@ -21,6 +21,7 @@
 	import Sheet from '$lib/kernel/ui/Sheet.svelte';
 	import type { Toasts } from '$lib/kernel/client/toasts.svelte';
 	import type { CalendarApi } from '../calendar.api';
+	import CalendarDocumentLinks from './CalendarDocumentLinks.svelte';
 	import {
 		calendarSeriesFacts,
 		calendarNameForEvent,
@@ -308,6 +309,12 @@
 
 		{#if !event.isAd && checklist}
 			{@render checklist({ eventId: event.masterId || event.id })}
+		{/if}
+
+		{#if !event.isAd}
+			<div class="px-4 pb-3 sm:px-6">
+				<CalendarDocumentLinks kind="event" id={event.masterId || event.id} {api} />
+			</div>
 		{/if}
 
 		{#if modal.actionError}

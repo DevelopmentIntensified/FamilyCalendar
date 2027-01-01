@@ -5,7 +5,16 @@ package com.familyplanz.app.data
  * on the narrowest slice (tasks / events / account). The network
  * implementation delegates each slice to its own small class.
  */
-interface TaskRepository : TaskSource, TaskCategorySource, FocusSessionSource, EventSource, AccountSource
+interface TaskRepository :
+	TaskSource,
+	TaskCategorySource,
+	FocusSessionSource,
+	EventSource,
+	AccountSource,
+	DocumentLinkSource,
+	TaskListSource,
+	EntityLinkSource,
+	EventPeopleSource
 
 class NetworkTaskRepository(
 	api: FamilyPlanzApi,
@@ -15,4 +24,8 @@ class NetworkTaskRepository(
 	TaskCategorySource by NetworkTaskCategorySource(api),
 	FocusSessionSource by NetworkFocusSessionSource(api),
 	EventSource by NetworkEventSource(api, cache),
-	AccountSource by NetworkAccountSource(api)
+	AccountSource by NetworkAccountSource(api),
+	DocumentLinkSource by NetworkDocumentLinkSource(api),
+	TaskListSource by NetworkTaskListSource(api),
+	EntityLinkSource by NetworkEntityLinkSource(api),
+	EventPeopleSource by NetworkEventPeopleSource(api)

@@ -82,6 +82,7 @@ describe('GET /api/tasks', () => {
 			focusMinutes: 12,
 			category: 'Errands',
 			inactive: false,
+			listId: null,
 			createdAt: new Date('2026-01-02T00:00:00.000Z'),
 			userId: mia.id
 		});
@@ -140,6 +141,7 @@ describe('GET /api/tasks', () => {
 					focusStartedAt: null,
 					category: 'Errands',
 					inactive: false,
+					listId: null,
 					assigneeFirstName: null,
 					assigneeLastName: null,
 					userId: mia.id,
@@ -205,6 +207,7 @@ describe('GET /api/tasks', () => {
 					focusStartedAt: null,
 					category: null,
 					inactive: false,
+					listId: null,
 					assigneeFirstName: null,
 					assigneeLastName: null,
 					userId: mia.id,
@@ -395,6 +398,7 @@ describe('GET /api/tasks', () => {
 					focusStartedAt: null,
 					category: null,
 					inactive: false,
+					listId: null,
 					createdAt: expect.stringMatching(ISO),
 					tags: [],
 					assigneeFirstName: null,
@@ -576,6 +580,7 @@ describe('POST /api/tasks', () => {
 				tags: [' Shopping', 'milk', 'MILK', ' '],
 				category: 'Errands',
 				inactive: false,
+				listId: null,
 				focusMinutes: 30,
 				focusStartedAt: null
 			}
@@ -605,6 +610,7 @@ describe('POST /api/tasks', () => {
 				focusStartedAt: null,
 				category: 'Errands',
 				inactive: false,
+				listId: null,
 				createdAt: expect.stringMatching(ISO),
 				tags: ['milk', 'shopping']
 			}
@@ -1152,6 +1158,7 @@ describe('GET /api/tasks/sections', () => {
 					focusStartedAt: null,
 					category: null,
 					inactive: false,
+					listId: null,
 					assigneeFirstName: 'Mia',
 					assigneeLastName: 'Diaz',
 					userId: sam.id,
@@ -1183,6 +1190,7 @@ describe('GET /api/tasks/sections', () => {
 					focusStartedAt: null,
 					category: null,
 					inactive: false,
+					listId: null,
 					assigneeFirstName: null,
 					assigneeLastName: null,
 					userId: mia.id,
@@ -1214,6 +1222,7 @@ describe('GET /api/tasks/sections', () => {
 					focusStartedAt: null,
 					category: null,
 					inactive: false,
+					listId: null,
 					assigneeFirstName: null,
 					assigneeLastName: null,
 					userId: mia.id,
@@ -1247,6 +1256,7 @@ describe('GET /api/tasks/sections', () => {
 					focusStartedAt: null,
 					category: null,
 					inactive: false,
+					listId: null,
 					assigneeFirstName: 'Mia',
 					assigneeLastName: 'Diaz',
 					userId: sam.id,
@@ -1278,6 +1288,7 @@ describe('GET /api/tasks/sections', () => {
 					focusStartedAt: null,
 					category: null,
 					inactive: false,
+					listId: null,
 					assigneeFirstName: 'Sam',
 					assigneeLastName: 'Roy',
 					userId: mia.id,

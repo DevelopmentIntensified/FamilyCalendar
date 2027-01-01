@@ -49,6 +49,7 @@ export {
 	type CalendarEventWriteResult,
 	type CalendarEventDetail
 } from './calendar.events.service.server';
+export type { CalendarPorts } from './calendar.events.service.server';
 export { listDueEventReminders } from './calendar.reminders.service.server';
 export type { DueReminder } from './calendar.reminders.rules';
 export {
@@ -57,11 +58,7 @@ export {
 	moveGuestEvents,
 	type MoveGuestEventsInput
 } from './calendar.guest.service.server';
-export {
-	getEventAttendance,
-	rsvpEvent,
-	inviteEventGuest
-} from './calendar.rsvp.service.server';
+export { getEventAttendance, rsvpEvent, inviteEventGuest } from './calendar.rsvp.service.server';
 export { resolveEventInvites, type EventInvitePayload } from './calendar.invites.service.server';
 export {
 	exportEventIcs,
@@ -93,6 +90,7 @@ export {
 	type LodestoneLinkView,
 	type LodestoneSyncReport
 } from './calendar.lodestone.service.server';
+export { syncPeopleIfAny, syncQuietly } from './calendar.lodestone.person.service.server';
 
 // --- HTTP handlers ------------------------------------------------------------
 
@@ -121,8 +119,30 @@ export {
 	getLodestoneLinkEndpoint,
 	saveLodestoneLinkEndpoint,
 	removeLodestoneLinkEndpoint,
-	syncLodestoneEndpoint
+	syncLodestoneEndpoint,
+	listLodestonePeopleEndpoint,
+	getEventPeopleEndpoint,
+	setEventPeopleEndpoint,
+	listPersonDocumentsEndpoint,
+	addPersonDocumentEndpoint,
+	removePersonDocumentEndpoint
 } from './calendar.lodestone.http.server';
+export {
+	addFeedEndpoint,
+	addEventLinkEndpoint,
+	listEventLinksEndpoint,
+	listFeedsEndpoint,
+	removeEventLinkEndpoint,
+	removeFeedEndpoint,
+	syncFeedEndpoint
+} from './calendar.feeds.http.server';
+export {
+	addDocumentLinkForTarget,
+	refreshAllFeeds,
+	listDocumentLinksForTarget,
+	removeDocumentLinkForTarget,
+	type DocumentTargetKind
+} from './calendar.feeds.service.server';
 
 // --- Page loads ---------------------------------------------------------------
 

@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -122,7 +123,13 @@ private fun TasksContent(
 	onSaveEdit: (Task, TaskEditForm) -> Unit,
 ) {
 	val clock = TaskClock(now, java.time.ZoneId.systemDefault())
-	val match = state.match(clock)
+	// Tasks of a list shown as ONE row (029) leave the main list; the Lists card holds them.
+	val listSource = LocalTaskLists.current
+	var hidden by remember { mutableStateOf(emptySet<String>()) }
+	LaunchedEffect(listSource, state.tasks) {
+		(listSource?.taskLists() as? com.familyplanz.app.data.ApiResult.Ok)?.let { hidden = collapsedListTaskIds(it.value) }
+	}
+	val match = state.match(clock).let { found -> found.copy(rows = found.rows.filter { it.id !in hidden }) }
 	val columns = taskDueColumns(match.rows, clock)
 	val parked = taskInactiveRows(match.rows)
 	val topThree = if (state.query.time == TimeFilter.DONE) emptyList() else taskTopThree(match.rows, clock)
@@ -172,6 +179,7 @@ private fun TasksContent(
 					)
 				}
 			}
+			item(key = "task-lists") { TaskListsCard(onChanged = actions.onRefresh) }
 			item(key = "focusing-now") {
 				state.tasks.firstOrNull { com.familyplanz.app.domain.isFocusing(it) }?.let { FocusingNowNote(it.title) }
 			}

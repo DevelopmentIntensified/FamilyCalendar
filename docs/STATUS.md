@@ -38,3 +38,4 @@ Short rollup of active work. The full history up to 2026-11-11 is in [archive/ST
 - [#323](issues/323-android-phone-calendar-sync.md) Phone calendar sync (Settings › Phone calendar import/export): on-device check still open.
 - [#360](issues/360-contact-birthdays-sync.md) Contact birthdays (Settings › Phone calendar): import contact birthdays as yearly events, add FamilyPlanz birthdays to contacts; on-device check open.
 - [#361](issues/361-lodestone-link.md) Two-way Lodestone link (Account › Calendar): Lodestone dates onto a calendar, birthdays back to Lodestone; needs lodestone PR 6 deployed.
+- [#365](issues/365-ics-feeds-document-links.md) ICS feed subscriptions (Account › Calendar) and document links on events and tasks; needs the leases app's feed for an end-to-end check.

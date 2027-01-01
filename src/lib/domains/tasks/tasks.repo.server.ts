@@ -70,6 +70,7 @@ const taskColumns = {
 	focusStartedAt: tasks.focusStartedAt,
 	category: tasks.category,
 	inactive: tasks.inactive,
+	listId: tasks.listId,
 	createdAt: tasks.createdAt
 } as const;
 
@@ -99,6 +100,12 @@ export async function insertTask(db: Db, values: NewTaskRow): Promise<TaskRow> {
 export async function findTask(db: Db, id: string): Promise<TaskRow | null> {
 	const [row] = await db.select().from(tasks).where(eq(tasks.id, id));
 	return row ?? null;
+}
+
+/** The Tasks with these ids (unknown ids are simply absent); callers apply the read rule. */
+export async function findTasksByIds(db: Db, ids: readonly string[]): Promise<TaskRow[]> {
+	if (ids.length === 0) return [];
+	return await db.select().from(tasks).where(inArray(tasks.id, [...ids]));
 }
 
 /** One Task by id, scoped to its owner (the owner's own patch path). */

@@ -42,7 +42,8 @@ export {
 	type TaskListInput
 } from './tasks.items.service.server';
 export type { TaskUpdatedRow } from './tasks.completion.service.server';
-export { getMutableTask } from './tasks.completion.service.server';
+export { getMutableTask, toggleTaskCompletion } from './tasks.completion.service.server';
+export { listReadableTasks, moveTaskDueDate } from './tasks.readable.service.server';
 export {
 	sweepOverdueTaskCursors,
 	type TaskCursorSweepReport,
@@ -94,6 +95,12 @@ export {
 	clearCompletedTasksEndpoint,
 	listTaskCategoriesEndpoint,
 	createTaskCategoryEndpoint,
+	listTaskListsEndpoint,
+	createTaskListEndpoint,
+	updateTaskListEndpoint,
+	deleteTaskListEndpoint,
+	setTaskListDoneEndpoint,
+	archiveTaskListEndpoint,
 	renameTaskCategoryEndpoint,
 	deleteTaskCategoryEndpoint,
 	taskStatsEndpoint
@@ -115,3 +122,8 @@ export {
 export { tasksPageLoad } from './tasks.http.server';
 export { statsPageLoad } from './tasks.http.server';
 export { archiveEndpoint, archivePageLoad } from './tasks.archive.http.server';
+export {
+	addTaskLinkEndpoint,
+	listTaskLinksEndpoint,
+	removeTaskLinkEndpoint
+} from './tasks.docLinks.http.server';

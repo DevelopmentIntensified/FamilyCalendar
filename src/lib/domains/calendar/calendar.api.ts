@@ -25,7 +25,16 @@ import type {
 	CalendarImportUndoBody,
 	CalendarImportUndoResponse,
 	CalendarListResponse,
+	CalendarDocumentLinkBody,
+	CalendarDocumentLinkWire,
+	CalendarFeedCreateBody,
+	CalendarFeedSyncResponse,
+	CalendarFeedsResponse,
+	CalendarEventPeopleBody,
+	CalendarEventPeopleResponse,
 	CalendarLodestoneLinkBody,
+	CalendarLodestonePeopleResponse,
+	CalendarPersonDocumentsResponse,
 	CalendarLodestoneLinkResponse,
 	CalendarLodestoneSyncResponse,
 	CalendarLocationResponse,
@@ -78,6 +87,46 @@ export interface CalendarApi {
 	): Promise<ApiResult<CalendarLodestoneLinkResponse>>;
 	removeLodestoneLink(): Promise<ApiResult<{ readonly removed: boolean }>>;
 	syncLodestone(): Promise<ApiResult<CalendarLodestoneSyncResponse>>;
+	getLodestonePeople(): Promise<ApiResult<CalendarLodestonePeopleResponse>>;
+	getEventPeople(eventId: string): Promise<ApiResult<CalendarEventPeopleResponse>>;
+	setEventPeople(
+		eventId: string,
+		body: CalendarEventPeopleBody
+	): Promise<ApiResult<CalendarEventPeopleResponse>>;
+	getPersonDocuments(contactId: string): Promise<ApiResult<CalendarPersonDocumentsResponse>>;
+	addPersonDocument(
+		contactId: string,
+		body: { readonly title: string; readonly url: string }
+	): Promise<ApiResult<CalendarPersonDocumentsResponse>>;
+	removePersonDocument(
+		contactId: string,
+		documentId: string
+	): Promise<ApiResult<CalendarPersonDocumentsResponse>>;
+	getFeeds(): Promise<ApiResult<CalendarFeedsResponse>>;
+	addFeed(body: CalendarFeedCreateBody): Promise<ApiResult<CalendarFeedSyncResponse>>;
+	syncFeed(id: string): Promise<ApiResult<CalendarFeedSyncResponse>>;
+	removeFeed(id: string): Promise<ApiResult<{ readonly removed: boolean }>>;
+	listDocumentLinks(
+		kind: DocumentLinkKind,
+		id: string
+	): Promise<ApiResult<{ readonly links: readonly CalendarDocumentLinkWire[] }>>;
+	addDocumentLink(
+		kind: DocumentLinkKind,
+		id: string,
+		body: CalendarDocumentLinkBody
+	): Promise<ApiResult<CalendarDocumentLinkWire>>;
+	removeDocumentLink(
+		kind: DocumentLinkKind,
+		id: string,
+		linkId: string
+	): Promise<ApiResult<{ readonly removed: boolean }>>;
+}
+
+/** What a document link hangs on: its route is `/api/events/:id/links` or `/api/tasks/:id/links`. */
+export type DocumentLinkKind = 'event' | 'task';
+
+function linksPath(kind: DocumentLinkKind, id: string): string {
+	return `/api/${kind === 'event' ? 'events' : 'tasks'}/${encodeURIComponent(id)}/links`;
 }
 
 const EVENTS = '/api/events';
@@ -89,8 +138,7 @@ export function createCalendarApi(client: ApiClient): CalendarApi {
 				'GET',
 				`${EVENTS}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
 			),
-		createEvent: (body) =>
-			client.request<CalendarEventCreatedResponse>('POST', EVENTS, body),
+		createEvent: (body) => client.request<CalendarEventCreatedResponse>('POST', EVENTS, body),
 		updateEvent: (id, body) =>
 			client.request<CalendarEventUpdatedResponse | CalendarSeriesNoteResponse>(
 				'PUT',
@@ -148,6 +196,56 @@ export function createCalendarApi(client: ApiClient): CalendarApi {
 		removeLodestoneLink: () =>
 			client.request<{ readonly removed: boolean }>('DELETE', '/api/lodestone'),
 		syncLodestone: () =>
-			client.request<CalendarLodestoneSyncResponse>('POST', '/api/lodestone/sync')
+			client.request<CalendarLodestoneSyncResponse>('POST', '/api/lodestone/sync'),
+		getLodestonePeople: () =>
+			client.request<CalendarLodestonePeopleResponse>('GET', '/api/lodestone/people'),
+		getEventPeople: (eventId) =>
+			client.request<CalendarEventPeopleResponse>(
+				'GET',
+				`/api/lodestone/events/${encodeURIComponent(eventId)}/people`
+			),
+		setEventPeople: (eventId, body) =>
+			client.request<CalendarEventPeopleResponse>(
+				'PUT',
+				`/api/lodestone/events/${encodeURIComponent(eventId)}/people`,
+				body
+			),
+		getPersonDocuments: (contactId) =>
+			client.request<CalendarPersonDocumentsResponse>(
+				'GET',
+				`/api/lodestone/people/${encodeURIComponent(contactId)}/documents`
+			),
+		addPersonDocument: (contactId, body) =>
+			client.request<CalendarPersonDocumentsResponse>(
+				'POST',
+				`/api/lodestone/people/${encodeURIComponent(contactId)}/documents`,
+				body
+			),
+		removePersonDocument: (contactId, documentId) =>
+			client.request<CalendarPersonDocumentsResponse>(
+				'DELETE',
+				`/api/lodestone/people/${encodeURIComponent(contactId)}/documents/${encodeURIComponent(documentId)}`
+			),
+		getFeeds: () => client.request<CalendarFeedsResponse>('GET', '/api/feeds'),
+		addFeed: (body) => client.request<CalendarFeedSyncResponse>('POST', '/api/feeds', body),
+		syncFeed: (id) =>
+			client.request<CalendarFeedSyncResponse>('POST', `/api/feeds/${encodeURIComponent(id)}/sync`),
+		removeFeed: (id) =>
+			client.request<{ readonly removed: boolean }>(
+				'DELETE',
+				`/api/feeds/${encodeURIComponent(id)}`
+			),
+		listDocumentLinks: (kind, id) =>
+			client.request<{ readonly links: readonly CalendarDocumentLinkWire[] }>(
+				'GET',
+				linksPath(kind, id)
+			),
+		addDocumentLink: (kind, id, body) =>
+			client.request<CalendarDocumentLinkWire>('POST', linksPath(kind, id), body),
+		removeDocumentLink: (kind, id, linkId) =>
+			client.request<{ readonly removed: boolean }>(
+				'DELETE',
+				`${linksPath(kind, id)}/${encodeURIComponent(linkId)}`
+			)
 	};
 }

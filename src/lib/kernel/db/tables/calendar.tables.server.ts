@@ -180,10 +180,99 @@ export const lodestoneEventLinks = pgTable(
 			.references(() => users.id, { onDelete: 'cascade' }),
 		lodestoneEventId: text('lodestone_event_id').notNull(),
 		eventId: text('event_id').references(() => events.id, { onDelete: 'set null' }),
-		direction: text('direction').notNull()
+		direction: text('direction').notNull(),
+		/** The date as both sides last agreed on it (migration 034); null on a pre-033 birthday link. */
+		fingerprint: text('fingerprint')
 	},
 	(table) => ({
 		pk: primaryKey({ columns: [table.userId, table.lodestoneEventId] }),
 		eventIdx: index('lodestone_event_links_event_idx').on(table.eventId)
 	})
 );
+
+/** A Lodestone person tagged on an Event (migration 034), by Lodestone contact id. */
+export const eventPeople = pgTable(
+	'event_people',
+	{
+		eventId: text('event_id')
+			.notNull()
+			.references(() => events.id, { onDelete: 'cascade' }),
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		contactId: text('contact_id').notNull(),
+		name: text('name').notNull()
+	},
+	(table) => ({
+		pk: primaryKey({ columns: [table.eventId, table.contactId] }),
+		userIdx: index('event_people_user_idx').on(table.userId)
+	})
+);
+
+export type EventPersonRecord = typeof eventPeople.$inferSelect;
+
+/**
+ * An ICS feed subscribed onto one calendar (migration 031). The URL may hold a
+ * secret token: returned only to its owner (calendar.feeds.service.server.ts).
+ */
+export const icsFeeds = pgTable(
+	'ics_feeds',
+	{
+		id: text('id')
+			.notNull()
+			.primaryKey()
+			.$defaultFn(() => systemIds.id()),
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		calendarId: text('calendar_id')
+			.notNull()
+			.references(() => calendars.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		url: text('url').notNull(),
+		lastSyncedAt: timestamp('last_synced_at', { withTimezone: true, mode: 'string' }),
+		lastError: text('last_error'),
+		createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+	},
+	(table) => ({ userIdx: index('ics_feeds_user_idx').on(table.userId) })
+);
+
+export type IcsFeedRecord = typeof icsFeeds.$inferSelect;
+
+/** Which feed entry (by UID) is which Event; `eventId` goes null when the Event is deleted. */
+export const icsFeedEvents = pgTable(
+	'ics_feed_events',
+	{
+		feedId: text('feed_id')
+			.notNull()
+			.references(() => icsFeeds.id, { onDelete: 'cascade' }),
+		uid: text('uid').notNull(),
+		eventId: text('event_id').references(() => events.id, { onDelete: 'set null' })
+	},
+	(table) => ({
+		pk: primaryKey({ columns: [table.feedId, table.uid] }),
+		eventIdx: index('ics_feed_events_event_idx').on(table.eventId)
+	})
+);
+
+/** A plain link with a title attached to an event or a task (migration 031). */
+export const documentLinks = pgTable(
+	'document_links',
+	{
+		id: text('id')
+			.notNull()
+			.primaryKey()
+			.$defaultFn(() => systemIds.id()),
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		targetKind: text('target_kind').notNull(),
+		targetId: text('target_id').notNull(),
+		url: text('url').notNull(),
+		title: text('title').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+	},
+	(table) => ({ targetIdx: index('document_links_target_idx').on(table.targetKind, table.targetId) })
+);
+
+export type DocumentLinkRecord = typeof documentLinks.$inferSelect;

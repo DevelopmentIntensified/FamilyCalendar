@@ -8,16 +8,19 @@
 	legacy one; the shell moves it when its own S7 lands).
 -->
 <script lang="ts">
+	import { onMount, type Snippet } from 'svelte';
 	import { createToasts } from '$lib/kernel/client/toasts.svelte';
 	import Toaster from '$lib/kernel/ui/Toaster.svelte';
 	import { createTasksApi, type TasksApi } from '../tasks.api';
 	import type { TaskPageData } from '../tasks.contract';
 	import { TasksPageState } from '../tasks.page.state.svelte';
+	import { TaskListsState } from '../tasks.lists.state.svelte';
 	import { TaskQuickAddState } from '../tasks.quickadd.state.svelte';
 	import TaskAssignments from './TaskAssignments.svelte';
 	import TaskCategoryManager from './TaskCategoryManager.svelte';
 	import TaskFilters from './TaskFilters.svelte';
 	import TaskList from './TaskList.svelte';
+	import TaskListsPanel from './TaskListsPanel.svelte';
 	import { taskFilterCategories, taskPeople } from '../tasks.overview.rules';
 	import TaskQuickAdd from './TaskQuickAdd.svelte';
 
@@ -27,9 +30,11 @@
 		refresh: () => Promise<void>;
 		/** A fake client in tests; the real one in the browser. */
 		api?: TasksApi;
+		/** Rendered inside the Task sheet for the open Task (the route's Linked block). */
+		taskExtras?: Snippet<[string]>;
 	}
 
-	let { data, refresh, api = createTasksApi() }: Props = $props();
+	let { data, refresh, api = createTasksApi(), taskExtras }: Props = $props();
 
 	const toasts = createToasts();
 	const currentUserId = data.user?.id;
@@ -56,6 +61,12 @@
 		zone: data.userSettings?.timeZone ?? 'UTC',
 		onAdded: (row) => page.addTask(row),
 		onError: (message) => (page.error = message)
+	});
+
+	const listsState = new TaskListsState({ api, toasts, refresh });
+	onMount(() => void listsState.load());
+	$effect(() => {
+		page.hiddenTaskIds = listsState.collapsedIds;
 	});
 
 	const warnings = $derived(page.warnings);
@@ -127,6 +138,8 @@
 			</div>
 		{/if}
 
+		<TaskListsPanel state={listsState} tasks={page.openTasks} />
+
 		<TaskList state={page} {currentUserId} {people} categories={categoryNames} />
 
 		{#if page.assignments.visible}
@@ -148,6 +161,7 @@
 				categories={categoryNames}
 				onsave={(draft) => page.saveEdit(draft)}
 				onclose={() => page.closeEditor()}
+				extras={taskExtras}
 			/>
 		{/await}
 	{/key}

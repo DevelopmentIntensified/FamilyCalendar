@@ -56,6 +56,18 @@ class AppModules(services: AppServices) {
 	val phoneCalendar = PhoneCalendarModule(services)
 	val birthdays = BirthdaysModule(services)
 
+	/** Document links on events and tasks (server migration 031); read by [com.familyplanz.app.ui.LocalDocumentLinks]. */
+	val documentLinks: com.familyplanz.app.data.DocumentLinkSource = services.repository
+
+	/** What tasks, events and shopping items are linked to (server migration 030); read by [com.familyplanz.app.ui.LocalEntityLinks]. */
+	val entityLinks: com.familyplanz.app.data.EntityLinkSource = services.repository
+
+	/** Lodestone people on events (server migration 034); read by [com.familyplanz.app.ui.LocalEventPeople]. */
+	val eventPeople: com.familyplanz.app.data.EventPeopleSource = services.repository
+
+	/** Task lists (server migration 029); read by [com.familyplanz.app.ui.LocalTaskLists]. */
+	val taskLists: com.familyplanz.app.data.TaskListSource = services.repository
+
 	companion object {
 		/** Web paths the app opens in-app (push `data.link`, alert links); each lane declares its own. */
 		val DEEP_LINKS: List<DeepLink> = CalendarModule.deepLinks +

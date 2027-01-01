@@ -28,7 +28,10 @@ export { default as CalendarEventLocationSearch } from './CalendarEventLocationS
 export { default as CalendarEventChipMark } from './CalendarEventChipMark.svelte';
 export { default as CalendarAttendanceBadge } from './CalendarAttendanceBadge.svelte';
 export { default as CalendarCreatorBadge } from './CalendarCreatorBadge.svelte';
+export { default as CalendarEventPeople } from './CalendarEventPeople.svelte';
 export { default as CalendarLodestoneLink } from './CalendarLodestoneLink.svelte';
+export { default as CalendarFeedsCard } from './CalendarFeedsCard.svelte';
+export { default as CalendarDocumentLinks } from './CalendarDocumentLinks.svelte';
 
 export {
 	CalendarEventFormState,

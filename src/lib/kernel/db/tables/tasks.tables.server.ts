@@ -10,6 +10,7 @@
  * Doc: src/lib/kernel/README.md#database
  */
 import {
+	type AnyPgColumn,
 	boolean,
 	index,
 	integer,
@@ -142,11 +143,49 @@ export const tasks = pgTable('tasks', {
 	// Inactive (#345): parked — not completed, not deleted. Sinks below active
 	// rows and leaves the overdue counts (026).
 	inactive: boolean('inactive').notNull().default(false),
+	// Task list (029): the list this Task sits in, null = the main list. A list's
+	// due date is written onto its Tasks; deleting the list frees them (SET NULL).
+	listId: text('list_id').references((): AnyPgColumn => taskLists.id, { onDelete: 'set null' }),
 	createdAt: timestamp('created_at').defaultNow().notNull()
 });
 
 export type TaskRow = typeof tasks.$inferSelect;
 export type NewTaskRow = typeof tasks.$inferInsert;
+
+/** Task lists (029): a named batch of Tasks with one due date, shown single or expanded. */
+export const taskLists = pgTable(
+	'task_lists',
+	{
+		id: text('id')
+			.notNull()
+			.primaryKey()
+			.$defaultFn(() => systemIds.id()),
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		title: text('title').notNull(),
+		dueDate: timestamp('due_date', { withTimezone: true, mode: 'string' }),
+		displayMode: text('display_mode').notNull().default('single'),
+		archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'string' }),
+		createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+		updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull()
+	},
+	(table) => ({ userIdx: index('task_lists_user_idx').on(table.userId) })
+);
+/**
+ * A Task's own due date while its list's date is applied (032): a row means
+ * "overwritten by the list"; `priorDue` null = it had no date. Leaving the
+ * list restores it and deletes the row.
+ */
+export const taskListPriorDates = pgTable('task_list_prior_dates', {
+	taskId: text('task_id')
+		.primaryKey()
+		.references(() => tasks.id, { onDelete: 'cascade' }),
+	priorDue: timestamp('prior_due', { withTimezone: true, mode: 'string' })
+});
+
+export type TaskBatchRow = typeof taskLists.$inferSelect;
+export type NewTaskBatchRow = typeof taskLists.$inferInsert;
 
 /**
  * Per-user task category list (#280), synced by name with TaskFocus.

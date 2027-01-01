@@ -39,8 +39,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.familyplanz.app.R
+import com.familyplanz.app.data.DocumentLinkKind
+import com.familyplanz.app.data.LinkItemKind
 import com.familyplanz.app.domain.CalendarEvent
 import com.familyplanz.app.domain.CalendarTask
+import com.familyplanz.app.ui.DocumentLinksSection
+import com.familyplanz.app.ui.EntityLinksSection
+import com.familyplanz.app.ui.EventPeopleSection
 import com.familyplanz.app.ui.calendar.chips.ChipDensity
 import com.familyplanz.app.ui.calendar.chips.ChipKindMark
 import com.familyplanz.app.ui.calendar.chips.chipColor
@@ -94,6 +99,9 @@ fun EventSheet(
 			RsvpControl(event, actions)
 			AttendeeGroup(event)
 			ChecklistSection(event, checklist, checklistText, onChange = { checklistText = it }, onAdd = actions.onAddChecklist)
+			DocumentLinksSection(DocumentLinkKind.EVENT, event.serverId)
+			EventPeopleSection(event.serverId.substringBefore('~'))
+			EntityLinksSection(LinkItemKind.EVENT, event.serverId.substringBefore('~'))
 			Footer(event, panel, onEdit = { actions.onEdit(event) }) { panel = it }
 			when (panel) {
 				Panel.DELETE_THIS -> ConfirmPanel(

@@ -15,6 +15,7 @@ export {
 	listGroceryItems,
 	listGroceryKnownStores,
 	listGroceryStoreColours,
+	listReadableGroceryItems,
 	loadGroceriesPage,
 	setGroceryStoreColour,
 	suggestGroceryStore,
@@ -24,6 +25,7 @@ export {
 	type GroceryUpdateInput
 } from './groceries.service.server';
 
+export type { GroceryPorts } from './groceries.service.server';
 export type { GroceriesPageData } from './groceries.contract';
 
 export {

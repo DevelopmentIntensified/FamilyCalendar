@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import CalendarEventDetailScreen from '$lib/domains/calendar/ui/CalendarEventDetailScreen.svelte';
+	import CalendarEventPeople from '$lib/domains/calendar/ui/CalendarEventPeople.svelte';
+	import { LinkedItems } from '$lib/domains/links/ui';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -10,4 +12,9 @@
 	<title>{data.event?.title || 'Event'} - Family Planz</title>
 </svelte:head>
 
-<CalendarEventDetailScreen {data} onnavigate={goto} />
+<CalendarEventDetailScreen {data} onnavigate={goto}>
+	{#snippet eventExtras(eventId)}
+		<CalendarEventPeople eventId={eventId.split('~')[0] ?? eventId} />
+		<LinkedItems kind="event" id={eventId.split('~')[0]} />
+	{/snippet}
+</CalendarEventDetailScreen>

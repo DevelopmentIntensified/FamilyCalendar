@@ -39,6 +39,7 @@
 	import Pill from '$lib/kernel/ui/Pill.svelte';
 	import { systemClock } from '$lib/kernel/time/clock';
 	import { createApiClient } from '$lib/kernel/client/apiClient';
+	import { CalendarDocumentLinks } from '$lib/domains/calendar/ui';
 	import { createTasksApi } from '../tasks.api';
 	import {
 		formatTaskDue,
@@ -167,6 +168,8 @@
 				</div>
 			{/if}
 		</dl>
+
+		<CalendarDocumentLinks kind="task" id={task.id} />
 
 		{#if actionError}
 			<div role="alert" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">

@@ -17,3 +17,4 @@ export { default as TaskDetailModal, type TaskDetailRow } from './TaskDetailModa
 export { default as TaskQuickAddHelp } from './TaskQuickAddHelp.svelte';
 export { default as TaskFilters } from './TaskFilters.svelte';
 export { default as TaskBulkBar } from './TaskBulkBar.svelte';
+export { default as TaskListsPanel } from './TaskListsPanel.svelte';

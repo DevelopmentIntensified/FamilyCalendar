@@ -18,6 +18,7 @@
 		type GroceryGroup
 	} from '../groceries.colours.rules';
 	import type { GroceryListItem } from '../groceries.contract';
+	import type { Snippet } from 'svelte';
 	import type { GroceriesListState } from '../groceries.list.state.svelte';
 	import GroceryRow from './GroceryRow.svelte';
 
@@ -26,9 +27,11 @@
 		group: GroceryGroup<GroceryListItem>;
 		/** The other shops on this swatch, named rather than hidden. */
 		twins: readonly string[];
+		/** Passed to each row (the route's Linked block). */
+		extras?: Snippet<[string]>;
 	}
 
-	let { state, group, twins }: Props = $props();
+	let { state, group, twins, extras }: Props = $props();
 
 	const tint = $derived(group.colour);
 	const editing = $derived(state.colourStore === group.store);
@@ -119,7 +122,7 @@
 	</div>
 	<ul class="divide-y divide-slate-100">
 		{#each group.items as item (item.id)}
-			<GroceryRow {state} {item} />
+			<GroceryRow {state} {item} {extras} />
 		{/each}
 	</ul>
 </section>
