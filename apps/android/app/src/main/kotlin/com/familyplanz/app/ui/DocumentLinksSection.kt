@@ -79,96 +79,120 @@ fun DocumentLinksSection(kind: DocumentLinkKind, id: String) {
 		modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).testTag("document-links"),
 		verticalArrangement = Arrangement.spacedBy(4.dp),
 	) {
-		Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-			Text(
-				"DOCUMENTS",
-				fontSize = 11.sp,
-				fontWeight = FontWeight.SemiBold,
-				letterSpacing = 0.6.sp,
-				color = FpTheme.colors.textMuted,
-				modifier = Modifier.weight(1f),
-			)
-			if (!adding) {
-				Text(
-					"Add link",
-					fontSize = 13.sp,
-					fontWeight = FontWeight.SemiBold,
-					color = Primary.P700,
-					modifier = Modifier.clickable(role = Role.Button) { adding = true }.padding(8.dp).testTag("document-add"),
-				)
-			}
-		}
+		DocumentsHeader(adding = adding, onAdd = { adding = true })
 		if (loaded && links.isEmpty() && !adding) {
 			Text("No documents linked.", fontSize = 13.sp, color = FpTheme.colors.textMuted)
 		}
 		links.forEach { link ->
-			Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-				Text(
-					link.title.ifBlank { link.url },
-					fontSize = 13.sp,
-					color = Primary.P700,
-					textDecoration = TextDecoration.Underline,
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis,
-					modifier = Modifier.weight(1f).clickable(role = Role.Button) {
-						runCatching { uriHandler.openUri(link.url) }
-					}.padding(vertical = 10.dp),
-				)
-				Text(
-					"Remove",
-					fontSize = 12.sp,
-					color = Accent.Red600,
-					modifier = Modifier.clickable(role = Role.Button, enabled = !busy) {
-						busy = true
-						scope.launch {
-							when (val result = source.removeDocumentLink(kind, id, link.id)) {
-								is ApiResult.Ok -> links = links.filter { it.id != link.id }
-								is ApiResult.Err -> error = result.error.message
-							}
-							busy = false
+			DocumentLinkRow(
+				link = link,
+				removeEnabled = !busy,
+				onOpen = { runCatching { uriHandler.openUri(link.url) } },
+				onRemove = {
+					busy = true
+					scope.launch {
+						when (val result = source.removeDocumentLink(kind, id, link.id)) {
+							is ApiResult.Ok -> links = links.filter { it.id != link.id }
+							is ApiResult.Err -> error = result.error.message
 						}
-					}.padding(8.dp),
-				)
-			}
+						busy = false
+					}
+				},
+			)
 		}
 		if (adding) {
 			LinkField(url, "https://files.example.com/lease.pdf", "document-url") { url = it }
 			LinkField(title, "Title (optional)", "document-title") { title = it }
-			Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-				Text(
-					if (busy) "Adding..." else "Add",
-					fontSize = 13.sp,
-					fontWeight = FontWeight.SemiBold,
-					color = Primary.P700,
-					modifier = Modifier.clickable(role = Role.Button, enabled = !busy && url.isNotBlank()) {
-						busy = true
-						error = null
-						scope.launch {
-							when (val result = source.addDocumentLink(kind, id, url, title)) {
-								is ApiResult.Ok -> {
-									links = links + result.value
-									url = ""
-									title = ""
-									adding = false
-								}
-								is ApiResult.Err -> error = result.error.message
+			AddLinkActions(
+				busy = busy,
+				canSave = url.isNotBlank(),
+				onSave = {
+					busy = true
+					error = null
+					scope.launch {
+						when (val result = source.addDocumentLink(kind, id, url, title)) {
+							is ApiResult.Ok -> {
+								links = links + result.value
+								url = ""
+								title = ""
+								adding = false
 							}
-							busy = false
+							is ApiResult.Err -> error = result.error.message
 						}
-					}.padding(8.dp).testTag("document-save"),
-				)
-				Text(
-					"Cancel",
-					fontSize = 13.sp,
-					color = FpTheme.colors.textMuted,
-					modifier = Modifier.clickable(role = Role.Button) {
-						adding = false
-						error = null
-					}.padding(8.dp),
-				)
-			}
+						busy = false
+					}
+				},
+				onCancel = {
+					adding = false
+					error = null
+				},
+			)
 		}
 		error?.let { Text(it, fontSize = 12.sp, color = Accent.Red600) }
+	}
+}
+
+@Composable
+private fun DocumentsHeader(adding: Boolean, onAdd: () -> Unit) {
+	Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+		Text(
+			"DOCUMENTS",
+			fontSize = 11.sp,
+			fontWeight = FontWeight.SemiBold,
+			letterSpacing = 0.6.sp,
+			color = FpTheme.colors.textMuted,
+			modifier = Modifier.weight(1f),
+		)
+		if (!adding) {
+			Text(
+				"Add link",
+				fontSize = 13.sp,
+				fontWeight = FontWeight.SemiBold,
+				color = Primary.P700,
+				modifier = Modifier.clickable(role = Role.Button, onClick = onAdd).padding(8.dp).testTag("document-add"),
+			)
+		}
+	}
+}
+
+@Composable
+private fun DocumentLinkRow(link: DocumentLinkDto, removeEnabled: Boolean, onOpen: () -> Unit, onRemove: () -> Unit) {
+	Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+		Text(
+			link.title.ifBlank { link.url },
+			fontSize = 13.sp,
+			color = Primary.P700,
+			textDecoration = TextDecoration.Underline,
+			maxLines = 1,
+			overflow = TextOverflow.Ellipsis,
+			modifier = Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpen).padding(vertical = 10.dp),
+		)
+		Text(
+			"Remove",
+			fontSize = 12.sp,
+			color = Accent.Red600,
+			modifier = Modifier.clickable(role = Role.Button, enabled = removeEnabled, onClick = onRemove).padding(8.dp),
+		)
+	}
+}
+
+@Composable
+private fun AddLinkActions(busy: Boolean, canSave: Boolean, onSave: () -> Unit, onCancel: () -> Unit) {
+	Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+		Text(
+			if (busy) "Adding..." else "Add",
+			fontSize = 13.sp,
+			fontWeight = FontWeight.SemiBold,
+			color = Primary.P700,
+			modifier = Modifier.clickable(role = Role.Button, enabled = !busy && canSave, onClick = onSave)
+				.padding(8.dp).testTag("document-save"),
+		)
+		Text(
+			"Cancel",
+			fontSize = 13.sp,
+			color = FpTheme.colors.textMuted,
+			modifier = Modifier.clickable(role = Role.Button, onClick = onCancel).padding(8.dp),
+		)
 	}
 }
 
