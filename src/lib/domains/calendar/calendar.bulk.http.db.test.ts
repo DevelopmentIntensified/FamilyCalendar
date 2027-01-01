@@ -791,7 +791,10 @@ describe('GET /api/print', () => {
 	it('prints every day of a long-running series in the requested month (Q-049)', async () => {
 		const user = await seedUser(testDb());
 		await seedCalendarRow(PERSONAL_CAL, { ownerId: user.id });
-		const seriesStart = new Date(Date.now() - 800 * 86_400_000).toISOString();
+		// Pinned to midday UTC so a one-hour run never spills past midnight (the test used to fail after 23:00 UTC).
+		const seriesStart = new Date(
+			Math.floor((Date.now() - 800 * 86_400_000) / 86_400_000) * 86_400_000 + 12 * 3_600_000
+		).toISOString();
 		await seedEventRow({
 			id: 'evtcap00001',
 			ownerId: user.id,
