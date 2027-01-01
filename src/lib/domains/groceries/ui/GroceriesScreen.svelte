@@ -11,6 +11,7 @@
 	Doc: ../README.md#public-interface
 -->
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { createToasts } from '$lib/kernel/client/toasts.svelte';
 	import Toaster from '$lib/kernel/ui/Toaster.svelte';
 	import { createGroceryApi, type GroceryApi } from '../groceries.api';
@@ -27,9 +28,11 @@
 		scopeParam?: string | null;
 		/** Injected by tests; the browser default talks to `/api/groceries`. */
 		api?: GroceryApi;
+		/** The route's Linked block, shown per item. */
+		itemExtras?: Snippet<[string]>;
 	}
 
-	let { data, scopeParam = null, api = createGroceryApi() }: Props = $props();
+	let { data, scopeParam = null, api = createGroceryApi(), itemExtras }: Props = $props();
 
 	const toasts = createToasts();
 	const state = new GroceriesListState(api, toasts, data, { scopeParam });
@@ -64,7 +67,7 @@
 			{:else}
 				{#each state.groups as group (group.store)}
 					{@const twins = group.colour ? state.twinsOf(group.store) : []}
-					<GroceryGroup {state} {group} {twins} />
+					<GroceryGroup {state} {group} {twins} extras={itemExtras} />
 				{/each}
 			{/if}
 		</section>
