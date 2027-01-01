@@ -79,6 +79,6 @@ class EventPeopleContractTest {
 		val tagged = listOf(EventPersonDto("b", "Pat Kim"))
 
 		assertEquals(listOf("a", "c"), pickerMatches(everyone, tagged, "sam").map { it.id })
-		assertEquals(listOf("a", "c"), pickerMatches(everyone, tagged, "").map { it.id })
+		assertEquals(listOf("c", "a"), pickerMatches(everyone, tagged, "").map { it.id })
 	}
 }
