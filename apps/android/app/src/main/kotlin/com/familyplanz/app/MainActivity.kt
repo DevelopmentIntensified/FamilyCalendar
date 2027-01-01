@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import com.familyplanz.app.data.DataStoreTokenStore
+import com.familyplanz.app.data.SsoInbox
 import com.familyplanz.app.phonecal.PhoneCalendarSetupSlot
 import com.familyplanz.app.push.ActivityNotifier
 import com.familyplanz.app.push.PushGraph
@@ -50,6 +51,7 @@ class MainActivity : ComponentActivity() {
 		)
 		BackgroundRefresh.schedule(applicationContext)
 		bootstrapDebugToken()
+		SsoInbox.offer(intent?.dataString)
 		// #273: refresh this phone's FCM registration (idempotent; no-op when push is off or signed out).
 		lifecycleScope.launch { PushGraph.session(applicationContext).signedIn() }
 		val routing = launchArgs(intent)
@@ -142,6 +144,7 @@ class MainActivity : ComponentActivity() {
 	override fun onNewIntent(intent: Intent) {
 		super.onNewIntent(intent)
 		setIntent(intent)
+		SsoInbox.offer(intent.dataString)
 		val prefilled = when (intent.action) {
 			Intent.ACTION_SEND -> sharedTextOf(intent)?.takeIf { it.isNotBlank() }?.let { SHARE_TEXT_PREFIX + it }
 			Intent.ACTION_PROCESS_TEXT -> selectionTextOf(intent)?.let { SELECTION_PREFIX + it }

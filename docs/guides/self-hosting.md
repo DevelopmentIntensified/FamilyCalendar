@@ -28,7 +28,7 @@ planz.example.ts.net {
 
 Required: `SITE_URL`, `DATABASE_URL` (compose builds it from `POSTGRES_PASSWORD`), `BETTER_AUTH_SECRET` (signs session cookies), `EMAILSECRET`, `CRON_SECRET`, `NOREPLYEMAIL`, plus `ORIGIN` (compose copies `SITE_URL`).
 
-Optional: `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_LABEL`, `RESEND_API_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CEREBRAS_API_KEY`, `CEREBRAS_MODEL`, `FCM_SERVICE_ACCOUNT_JSON`, `CRON_REMINDERS`, `APP_PORT`.
+Optional: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_LABEL`, `RESEND_API_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CEREBRAS_API_KEY`, `CEREBRAS_MODEL`, `FCM_SERVICE_ACCOUNT_JSON`, `CRON_REMINDERS`, `APP_PORT`.
 
 `SITE_URL` is the public origin (no trailing slash). It is used for links in mail and the OIDC redirect URI. Unset (Vercel), the old per-environment origins apply.
 
@@ -46,12 +46,16 @@ This is hand-written in the `access` module, not better-auth's generic OAuth plu
 
 Vercel Cron (`vercel.json`) does not exist at home, so the `cron` service runs `scripts/selfhost-cron.mjs`: `/api/cron/cleanup` Mondays 04:00 UTC and `/api/cron/tasks-sweep` daily 05:00 UTC, the same endpoints and times as `vercel.json`. `CRON_REMINDERS=1` also calls `/api/cron/reminders` every 5 minutes (needs VAPID keys); off by default because web reminders run in the open tab and Android uses local alarms. Keep the script in step with `vercel.json`.
 
-Known quirk: the sidecar authenticates with the `x-cron-secret` header, not `Authorization: Bearer`. The request pipeline treats any Bearer header on `/api/*` as a personal API token and answers 401 for a `CRON_SECRET`, so a Bearer-only caller (which is what Vercel Cron sends) gets refused. Worth checking on the hosted deployments; not changed here.
+Both `x-cron-secret` and `Authorization: Bearer <CRON_SECRET>` work on `/api/cron/*` (the request pipeline no longer treats a Bearer there as a personal API token; fixed 2027-01-01, which also means Vercel Cron's Bearer is accepted).
+
+## Check the image
+
+`scripts/selfhost-smoke.sh` builds the image, starts it against a throwaway Postgres and waits for `/api/health`; it needs Docker and no cloud credentials. Run it before tagging a release of the self-hosted image. (Hosted CI stays off by owner ruling #184.)
 
 ## Files, email, push
 
 - **File storage:** none needed. The app stores no uploads; everything is in Postgres. (`BLOB_READ_WRITE_TOKEN` in the old `.env.example` is unused by the code.) Back up the `pgdata` volume (see `backup-restore.md`).
-- **Email:** only the Resend HTTP API is supported. Without `RESEND_API_KEY`, nothing is mailed: email-code sign-in, password reset and email invites do not work. With OIDC that is fine for sign-in; invite by share link or add people through the provider.
+- **Email:** set `SMTP_HOST` (plus `SMTP_PORT`, `SMTP_SECURE=1` for implicit TLS/465, `SMTP_USER`, `SMTP_PASSWORD`) to send through your own mail server or relay; `NOREPLYEMAIL` is the sender. `SMTP_HOST` wins over the Resend HTTP API (`RESEND_API_KEY`, the cloud option). With neither, nothing is mailed: email-code sign-in, password reset and email invites do not work. With OIDC that is fine for sign-in; invite by share link or add people through the provider.
 - **Web push:** needs `VAPID_*`. **Android push:** needs a Firebase project (`FCM_SERVICE_ACCOUNT_JSON`) and an app built with its properties; without it Android works but gets no push.
 - **Natural-language quick-add:** `CEREBRAS_API_KEY`; without it a built-in regex parser is used.
 
@@ -59,7 +63,7 @@ Known quirk: the sidecar authenticates with the `x-cron-secret` header, not `Aut
 
 - **Choose the server in the app:** sign-in screen -> Advanced -> Server address; enter e.g. `planz.example.ts.net`, save, close and reopen the app. Blank restores familyplanz.com. The phone must reach the address (join the tailnet).
 - **Build-time default:** `-PfpApiBaseUrl=https://planz.example.ts.net/` changes the built-in default.
-- **Sign-in on the phone today:** password, or paste an API token (Settings -> API tokens on the web). **SSO in the app is not wired yet.** The server half exists: `GET /login/oidc?client=android` runs the same flow and ends by redirecting to `com.familyplanz.app://oidc?token=fp_...`; the app still needs the deep-link handler and a "Sign in with SSO" button that stores that token.
+- **Sign-in on the phone today:** password, or paste an API token (Settings -> API tokens on the web). **SSO in the app:** sign-in screen -> Advanced -> "Sign in with SSO" opens `<server>/login/oidc?client=android` in the browser; after the provider login the server redirects to `com.familyplanz.app://oidc?token=fp_...`, which the app catches (manifest intent filter, `SsoInbox`) and signs in with, like a pasted token. Set the server address first. Written without an Android SDK here, so build and try it on a phone (`mobileGate`) before a release.
 - **F-Droid repo:** the public repo at familyplanz.com/fdroid/repo is unchanged and the image leaves the generated `static/fdroid` APKs out (see `.dockerignore`). A self-hosted copy that wants to serve its own repo can remove those lines; the repo's address and fingerprint are fixed at publish time (`fdroid-repo.md`). The app installed from the public repo can point at your server with the setting above.
 
 ## Still pointing at familyplanz.com

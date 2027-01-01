@@ -34,6 +34,7 @@ import { createFetchOutboundHttp } from '$lib/kernel/http/fetchOutboundHttp.serv
 import { systemIds } from '$lib/kernel/ids/ids';
 import { createJsonLog } from '$lib/kernel/log/jsonLog';
 import { createResendMailer } from '$lib/kernel/mail/resendMailer.server';
+import { createSmtpMailer } from '$lib/kernel/mail/smtpMailer.server';
 import { createMemoryRateLimiter } from '$lib/kernel/ratelimit/rateLimiter';
 import { systemClock } from '$lib/kernel/time/clock';
 import { resolveCodePepper, resolveSessionSecret } from '$lib/domains/identity/index.server';
@@ -79,7 +80,17 @@ export const appCtx = wirePorts({
 	ids: systemIds,
 	log: createJsonLog(systemClock),
 	limiter: createMemoryRateLimiter(systemClock),
-	mail: createResendMailer({ apiKey: process.env.RESEND_API_KEY ?? '', from: mailFrom }),
+	// SMTP_HOST set (self-hosted, no cloud mail API) wins over Resend.
+	mail: process.env.SMTP_HOST
+		? createSmtpMailer({
+				host: process.env.SMTP_HOST,
+				port: Number(process.env.SMTP_PORT) || 587,
+				secure: process.env.SMTP_SECURE === '1' || process.env.SMTP_PORT === '465',
+				user: process.env.SMTP_USER || null,
+				password: process.env.SMTP_PASSWORD || null,
+				from: mailFrom
+			})
+		: createResendMailer({ apiKey: process.env.RESEND_API_KEY ?? '', from: mailFrom }),
 	push: createPushTransport({
 		vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? null,
 		vapidPrivateKey: process.env.VAPID_PRIVATE_KEY ?? null,

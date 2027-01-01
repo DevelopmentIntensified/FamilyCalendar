@@ -1,5 +1,7 @@
 package com.familyplanz.app.ui.auth
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +56,7 @@ import com.familyplanz.app.R
 import com.familyplanz.app.data.AuthIntent
 import com.familyplanz.app.data.ServerConfig
 import com.familyplanz.app.data.SignupNames
+import com.familyplanz.app.data.SsoInbox
 import com.familyplanz.app.ui.FpCard
 import com.familyplanz.app.ui.FpOutlineButton
 import com.familyplanz.app.ui.fpFieldColors
@@ -87,6 +90,7 @@ object SignInTags {
 	const val LAST_NAME = "signin-last-name"
 	const val SUBMIT = "signin-submit"
 	const val SERVER = "signin-server"
+	const val SSO = "signin-sso"
 }
 
 /**
@@ -251,6 +255,7 @@ private fun AdvancedTokenEntry(onSave: (String) -> Unit) {
 		) { Text(if (open) "Hide advanced" else "Advanced") }
 		if (!open) return@Column
 		ServerAddressEntry()
+		SsoEntry()
 		Text(
 			"Paste a personal API token minted in the web app (Settings > API tokens).",
 			style = MaterialTheme.typography.bodySmall,
@@ -312,6 +317,24 @@ private fun ServerAddressEntry() {
 	note?.let {
 		Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 	}
+}
+
+/** Self-hosted SSO: opens the server's /login/oidc in the browser; the redirect returns via [SsoInbox]. */
+@Composable
+private fun SsoEntry() {
+	val context = LocalContext.current
+	Text(
+		"Self-hosted server with single sign-on (Authentik or another OIDC provider)?",
+		style = MaterialTheme.typography.bodySmall,
+		color = MaterialTheme.colorScheme.onSurfaceVariant,
+	)
+	FpOutlineButton(
+		onClick = {
+			val url = SsoInbox.startUrl(ServerConfig.baseUrl)
+			context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+		},
+		modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp).testTag(SignInTags.SSO),
+	) { Text("Sign in with SSO") }
 }
 
 private data class HeaderCopy(val title: String, val lead: String, val link: String, val tail: String)
