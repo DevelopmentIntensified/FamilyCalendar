@@ -89,4 +89,24 @@ class TaskListContractTest {
 
 		assertEquals(setOf("a", "b"), collapsedListTaskIds(listOf(single, expanded)))
 	}
+
+	@Test
+	fun `adding tasks patches the list and creating in a list posts a listId`() = runBlocking {
+		server.enqueue(MockResponse().setBody("""{"list":{"id":"l1","title":"P","taskIds":["a","b"],"total":2,"done":0}}"""))
+		server.enqueue(MockResponse().setBody("""{"success":true,"task":{"id":"t9","title":"Balloons"}}"""))
+
+		val added = repo.addTasksToList("l1", listOf("b"))
+		val patch = server.takeRequest()
+		val created = repo.createTaskInList("l1", " Balloons ")
+		val post = server.takeRequest()
+
+		assertEquals("PATCH", patch.method)
+		assertEquals("/api/task-lists/l1", patch.path)
+		assertEquals("""{"addTaskIds":["b"]}""", patch.body.readUtf8())
+		assertEquals(2, (added as ApiResult.Ok).value.total)
+		assertEquals("POST", post.method)
+		assertEquals("/api/tasks", post.path)
+		assertTrue(post.body.readUtf8().contains(""""listId":"l1""""))
+		assertTrue(created is ApiResult.Ok)
+	}
 }

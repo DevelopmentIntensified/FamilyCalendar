@@ -123,12 +123,21 @@ private fun TasksContent(
 	onSaveEdit: (Task, TaskEditForm) -> Unit,
 ) {
 	val clock = TaskClock(now, java.time.ZoneId.systemDefault())
-	// Tasks of a list shown as ONE row (029) leave the main list; the Lists card holds them.
+	// Task lists (029): read here so the Lists card and the add-task card share them, and so the
+	// tasks of a list shown as ONE row leave the main list.
 	val listSource = LocalTaskLists.current
-	var hidden by remember { mutableStateOf(emptySet<String>()) }
-	LaunchedEffect(listSource, state.tasks) {
-		(listSource?.taskLists() as? com.familyplanz.app.data.ApiResult.Ok)?.let { hidden = collapsedListTaskIds(it.value) }
+	var lists by remember { mutableStateOf(emptyList<com.familyplanz.app.data.TaskListDto>()) }
+	var listsSupported by remember { mutableStateOf(true) }
+	var listsVersion by remember { mutableStateOf(0) }
+	LaunchedEffect(listSource, state.tasks, listsVersion) {
+		when (val result = listSource?.taskLists()) {
+			is com.familyplanz.app.data.ApiResult.Ok -> lists = result.value
+			is com.familyplanz.app.data.ApiResult.Err ->
+				listsSupported = result.error != com.familyplanz.app.data.ApiError.Unsupported
+			null -> Unit
+		}
 	}
+	val hidden = collapsedListTaskIds(lists)
 	val match = state.match(clock).let { found -> found.copy(rows = found.rows.filter { it.id !in hidden }) }
 	val columns = taskDueColumns(match.rows, clock)
 	val parked = taskInactiveRows(match.rows)
@@ -171,6 +180,7 @@ private fun TasksContent(
 					AddTaskCard(
 						error = state.createError,
 						categories = categories,
+						lists = lists,
 						members = members,
 						memberNames = memberNames,
 						meId = state.meId,
@@ -179,7 +189,17 @@ private fun TasksContent(
 					)
 				}
 			}
-			item(key = "task-lists") { TaskListsCard(onChanged = actions.onRefresh) }
+			item(key = "task-lists") {
+				TaskListsCard(
+					lists = lists,
+					tasks = state.tasks,
+					supported = listSource != null && listsSupported,
+					onChanged = {
+						listsVersion++
+						actions.onRefresh()
+					},
+				)
+			}
 			item(key = "focusing-now") {
 				state.tasks.firstOrNull { com.familyplanz.app.domain.isFocusing(it) }?.let { FocusingNowNote(it.title) }
 			}
