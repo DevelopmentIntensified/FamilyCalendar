@@ -21,7 +21,8 @@
 	let { state: lists, tasks }: Props = $props();
 
 	let open = $state<boolean | null>(null);
-	const isOpen = $derived(open ?? lists.lists.length > 0);
+	// Open by default: a viewer with no lists still needs the New list form to find it.
+	const isOpen = $derived(open ?? true);
 	let newTitle = $state('');
 	let newDue = $state('');
 	let expandedIds = $state<string[]>([]);

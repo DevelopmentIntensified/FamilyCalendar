@@ -79,4 +79,22 @@ class BudgetContractTest {
 
 		assertEquals(listOf("a:2027-01"), candidates.map { it.id })
 	}
+
+	@Test
+	fun `the event picker asks in windows the server allows`() = runBlocking {
+		server.enqueue(MockResponse().setBody("""{"events":[{"id":"e1~2027-01-05","title":"A","start":"2027-01-05T10:00:00Z"}]}"""))
+		server.enqueue(MockResponse().setBody("""{"events":[{"id":"e2","title":"B","start":"2027-03-01T10:00:00Z"}]}"""))
+
+		val candidates = (links.linkCandidates(LinkItemKind.EVENT) as ApiResult.Ok).value
+
+		assertEquals(listOf("e1", "e2"), candidates.map { it.id })
+		repeat(2) {
+			val url = server.takeRequest().requestUrl!!
+			val span = java.time.temporal.ChronoUnit.DAYS.between(
+				java.time.LocalDate.parse(url.queryParameter("from")),
+				java.time.LocalDate.parse(url.queryParameter("to")),
+			)
+			assertTrue("range $span days must fit the server's 62", span <= 62)
+		}
+	}
 }

@@ -44,20 +44,29 @@ export function createLinksApi(client = createApiClient(), now: () => number = D
 					}))
 			};
 		},
-		/** Events from a week ago to 90 days ahead; a series is one candidate (its master id). */
+		/**
+		 * Events from a week ago to 90 days ahead; a series is one candidate (its master id).
+		 * `/api/events` serves at most MAX_RANGE_DAYS per request, so this asks in two windows.
+		 */
 		async eventCandidates(): Promise<ApiResult<LinkCandidate[]>> {
 			const t = now();
-			const res = await client.request<{
-				events: { id: string; title: string; start: string }[];
-			}>('GET', `/api/events?from=${day(t - 7 * DAY_MS)}&to=${day(t + 90 * DAY_MS)}`);
-			if (!res.ok) return res;
+			const windows = [
+				[t - 7 * DAY_MS, t + 50 * DAY_MS],
+				[t + 51 * DAY_MS, t + 90 * DAY_MS]
+			] as const;
 			const seen = new Set<string>();
 			const out: LinkCandidate[] = [];
-			for (const event of res.data.events) {
-				const id = event.id.split('~')[0];
-				if (seen.has(id)) continue;
-				seen.add(id);
-				out.push({ id, title: event.title, hint: String(event.start).slice(0, 10) });
+			for (const [from, to] of windows) {
+				const res = await client.request<{
+					events: { id: string; title: string; start: string }[];
+				}>('GET', `/api/events?from=${day(from)}&to=${day(to)}`);
+				if (!res.ok) return res;
+				for (const event of res.data.events) {
+					const id = event.id.split('~')[0];
+					if (seen.has(id)) continue;
+					seen.add(id);
+					out.push({ id, title: event.title, hint: String(event.start).slice(0, 10) });
+				}
 			}
 			return { ok: true, data: out };
 		},
