@@ -8,10 +8,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.platform.LocalContext
 import com.familyplanz.app.ui.nav.AppNav
+import com.familyplanz.app.ui.nav.AppRoute
 import com.familyplanz.app.ui.shell.GuestAccountNote
 import com.familyplanz.app.ui.shell.LocalAppModules
 import com.familyplanz.app.ui.shell.LocalShell
-import com.familyplanz.app.ui.shell.Shell
 import com.familyplanz.app.ui.shell.ShellMenuButton
 
 /**
@@ -49,7 +49,7 @@ fun TasksEntry(nav: AppNav) {
 		if (guestNote) GuestAccountNote(shell::dismissGuestNote)
 		TaskListScreen(
 			state = state,
-			actions = vm.taskActions(shell),
+			actions = vm.taskActions { nav.open(AppRoute.ACCOUNT) },
 			categories = categories,
 			categoryRows = categoryRows,
 			focusPending = focusPending,
@@ -71,10 +71,10 @@ fun TasksEntry(nav: AppNav) {
 }
 
 private fun TasksViewModel.taskActions(
-	shell: Shell,
+	openSettings: () -> Unit,
 ) = TaskActions(
 	onRefresh = ::refresh,
-	onOpenSettings = shell::signOut,
+	onOpenSettings = openSettings,
 	onToggleComplete = ::toggleComplete,
 	onStartFocus = ::focusHere,
 	onStartFocusDesktop = ::queueFocus,

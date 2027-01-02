@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import com.familyplanz.app.ui.shell.LOGOUT
+import com.familyplanz.app.ui.shell.OPEN_MENU
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollTo
@@ -282,7 +284,8 @@ class SignInUiTest {
 		host.launch(token = "fp_live")
 
 		host.waitForText("No tasks yet")
-		rule.onNodeWithContentDescription("Sign out").performClick()
+		rule.onNodeWithContentDescription(OPEN_MENU).performClick()
+		rule.onNodeWithText(LOGOUT).performClick()
 
 		host.waitForText("Welcome Back")
 		host.waitFor { fakeAuth.loggedOut == listOf("fp_live") }
