@@ -25,6 +25,15 @@
 	onMount(() => {
 		void picker.open();
 	});
+
+	// A big folder is searched, not scrolled: narrow by name as you type.
+	let filter = $state('');
+	const entries = $derived.by(() => {
+		const all = picker.page?.entries ?? [];
+		const q = filter.trim().toLowerCase();
+		return q ? all.filter((e) => e.name.toLowerCase().includes(q)) : all;
+	});
+	const searchable = $derived((picker.page?.entries.length ?? 0) > 6);
 </script>
 
 <div class="mt-2 rounded-lg border border-slate-200 p-2" aria-label="Nextcloud files">
@@ -60,8 +69,20 @@
 		{#if picker.page.entries.length === 0}
 			<p class="text-sm text-slate-500">Nothing in this folder.</p>
 		{/if}
+		{#if searchable}
+			<input
+				type="search"
+				aria-label="Search this folder"
+				placeholder="Search this folder…"
+				bind:value={filter}
+				class="mb-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+			/>
+		{/if}
+		{#if picker.page.entries.length > 0 && entries.length === 0}
+			<p class="px-2 py-2 text-sm text-slate-500">No file or folder matches “{filter}”.</p>
+		{/if}
 		<ul class="max-h-64 overflow-y-auto">
-			{#each picker.page.entries as entry (entry.path)}
+			{#each entries as entry (entry.path)}
 				<li class="flex items-center justify-between gap-2">
 					<button
 						type="button"

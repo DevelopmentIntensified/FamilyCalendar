@@ -245,7 +245,6 @@
 			</svg>
 		</a>
 	</form>
-	<CalendarFeedsCard />
 	<div class="mt-10 border-t-2 border-slate-200 pt-6">
 		<h2 class="text-lg font-semibold text-slate-900">Connections</h2>
 		<p class="mt-1 text-sm text-slate-600">
@@ -253,6 +252,7 @@
 			events. Each one works on its own.
 		</p>
 	</div>
+	<CalendarFeedsCard />
 	<a
 		href="/calendar/bills"
 		class="mt-6 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-primary-300 hover:bg-primary-50/40"
