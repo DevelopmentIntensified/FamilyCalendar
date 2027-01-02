@@ -2,15 +2,12 @@ package com.familyplanz.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,15 +73,17 @@ fun EntityLinksSection(kind: LinkItemKind, id: String) {
 	var picking by remember(kind, id) { mutableStateOf(false) }
 	var pickKind by remember(kind, id) { mutableStateOf(pickerKinds(kind).first()) }
 	var candidates by remember(kind, id) { mutableStateOf<List<LinkCandidate>>(emptyList()) }
-	var query by remember(kind, id) { mutableStateOf("") }
+	var loadingCandidates by remember(kind, id) { mutableStateOf(false) }
 
 	LaunchedEffect(picking, pickKind) {
 		if (!picking) return@LaunchedEffect
 		candidates = emptyList()
+		loadingCandidates = true
 		when (val result = source.linkCandidates(pickKind)) {
 			is ApiResult.Ok -> candidates = result.value
 			is ApiResult.Err -> error = result.error.message
 		}
+		loadingCandidates = false
 	}
 
 	Column(
@@ -170,53 +168,52 @@ fun EntityLinksSection(kind: LinkItemKind, id: String) {
 							fontSize = 13.sp,
 							fontWeight = if (option == pickKind) FontWeight.Bold else FontWeight.Normal,
 							color = if (option == pickKind) Primary.P700 else FpTheme.colors.textMuted,
-							modifier = Modifier.clickable(role = Role.Tab) { pickKind = option }.padding(8.dp),
+							modifier = Modifier
+								.clip(RoundedCornerShape(50))
+								.background(if (option == pickKind) Primary.P50 else Slate.S50)
+								.clickable(role = Role.Tab) { pickKind = option }
+								.padding(horizontal = 14.dp, vertical = 8.dp),
 						)
 					}
 				}
 			}
-			FilterField(query) { query = it }
 			val taken = links.filter { it.other.kind == pickKind.wire }.map { it.other.id }.toSet()
-			candidates
-				.filter { it.id !in taken && it.title.contains(query.trim(), ignoreCase = true) }
-				.take(MAX_SHOWN)
-				.forEach { candidate ->
-					Text(
-						candidate.title + (candidate.hint?.let { " ($it)" } ?: ""),
-						fontSize = 13.sp,
-						color = FpTheme.colors.textStrong,
-						maxLines = 1,
-						overflow = TextOverflow.Ellipsis,
-						modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, enabled = !busy) {
-							busy = true
-							error = null
-							scope.launch {
-								val result = if (kind == LinkItemKind.TASK) {
-									source.addEntityLink(kind, id, pickKind, candidate.id)
-								} else {
-									source.addEntityLink(pickKind, candidate.id, kind, id)
-								}
-								when (result) {
-									is ApiResult.Ok -> {
-										// Re-read: the answer is the OTHER end as seen from the new item, not from here.
-										(source.entityLinks(kind, id) as? ApiResult.Ok)?.let { links = it.value }
-										picking = false
-										query = ""
-									}
-									is ApiResult.Err -> error = result.error.message
-								}
-								busy = false
+			val pickable = candidates.filter { it.id !in taken }
+			val noun = kindLabel(pickKind.wire).lowercase()
+			FpSearchPicker(
+				items = pickable.map { PickerItem(it.id, it.title, it.hint) },
+				placeholder = "Search ${noun}s\u2026",
+				emptyText = linkEmptyText(pickKind),
+				loading = loadingCandidates,
+				testTag = "entity-link-filter",
+				onPick = { pickedId ->
+					if (busy) return@FpSearchPicker
+					busy = true
+					error = null
+					scope.launch {
+						val result = if (kind == LinkItemKind.TASK) {
+							source.addEntityLink(kind, id, pickKind, pickedId)
+						} else {
+							source.addEntityLink(pickKind, pickedId, kind, id)
+						}
+						when (result) {
+							is ApiResult.Ok -> {
+								// Re-read: the answer is the OTHER end as seen from the new item, not from here.
+								(source.entityLinks(kind, id) as? ApiResult.Ok)?.let { links = it.value }
+								picking = false
 							}
-						}.padding(vertical = 10.dp).testTag("entity-link-candidate"),
-					)
-				}
+							is ApiResult.Err -> error = result.error.message
+						}
+						busy = false
+					}
+				},
+			)
 			Text(
 				"Done",
 				fontSize = 13.sp,
 				color = FpTheme.colors.textMuted,
 				modifier = Modifier.clickable(role = Role.Button) {
 					picking = false
-					query = ""
 				}.padding(8.dp),
 			)
 		}
@@ -224,32 +221,14 @@ fun EntityLinksSection(kind: LinkItemKind, id: String) {
 	}
 }
 
-private const val MAX_SHOWN = 12
-
 /** What the picker offers from an item of [kind]: a Task links to Events and shopping; everything else links to Tasks. */
 private fun pickerKinds(kind: LinkItemKind): List<LinkItemKind> =
 	if (kind == LinkItemKind.TASK) listOf(LinkItemKind.EVENT, LinkItemKind.GROCERY_ITEM, LinkItemKind.BILL) else listOf(LinkItemKind.TASK)
 
-@Composable
-private fun FilterField(value: String, onChange: (String) -> Unit) {
-	Row(
-		modifier = Modifier
-			.fillMaxWidth()
-			.heightIn(min = 44.dp)
-			.clip(RoundedCornerShape(10.dp))
-			.background(Slate.S50)
-			.padding(horizontal = 12.dp),
-		verticalAlignment = Alignment.CenterVertically,
-	) {
-		Box(modifier = Modifier.weight(1f)) {
-			BasicTextField(
-				value = value,
-				onValueChange = onChange,
-				singleLine = true,
-				textStyle = TextStyle(fontSize = 13.sp, color = FpTheme.colors.textStrong),
-				modifier = Modifier.fillMaxWidth().testTag("entity-link-filter"),
-			)
-			if (value.isEmpty()) Text("Search", fontSize = 13.sp, color = FpTheme.colors.textMuted)
-		}
-	}
+/** Why a picker has nothing to offer, in words that say what to do next. */
+private fun linkEmptyText(kind: LinkItemKind): String = when (kind) {
+	LinkItemKind.TASK -> "No other tasks to link"
+	LinkItemKind.EVENT -> "No upcoming events to link"
+	LinkItemKind.GROCERY_ITEM -> "Nothing on the shopping list"
+	else -> "No bills yet. Connect Budget on the Bills page to see yours"
 }

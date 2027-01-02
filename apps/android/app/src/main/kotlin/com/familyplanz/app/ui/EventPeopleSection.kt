@@ -78,7 +78,6 @@ fun EventPeopleSection(eventId: String) {
 	var visible by remember(eventId) { mutableStateOf(false) }
 	var everyone by remember(eventId) { mutableStateOf<List<LodestonePersonDto>?>(null) }
 	var picking by remember(eventId) { mutableStateOf(false) }
-	var typed by remember(eventId) { mutableStateOf("") }
 	var open by remember(eventId) { mutableStateOf<String?>(null) }
 	var error by remember(eventId) { mutableStateOf<String?>(null) }
 	var busy by remember(eventId) { mutableStateOf(false) }
@@ -172,33 +171,29 @@ fun EventPeopleSection(eventId: String) {
 			if (open == person.contactId) PersonDocuments(source, person.contactId)
 		}
 		if (picking) {
-			PeopleField(typed, "Search your Lodestone people", "event-people-search") { typed = it }
 			val list = everyone
-			if (list == null) {
-				Text("Loading...", fontSize = 13.sp, color = FpTheme.colors.textMuted)
-			} else {
-				val matches = pickerMatches(list, people, typed)
-				if (matches.isEmpty()) Text("No one matches.", fontSize = 13.sp, color = FpTheme.colors.textMuted)
-				matches.forEach { match ->
-					Text(
-						match.name,
-						fontSize = 13.sp,
-						color = Primary.P700,
-						modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, enabled = !busy) {
+			val available = list.orEmpty().filter { person -> people.none { it.contactId == person.id } }
+			FpSearchPicker(
+				items = available.map { PickerItem(it.id, it.name) },
+				placeholder = "Search your Lodestone people",
+				emptyText = "Everyone in Lodestone is already on this event",
+				loading = list == null,
+				testTag = "event-people-search",
+				onPick = { pickedId ->
+					available.firstOrNull { it.id == pickedId }?.let { match ->
+						if (!busy) {
 							save(people + EventPersonDto(match.id, match.name))
-							typed = ""
 							picking = false
-						}.padding(vertical = 10.dp),
-					)
-				}
-			}
+						}
+					}
+				},
+			)
 			Text(
 				"Cancel",
 				fontSize = 13.sp,
 				color = FpTheme.colors.textMuted,
 				modifier = Modifier.clickable(role = Role.Button) {
 					picking = false
-					typed = ""
 				}.padding(8.dp),
 			)
 		}
