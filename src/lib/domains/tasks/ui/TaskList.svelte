@@ -57,6 +57,7 @@
 		{currentUserId}
 		{checkOff}
 		busy={page.busyId === task.id}
+		listBadge={page.listBadges[task.id] ?? null}
 		focusBusy={page.focusBusyId === task.id}
 		celebrating={page.celebratingId === task.id}
 		selecting={page.selecting}
@@ -111,6 +112,7 @@
 								who={taskWhoOf(task, people, currentUserId)}
 								{currentUserId}
 								busy={page.busyId === task.id}
+								listBadge={page.listBadges[task.id] ?? null}
 								onToggle={() => page.toggle(task.id)}
 								onEdit={() => page.openEditor(task)}
 							>

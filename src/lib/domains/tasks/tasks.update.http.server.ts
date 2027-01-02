@@ -15,6 +15,7 @@
 import { endpoint, ok, reply } from '$lib/kernel/http/endpoint.server';
 import { TaskUpdateBody } from './tasks.contract';
 import { deleteTask, updateTask } from './tasks.items.service.server';
+import { removeTaskListByTask, syncListFromTask } from './tasks.lists.service.server';
 
 /** The route's own 400 for a path with no id segment (legacy verbatim). */
 const TASK_ID_REQUIRED = 'Task ID required';
@@ -31,7 +32,10 @@ export const updateTaskEndpoint = endpoint({
 		// Legacy read the id off the URL, never the route params.
 		const taskId = event.url.pathname.split('/').pop() ?? '';
 		if (!taskId) return reply(400, { error: TASK_ID_REQUIRED });
-		return ok({ success: true, task: await updateTask(ctx, actor, { taskId, body }) });
+		const task = await updateTask(ctx, actor, { taskId, body });
+		// A task list's own row (037): the list and its member Tasks follow the edit.
+		if (task.isList) await syncListFromTask(ctx, actor, { taskId });
+		return ok({ success: true, task });
 	}
 });
 
@@ -43,7 +47,10 @@ export const deleteTaskEndpoint = endpoint({
 		// Legacy read the id off the URL, never the route params.
 		const taskId = event.url.pathname.split('/').pop() ?? '';
 		if (!taskId) return reply(400, { error: TASK_ID_REQUIRED });
-		await deleteTask(ctx, actor, { taskId });
+		// Deleting a list's own row deletes the list; its Tasks return to the main list.
+		if (!(await removeTaskListByTask(ctx, actor, { taskId }))) {
+			await deleteTask(ctx, actor, { taskId });
+		}
 		return ok({ success: true });
 	}
 });

@@ -44,6 +44,13 @@ export class TaskListsState {
 		return new Set(this.lists.flatMap((list) => list.taskIds));
 	}
 
+	/** "done/total" for each list's own Task row, by that row's Task id. */
+	get badges(): Record<string, string> {
+		const out: Record<string, string> = {};
+		for (const list of this.lists) if (list.taskId) out[list.taskId] = `${list.done}/${list.total}`;
+		return out;
+	}
+
 	/** Tasks of lists shown as ONE row: they leave the main task list. */
 	get collapsedIds(): Set<string> {
 		return new Set(

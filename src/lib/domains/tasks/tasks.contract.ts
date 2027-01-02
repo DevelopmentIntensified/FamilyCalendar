@@ -569,6 +569,8 @@ export const TaskWire = z.object({
 	inactive: z.boolean().optional(),
 	/** 029: the task list this Task sits in; null = the main list. Optional so older rows/clients parse. */
 	listId: z.string().nullable().optional(),
+	/** 037: this Task is a task list (shown as a list row). */
+	isList: z.boolean().optional(),
 	createdAt: isoInstant()
 });
 export type TaskWire = z.infer<typeof TaskWire>;
@@ -795,6 +797,8 @@ export type TaskPageRow = {
 	readonly inactive?: boolean;
 	/** 029: the task list this Task sits in (null/absent = the main list). */
 	readonly listId?: string | null;
+	/** 037: this row is a task list, not an ordinary Task. */
+	readonly isList?: boolean;
 	/** #347: the caller's own (web/phone) focus — closed minutes, the open start and its id. */
 	readonly phoneFocusMinutes?: number;
 	readonly phoneFocusStartedAt?: string | null;
@@ -955,6 +959,8 @@ export type TaskListPatchBody = z.infer<typeof TaskListPatchBody>;
 /** A list on the wire: no `userId`, with its Tasks' ids and a done/total count. */
 export const TaskBatchWire = z.object({
 	id: z.string(),
+	/** 037: the Task row that IS this list in the main list (null until backfilled). */
+	taskId: z.string().nullable().optional(),
 	title: z.string(),
 	dueDate: isoInstant().nullable(),
 	displayMode: z.enum(TASK_LIST_DISPLAY_MODES),

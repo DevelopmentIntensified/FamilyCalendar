@@ -132,4 +132,10 @@ describe('TaskListsState', () => {
 		expect([...state.collapsedIds]).toEqual(['a', 'b']);
 		expect([...state.memberIds].sort()).toEqual(['a', 'b', 'c']);
 	});
+
+	it('badges each list row with done/total by the list row’s Task id', () => {
+		const { state } = setup({});
+		state.lists = [list({ taskId: 't-list', done: 1, total: 3 }), list({ id: 'l2' })];
+		expect(state.badges).toEqual({ 't-list': '1/3' });
+	});
 });

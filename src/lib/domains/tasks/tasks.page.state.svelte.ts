@@ -295,6 +295,9 @@ export class TasksPageState {
 	 */
 	hiddenTaskIds = $state<ReadonlySet<string>>(new Set());
 
+	/** 037: "done/total" shown on a task list's own row, by that row's Task id. */
+	listBadges = $state<Readonly<Record<string, string>>>({});
+
 	private passesFilters(row: TaskPageRow): boolean {
 		return (
 			!this.hiddenTaskIds.has(row.id) &&

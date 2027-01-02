@@ -5,7 +5,7 @@
  *
  * Doc: ./README.md#invariants
  */
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Db } from '$lib/kernel/db/database.server';
 import {
 	taskListPriorDates,
@@ -54,7 +54,23 @@ export async function insertList(
 		createdAt: values.now,
 		updatedAt: values.now
 	};
-	const [created] = await db.insert(taskLists).values(row).returning();
+	// 037: the list is also a Task row (private to its owner until they change it).
+	const [backing] = await db
+		.insert(tasks)
+		.values({
+			title: values.title,
+			dueDate: values.dueDate,
+			userId: values.userId,
+			assignedTo: values.userId,
+			assignmentStatus: 'accepted',
+			visibility: 'private',
+			isList: true
+		})
+		.returning({ id: tasks.id });
+	const [created] = await db
+		.insert(taskLists)
+		.values({ ...row, taskId: backing.id })
+		.returning();
 	return created;
 }
 
@@ -75,15 +91,40 @@ export async function updateList(
 		.set({ ...fields, updatedAt: now })
 		.where(and(eq(taskLists.userId, userId), eq(taskLists.id, id)))
 		.returning();
+	if (row?.taskId && (fields.title !== undefined || fields.dueDate !== undefined)) {
+		await db
+			.update(tasks)
+			.set({
+				...(fields.title !== undefined ? { title: fields.title } : {}),
+				...(fields.dueDate !== undefined ? { dueDate: fields.dueDate } : {})
+			})
+			.where(eq(tasks.id, row.taskId));
+	}
 	return row ?? null;
 }
 
-/** Delete a list; its Tasks stay (the FK clears their `list_id`). */
+/** The caller's list whose Task row is `taskId` (null when that Task is not a list). */
+export async function findListByTaskId(
+	db: Db,
+	userId: string,
+	taskId: string
+): Promise<TaskBatchRow | null> {
+	const [row] = await db
+		.select()
+		.from(taskLists)
+		.where(and(eq(taskLists.userId, userId), eq(taskLists.taskId, taskId)));
+	return row ?? null;
+}
+
+/** Delete a list and its own Task row; the list's member Tasks stay (the FK clears their `list_id`). */
 export async function deleteListById(db: Db, userId: string, id: string): Promise<boolean> {
 	const removed = await db
 		.delete(taskLists)
 		.where(and(eq(taskLists.userId, userId), eq(taskLists.id, id)))
-		.returning({ id: taskLists.id });
+		.returning({ id: taskLists.id, taskId: taskLists.taskId });
+	for (const row of removed) {
+		if (row.taskId) await db.delete(tasks).where(eq(tasks.id, row.taskId));
+	}
 	return removed.length > 0;
 }
 
@@ -111,7 +152,8 @@ export async function setTasksList(
 	const moved = await db
 		.update(tasks)
 		.set({ listId })
-		.where(and(eq(tasks.userId, userId), inArray(tasks.id, [...taskIds])))
+		// A list's own Task row is never a member of a list.
+		.where(and(eq(tasks.userId, userId), eq(tasks.isList, false), inArray(tasks.id, [...taskIds])))
 		.returning({ id: tasks.id });
 	return moved.length;
 }
@@ -239,5 +281,30 @@ export async function archiveListRow(
 		.set({ archivedAt: nowIso, updatedAt: now })
 		.where(and(eq(taskLists.userId, userId), eq(taskLists.id, id)))
 		.returning();
+	if (row?.taskId) {
+		// The list's own Task row is done and archived with it.
+		await db
+			.update(tasks)
+			.set({ archivedAt: nowIso, completedAt: sql`coalesce(${tasks.completedAt}, ${nowIso}::timestamptz)` })
+			.where(eq(tasks.id, row.taskId));
+	}
 	return row ?? null;
+}
+
+/** One Task row by id (the list's own row, for sync). */
+export async function findTaskRowById(db: Db, id: string): Promise<TaskRow | null> {
+	const [row] = await db.select().from(tasks).where(eq(tasks.id, id));
+	return row ?? null;
+}
+
+/** Copy a list's own Task row's title and date onto the list row (no write back to the Task). */
+export async function syncListRowFromTask(
+	db: Db,
+	listId: string,
+	values: { readonly title: string; readonly dueDate: string | null; readonly now: Date }
+): Promise<void> {
+	await db
+		.update(taskLists)
+		.set({ title: values.title, dueDate: values.dueDate, updatedAt: values.now })
+		.where(eq(taskLists.id, listId));
 }

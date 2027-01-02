@@ -285,7 +285,7 @@ class SignInUiTest {
 
 		host.waitForText("No tasks yet")
 		rule.onNodeWithContentDescription(OPEN_MENU).performClick()
-		rule.onNodeWithText(LOGOUT).performClick()
+		rule.onNodeWithText(LOGOUT).performScrollTo().performClick()
 
 		host.waitForText("Welcome Back")
 		host.waitFor { fakeAuth.loggedOut == listOf("fp_live") }
