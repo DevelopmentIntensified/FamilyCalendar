@@ -120,6 +120,9 @@ class EntityLinkContractTest {
 			),
 		)
 
+		// The picker asks in two date windows; the second has nothing.
+		server.enqueue(MockResponse().setBody("""{"events":[]}"""))
+
 		val result = repo.linkCandidates(LinkItemKind.EVENT)
 
 		result as ApiResult.Ok
