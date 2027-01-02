@@ -71,6 +71,7 @@ const taskColumns = {
 	category: tasks.category,
 	inactive: tasks.inactive,
 	listId: tasks.listId,
+	isList: tasks.isList,
 	createdAt: tasks.createdAt
 } as const;
 

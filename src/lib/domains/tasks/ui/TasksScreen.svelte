@@ -71,6 +71,7 @@
 	onMount(() => void listsState.load());
 	$effect(() => {
 		page.hiddenTaskIds = listsState.collapsedIds;
+		page.listBadges = listsState.badges;
 	});
 
 	const warnings = $derived(page.warnings);

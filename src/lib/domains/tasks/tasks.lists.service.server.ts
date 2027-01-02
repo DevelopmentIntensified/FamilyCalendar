@@ -34,18 +34,22 @@ import {
 	clearTasksFromList,
 	deleteListById,
 	findListById,
+	findListByTaskId,
+	findTaskRowById,
 	insertList,
 	listListsForUser,
 	listTasksInLists,
 	restoreTasksDue,
 	setListTasksDue,
 	setTasksList,
+	syncListRowFromTask,
 	updateList
 } from './tasks.lists.repo.server';
 
 function toWire(row: TaskBatchRow, members: readonly TaskRow[]): TaskBatchWire {
 	return {
 		id: row.id,
+		taskId: row.taskId,
 		title: row.title,
 		dueDate: row.dueDate === null ? null : new Date(row.dueDate).toISOString(),
 		displayMode: row.displayMode === 'expanded' ? 'expanded' : 'single',
@@ -164,6 +168,13 @@ export async function setTaskListDone(
 		if (input.done && !isDone) await toggleTaskCompletion(ctx, actor, { taskId: task.id });
 		if (!input.done && isDone) await toggleTaskCompletion(ctx, actor, { taskId: task.id });
 	}
+	// The list's own Task row follows, so the main list shows it checked or open.
+	if (list.taskId) {
+		const own = await findTaskRowById(ctx.db, list.taskId);
+		if (own && (own.completedAt !== null) !== input.done) {
+			await toggleTaskCompletion(ctx, actor, { taskId: own.id });
+		}
+	}
 	return await wireOne(ctx, list);
 }
 
@@ -205,4 +216,46 @@ export async function archiveTaskList(
 	);
 	await archiveListRow(ctx.db, actor.id, list.id, now.toISOString(), now);
 	return { archivedTaskIds };
+}
+
+/**
+ * The list's own Task row was edited or checked in the main list (037): the list
+ * follows. Its title and date go onto the list (the date onto every member Task,
+ * or back to their own when cleared) and its done state onto every member.
+ * A Task that is not a list is left alone.
+ */
+export async function syncListFromTask(
+	ctx: Ctx,
+	actor: Actor,
+	input: { readonly taskId: string }
+): Promise<void> {
+	const list = await findListByTaskId(ctx.db, actor.id, input.taskId);
+	const own = list ? await findTaskRowById(ctx.db, input.taskId) : null;
+	if (!list || !own) return;
+	const due = own.dueDate === null ? null : new Date(own.dueDate).toISOString();
+	await syncListRowFromTask(ctx.db, list.id, {
+		title: own.title,
+		dueDate: due,
+		now: ctx.clock.now()
+	});
+	if (due) await setListTasksDue(ctx.db, actor.id, list.id, due);
+	else await restoreTasksDue(ctx.db, actor.id, { listId: list.id });
+	const done = own.completedAt !== null;
+	for (const task of await listTasksInLists(ctx.db, [list.id])) {
+		if ((task.completedAt !== null) !== done) {
+			await toggleTaskCompletion(ctx, actor, { taskId: task.id });
+		}
+	}
+}
+
+/** Delete the list whose own Task row is `taskId`; false when that Task is not a list. */
+export async function removeTaskListByTask(
+	ctx: Ctx,
+	actor: Actor,
+	input: { readonly taskId: string }
+): Promise<boolean> {
+	const list = await findListByTaskId(ctx.db, actor.id, input.taskId);
+	if (!list) return false;
+	await removeTaskList(ctx, actor, { listId: list.id });
+	return true;
 }

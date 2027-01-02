@@ -22,8 +22,9 @@
 	let { state: lists, tasks }: Props = $props();
 
 	let open = $state<boolean | null>(null);
-	// Open by default: a viewer with no lists still needs the New list form to find it.
-	const isOpen = $derived(open ?? true);
+	// Open while there are no lists (the New list form must be findable); once there are
+	// lists, each is a row in the main list and this panel folds away to manage them.
+	const isOpen = $derived(open ?? lists.lists.length === 0);
 	let newTitle = $state('');
 	let newDue = $state('');
 	let expandedIds = $state<string[]>([]);
