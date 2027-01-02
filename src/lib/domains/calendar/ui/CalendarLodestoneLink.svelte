@@ -34,7 +34,15 @@
 	class="mt-8 border-t border-slate-200 pt-6"
 	aria-labelledby="lodestone-title"
 >
-	<h3 id="lodestone-title" class="mb-1 text-base font-semibold text-slate-900">Lodestone</h3>
+	<h3 id="lodestone-title" class="mb-1 text-base font-semibold text-slate-900">
+		Lodestone {#if linked}<span
+				class="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 align-middle text-xs font-medium text-emerald-700"
+				>Connected</span
+			>{:else}<span
+				class="ml-2 rounded-full bg-slate-100 px-2 py-0.5 align-middle text-xs font-medium text-slate-500"
+				>Not connected</span
+			>{/if}
+	</h3>
 	<p class="mb-4 text-sm text-slate-600">
 		Link your Lodestone to put its birthdays, anniversaries and other dates on a calendar here, and
 		to add the birthdays you keep here (yearly all-day events like “Sam's birthday”) to the matching

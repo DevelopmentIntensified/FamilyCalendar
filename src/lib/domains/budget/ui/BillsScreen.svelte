@@ -131,9 +131,17 @@
 		</div>
 		{#if page.error}<p class="mt-4 text-sm text-[#b4532a]" role="alert">{page.error}</p>{/if}
 		{#if page.loading && page.bills.length === 0}
-			<p class="mt-6 text-sm text-slate-500">Loading…</p>
+			<div
+				class="mt-6 h-16 animate-pulse rounded-2xl bg-slate-100"
+				aria-label="Loading bills"
+			></div>
 		{:else if page.bills.length === 0 && !page.error}
-			<p class="mt-6 text-sm text-slate-500">No bills in this window.</p>
+			<div class="mt-6 rounded-2xl border border-dashed border-slate-300 p-6 text-center">
+				<p class="font-medium text-slate-800">You're all caught up</p>
+				<p class="mt-1 text-sm text-slate-500">
+					No bills are due soon. Bills you add in Budget show up here.
+				</p>
+			</div>
 		{/if}
 		{@render section('Overdue', 'text-[#b4532a]', page.groups.overdue)}
 		{@render section('Coming up', 'text-slate-900', page.groups.upcoming)}
