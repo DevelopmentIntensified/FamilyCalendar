@@ -6,6 +6,7 @@
 	cannot import this one).
 -->
 <script lang="ts">
+	import { tick } from 'svelte';
 	import SearchPicker from '$lib/kernel/ui/SearchPicker.svelte';
 	import { createLinksApi, type LinksApi } from '../links.api';
 	import type { LinkKind } from '../links.rules';
@@ -22,6 +23,7 @@
 
 	const model = new LinksState({ api, self: { kind, id }, onTaskDateChanged });
 	let picking = $state(false);
+	let root = $state<HTMLElement>();
 
 	$effect(() => {
 		void model.load();
@@ -38,16 +40,19 @@
 		task: 'No other tasks to link',
 		event: 'No upcoming events to link',
 		grocery_item: 'Nothing on the shopping list',
-		bill: 'No bills found. Connect Budget under Account to see yours'
+		bill: 'No bills yet. Connect Budget on the Bills page to see yours'
 	};
 
 	function startPicking() {
 		picking = true;
 		void model.loadCandidates();
+		// On a phone this block sits at the bottom of a scrolling sheet: bring the
+		// open picker (and room for its list) into view.
+		void tick().then(() => root?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }));
 	}
 </script>
 
-<div class="space-y-2" data-testid="linked-items">
+<div class="space-y-2" data-testid="linked-items" bind:this={root}>
 	<div class="flex items-center justify-between">
 		<h3 class="text-sm font-medium text-slate-700">Linked</h3>
 		{#if !picking}

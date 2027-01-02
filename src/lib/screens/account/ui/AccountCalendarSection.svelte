@@ -253,6 +253,19 @@
 			events. Each one works on its own.
 		</p>
 	</div>
+	<a
+		href="/calendar/bills"
+		class="mt-6 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-primary-300 hover:bg-primary-50/40"
+	>
+		<span>
+			<span class="block text-sm font-semibold text-slate-900">Budget</span>
+			<span class="mt-0.5 block text-xs text-slate-500"
+				>Connect or disconnect on the Bills page, with a token from Budget's Settings › Connected
+				apps.</span
+			>
+		</span>
+		<span class="shrink-0 text-sm font-medium text-primary-600">Open Bills</span>
+	</a>
 	<CalendarNextcloudCard />
 	<CalendarLodestoneLink />
 </div>

@@ -46,6 +46,8 @@
 	let text = $state('');
 	let focused = $state(false);
 	let active = $state(-1);
+	let dropUp = $state(false);
+	let box = $state<HTMLInputElement>();
 
 	const query = $derived(text.trim().toLowerCase());
 	const matches = $derived(
@@ -119,7 +121,14 @@
 		placeholder={loading ? 'Loading…' : placeholder}
 		bind:value={text}
 		oninput={() => (active = -1)}
-		onfocus={() => (focused = true)}
+		bind:this={box}
+		onfocus={() => {
+			focused = true;
+			// Near the bottom of a screen or sheet (a sticky footer hides ~90px),
+			// open the list upward so it is not cut off.
+			const rect = box?.getBoundingClientRect();
+			if (rect) dropUp = rect.bottom + 270 > window.innerHeight - 90 && rect.top > 270;
+		}}
 		onblur={() => setTimeout(() => (focused = false), 150)}
 		onkeydown={onEnter}
 		class="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm placeholder:text-slate-500 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:opacity-60"
@@ -128,7 +137,9 @@
 		<ul
 			id="search-picker-list"
 			role="listbox"
-			class="absolute left-0 right-0 z-20 mt-1 max-h-64 overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+			class="absolute left-0 right-0 z-20 max-h-64 {dropUp
+				? 'bottom-full mb-1'
+				: 'mt-1'} overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
 		>
 			{#each matches as item, index (item.id)}
 				<li role="option" aria-selected={index === active}>
