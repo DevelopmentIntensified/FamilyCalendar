@@ -52,6 +52,7 @@ import java.time.format.DateTimeFormatter
 fun AddTaskCard(
 	error: String?,
 	categories: List<String> = emptyList(),
+	lists: List<com.familyplanz.app.data.TaskListDto> = emptyList(),
 	members: List<QuickAddMember> = emptyList(),
 	memberNames: Map<String, String> = emptyMap(),
 	meId: String? = null,
@@ -63,6 +64,7 @@ fun AddTaskCard(
 	var priority by rememberSaveable { mutableStateOf(TaskPriority.NORMAL) }
 	var category by rememberSaveable { mutableStateOf<String?>(null) }
 	var visibility by rememberSaveable { mutableStateOf("public") }
+	var listId by rememberSaveable { mutableStateOf<String?>(null) }
 	var more by rememberSaveable { mutableStateOf(false) }
 	var smartOpen by rememberSaveable { mutableStateOf(false) }
 	var confirmingBulk by rememberSaveable { mutableStateOf(false) }
@@ -93,6 +95,7 @@ fun AddTaskCard(
 				recurrenceFrequency = row.recurrenceFrequency ?: if (weekly) "weekly" else null,
 				recurrenceInterval = row.recurrenceInterval ?: if (weekly) 1 else null,
 				visibility = if (visibility == "private") "private" else row.visibility,
+				listId = listId,
 			),
 		)
 		text = ""
@@ -181,6 +184,7 @@ fun AddTaskCard(
 			)
 			if (more) {
 				CategoryControl(category, categories) { category = it }
+				ListChoice(listId, lists) { listId = it }
 				VisibilityChips(visibility) { visibility = it }
 			}
 			SmartTasksPanel(smartOpen, onToggle = { smartOpen = !smartOpen }) { template ->
@@ -350,3 +354,26 @@ private fun com.familyplanz.app.domain.tasks.SmartTaskTemplate.toInput(today: Lo
 	visibility = "public",
 )
 
+
+/** "List" choice under More: a new task can join one of the caller's task lists as it is created. */
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+private fun ListChoice(
+	listId: String?,
+	lists: List<com.familyplanz.app.data.TaskListDto>,
+	onList: (String?) -> Unit,
+) {
+	if (lists.isEmpty()) return
+	Text("List", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+	FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+		FilterChip(selected = listId == null, onClick = { onList(null) }, label = { Text("No list") })
+		lists.forEach { list ->
+			FilterChip(
+				selected = listId == list.id,
+				onClick = { onList(if (listId == list.id) null else list.id) },
+				label = { Text(list.title) },
+				modifier = Modifier.testTag("add-task-list-${list.id}"),
+			)
+		}
+	}
+}
