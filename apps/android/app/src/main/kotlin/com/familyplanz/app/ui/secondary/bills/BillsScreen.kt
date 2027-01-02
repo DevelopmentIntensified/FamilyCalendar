@@ -68,7 +68,7 @@ fun BillsScreen(
 			BillGroup("Overdue", Overdue, unpaid.filter { it.overdue }.sortedBy { it.dueDate }, onMarkPaid)
 			BillGroup("Coming up", Slate.S900, unpaid.filter { !it.overdue }.sortedBy { it.dueDate }, onMarkPaid)
 			BillGroup("Paid", PaidGreen, ui.bills.filter { it.paid }.sortedByDescending { it.dueDate }, onMarkPaid)
-			if (ui.bills.isEmpty()) PageLead("No bills in this window.")
+			if (ui.bills.isEmpty()) PageLead("You're all caught up. No bills are due soon; bills you add in Budget show up here.")
 		}
 	}
 }
