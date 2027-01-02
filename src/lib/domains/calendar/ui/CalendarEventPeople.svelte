@@ -8,6 +8,7 @@
 	Doc: ../README.md#lodestone-people
 -->
 <script lang="ts">
+	import SearchPicker from '$lib/kernel/ui/SearchPicker.svelte';
 	import { createApiClient } from '$lib/kernel/client/apiClient';
 	import { createCalendarApi } from '../calendar.api';
 	import {
@@ -25,7 +26,6 @@
 	// svelte-ignore state_referenced_locally
 	const model = new CalendarEventPeopleState(api, eventId);
 	let picking = $state(false);
-	let typed = $state('');
 	let openContact = $state<string | null>(null);
 	let docTitle = $state('');
 	let docUrl = $state('');
@@ -34,7 +34,13 @@
 		void model.load();
 	});
 
-	const matches = $derived(pickerMatches(model.everyone, model.people, typed));
+	const available = $derived(
+		pickerMatches(model.everyone, model.people, '').map((p) => ({
+			id: p.id,
+			name: p.name,
+			label: p.name
+		}))
+	);
 
 	function startPicking() {
 		picking = true;
@@ -42,7 +48,6 @@
 	}
 
 	async function pick(person: { id: string; name: string }) {
-		typed = '';
 		await model.add(person);
 		picking = false;
 	}
@@ -163,35 +168,23 @@
 
 		{#if picking}
 			<div class="space-y-1">
-				<input
-					class="w-full rounded border border-slate-300 px-2 py-1 text-sm"
+				<SearchPicker
+					label="Search your Lodestone people"
 					placeholder="Search your Lodestone people"
-					bind:value={typed}
-					aria-label="Search your Lodestone people"
+					loading={!model.everyoneLoaded}
+					emptyText="Everyone in Lodestone is already on this event"
+					limit={50}
+					items={available}
+					onpick={(id) => {
+						const person = available.find((p) => p.id === id);
+						return person ? pick(person) : undefined;
+					}}
 				/>
-				{#if !model.everyoneLoaded}
-					<div class="h-5 w-1/2 animate-pulse rounded bg-slate-100"></div>
-				{:else if matches.length === 0}
-					<p class="text-xs text-slate-500">No one matches.</p>
-				{:else}
-					<ul class="flex flex-wrap gap-1.5">
-						{#each matches as person (person.id)}
-							<li>
-								<button
-									type="button"
-									class="rounded-full border border-slate-200 px-2.5 py-0.5 text-xs hover:bg-slate-100"
-									onclick={() => pick(person)}>{person.name}</button
-								>
-							</li>
-						{/each}
-					</ul>
-				{/if}
 				<button
 					type="button"
 					class="text-xs text-slate-500 hover:underline"
 					onclick={() => {
 						picking = false;
-						typed = '';
 					}}>Cancel</button
 				>
 			</div>
