@@ -48,7 +48,9 @@
 	let pending: Promise<CalendarEventModalState> | null = null;
 	const attendees = $derived(modal ? modal.attendees : [...(initial.attendance ?? [])]);
 	const guests = $derived(modal ? modal.guests : []);
-	const rsvpStatus = $derived(modal ? modal.userRsvpStatus : (initial.userRsvpStatus ?? 'undecided'));
+	const rsvpStatus = $derived(
+		modal ? modal.userRsvpStatus : (initial.userRsvpStatus ?? 'undecided')
+	);
 	const split = $derived(calendarAttendanceSplit(attendees));
 
 	const zone = $derived(data.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -278,14 +280,15 @@
 								{#each attendees as attendee (attendee.userId)}
 									<div class="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2">
 										<span class="text-sm text-gray-700"
-											>{[attendee.firstName, attendee.lastName]
-												.filter(Boolean)
-												.join(' ')
-												.trim() || attendee.name || attendee.userId || 'Guest'}</span
+											>{[attendee.firstName, attendee.lastName].filter(Boolean).join(' ').trim() ||
+												attendee.name ||
+												attendee.userId ||
+												'Guest'}</span
 										>
 										<span
-											class="rounded-full px-2 py-1 text-xs font-medium {pillClass(attendee.status)}"
-											>{statusWord(attendee.status)}</span
+											class="rounded-full px-2 py-1 text-xs font-medium {pillClass(
+												attendee.status
+											)}">{statusWord(attendee.status)}</span
 										>
 									</div>
 								{/each}
@@ -312,7 +315,9 @@
 				{/if}
 
 				{#if eventExtras}
-					<div class="mb-6">{@render eventExtras(event.id)}</div>
+					<div class="mb-6 space-y-6 border-t border-slate-100 pt-5">
+						{@render eventExtras(event.id)}
+					</div>
 				{/if}
 
 				<!-- RSVP Section -->

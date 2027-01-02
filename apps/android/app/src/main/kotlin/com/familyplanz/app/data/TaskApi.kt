@@ -92,6 +92,8 @@ data class CreateTaskRequest(
 	val tags: List<String>? = null,
 	val recurrenceFrequency: String? = null,
 	val recurrenceInterval: Int? = null,
+	/** 029: put the new task straight into this task list. */
+	val listId: String? = null,
 )
 
 @Serializable

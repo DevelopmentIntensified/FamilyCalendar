@@ -26,6 +26,8 @@ data class NewTaskInput(
 	val recurrenceInterval: Int? = null,
 	/** `public|private`. */
 	val visibility: String = "public",
+	/** 029: the task list the new task joins; null = the main list. */
+	val listId: String? = null,
 )
 
 /** Wire body, or null when the trimmed title is empty. */
@@ -42,6 +44,7 @@ internal fun NewTaskInput.toRequest(): CreateTaskRequest? {
 		tags = tags.takeIf { it.isNotEmpty() },
 		recurrenceFrequency = recurrenceFrequency,
 		recurrenceInterval = recurrenceInterval,
+		listId = listId,
 	)
 }
 

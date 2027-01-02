@@ -10,7 +10,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,10 +26,12 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.familyplanz.app.data.ApiError
 import com.familyplanz.app.data.ApiResult
 import com.familyplanz.app.data.TaskListDto
 import com.familyplanz.app.data.TaskListSource
+import com.familyplanz.app.domain.Task
+import com.familyplanz.app.ui.FpSearchPicker
+import com.familyplanz.app.ui.PickerItem
 import com.familyplanz.app.ui.theme.Accent
 import com.familyplanz.app.ui.theme.FpTheme
 import com.familyplanz.app.ui.theme.Primary
@@ -53,30 +54,23 @@ private const val DATE_LENGTH = 10
 
 /**
  * Task lists (029) above the task list: one row per list with a check for the
- * whole list, its progress and date, and Archive behind a second tap. A list
- * check or archive re-reads the tasks through [onChanged]. Hidden when the
- * server has no lists feature or the viewer has none.
+ * whole list, its progress and date, and Archive behind a second tap. Tap a list
+ * to open it: its tasks, and a search box that adds an existing task or creates a
+ * new one in the list. [lists] is read by the caller (so the add-task card can
+ * offer the same lists); [onChanged] re-reads it and the tasks after a change.
+ * Hidden when the server has no lists feature.
  */
 @Composable
-@Suppress("LongMethod", "CyclomaticComplexMethod")
-fun TaskListsCard(onChanged: () -> Unit) {
+@Suppress("LongMethod", "CyclomaticComplexMethod", "LongParameterList")
+fun TaskListsCard(lists: List<TaskListDto>, tasks: List<Task>, supported: Boolean, onChanged: () -> Unit) {
 	val source = LocalTaskLists.current ?: return
 	val scope = rememberCoroutineScope()
-	var lists by remember { mutableStateOf<List<TaskListDto>>(emptyList()) }
 	var busyId by remember { mutableStateOf<String?>(null) }
 	var confirmId by remember { mutableStateOf<String?>(null) }
+	var openId by remember { mutableStateOf<String?>(null) }
 	var error by remember { mutableStateOf<String?>(null) }
-
-	var supported by remember { mutableStateOf(true) }
 	var adding by remember { mutableStateOf(false) }
 	var newTitle by remember { mutableStateOf("") }
-
-	LaunchedEffect(source) {
-		when (val result = source.taskLists()) {
-			is ApiResult.Ok -> lists = result.value
-			is ApiResult.Err -> supported = result.error != ApiError.Unsupported
-		}
-	}
 	// A server without lists shows nothing; otherwise the card always shows so a first list can be made.
 	if (!supported) return
 
@@ -85,10 +79,7 @@ fun TaskListsCard(onChanged: () -> Unit) {
 		error = null
 		scope.launch {
 			when (val result = call()) {
-				is ApiResult.Ok -> {
-					(source.taskLists() as? ApiResult.Ok)?.let { lists = it.value }
-					onChanged()
-				}
+				is ApiResult.Ok -> onChanged()
 				is ApiResult.Err -> error = result.error.message
 			}
 			busyId = null
@@ -134,7 +125,8 @@ fun TaskListsCard(onChanged: () -> Unit) {
 					fontWeight = FontWeight.SemiBold,
 					color = Primary.P700,
 					modifier = Modifier.clickable(role = Role.Button, enabled = busyId == null && newTitle.isNotBlank()) {
-						act("new") { source.createTaskList(newTitle) }
+						val title = newTitle
+						act("new") { source.createTaskList(title) }
 						newTitle = ""
 						adding = false
 					}.padding(8.dp).testTag("task-list-create"),
@@ -150,6 +142,7 @@ fun TaskListsCard(onChanged: () -> Unit) {
 		if (lists.isEmpty() && !adding) {
 			Text("No lists yet. Tap New list.", fontSize = 13.sp, color = FpTheme.colors.textMuted)
 		}
+		val memberIds = lists.flatMap { it.taskIds }.toSet() + lists.mapNotNull { it.taskId }
 		lists.forEach { list ->
 			val done = list.total > 0 && list.done == list.total
 			Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -159,7 +152,11 @@ fun TaskListsCard(onChanged: () -> Unit) {
 					onCheckedChange = { act(list.id) { source.setTaskListDone(list.id, !done) } },
 					modifier = Modifier.testTag("task-list-check-${list.id}"),
 				)
-				Column(modifier = Modifier.weight(1f)) {
+				Column(
+					modifier = Modifier.weight(1f).clickable(role = Role.Button) {
+						openId = if (openId == list.id) null else list.id
+					}.testTag("task-list-open-${list.id}"),
+				) {
 					Text(
 						list.title,
 						fontSize = 14.sp,
@@ -170,7 +167,7 @@ fun TaskListsCard(onChanged: () -> Unit) {
 						overflow = TextOverflow.Ellipsis,
 					)
 					Text(
-						"${list.done}/${list.total} · ${taskListDueText(list.dueDate)}",
+						"${list.done}/${list.total} \u00b7 ${taskListDueText(list.dueDate)}",
 						fontSize = 12.sp,
 						color = FpTheme.colors.textMuted,
 					)
@@ -184,6 +181,25 @@ fun TaskListsCard(onChanged: () -> Unit) {
 					modifier = Modifier.clickable(role = Role.Button, enabled = busyId == null) {
 						if (confirming) act(list.id) { source.archiveTaskList(list.id) } else confirmId = list.id
 					}.padding(8.dp).testTag("task-list-archive-${list.id}"),
+				)
+			}
+			if (openId == list.id) {
+				val titleOf = tasks.associate { it.id to it.title }
+				list.taskIds.forEach { id ->
+					Text(titleOf[id] ?: "Task", fontSize = 13.sp, color = FpTheme.colors.textStrong, modifier = Modifier.padding(start = 48.dp))
+				}
+				if (list.taskIds.isEmpty()) {
+					Text("No tasks in this list yet.", fontSize = 13.sp, color = FpTheme.colors.textMuted, modifier = Modifier.padding(start = 48.dp))
+				}
+				val loose = tasks.filter { !it.completed && !it.isRecurring && it.id !in memberIds }
+				FpSearchPicker(
+					items = loose.map { PickerItem(it.id, it.title) },
+					onPick = { id -> act(list.id) { source.addTasksToList(list.id, listOf(id)) } },
+					modifier = Modifier.padding(start = 48.dp),
+					placeholder = "Search tasks, or type a new one\u2026",
+					createLabel = { "Create \u201c$it\u201d in this list" },
+					onCreate = { text -> act(list.id) { source.createTaskInList(list.id, text) } },
+					testTag = "task-list-picker-${list.id}",
 				)
 			}
 		}

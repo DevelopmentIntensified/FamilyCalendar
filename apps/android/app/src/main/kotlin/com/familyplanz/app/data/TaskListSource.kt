@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 
@@ -11,6 +12,8 @@ import retrofit2.http.Path
 @Serializable
 data class TaskListDto(
 	val id: String,
+	/** The task row that IS this list in the main task list (migration 037). */
+	val taskId: String? = null,
 	val title: String,
 	val dueDate: String? = null,
 	val displayMode: String = "single",
@@ -32,6 +35,9 @@ data class TaskListCreateRequest(val title: String, val taskIds: List<String> = 
 data class TaskListDoneRequest(val done: Boolean)
 
 @Serializable
+data class TaskListAddRequest(val addTaskIds: List<String>)
+
+@Serializable
 data class TaskListArchived(val archivedTaskIds: List<String> = emptyList())
 
 @Serializable
@@ -51,6 +57,13 @@ interface TaskListApi {
 	@POST("api/task-lists/{id}/archive")
 	suspend fun archiveTaskList(@Path("id") id: String): TaskListArchived
 
+	@PATCH("api/task-lists/{id}")
+	suspend fun addToTaskList(@Path("id") id: String, @Body body: TaskListAddRequest): TaskListOneResponse
+
+	/** `POST /api/tasks` with a `listId`: the new task is made inside the list. */
+	@POST("api/tasks")
+	suspend fun createTaskInList(@Body body: CreateTaskRequest): TaskMutationResponse
+
 	@DELETE("api/task-lists/{id}")
 	suspend fun deleteTaskList(@Path("id") id: String): TaskListRemoved
 }
@@ -68,6 +81,13 @@ interface TaskListSource {
 	suspend fun archiveTaskList(id: String): ApiResult<Unit> = ApiResult.Err(ApiError.Unsupported)
 
 	suspend fun deleteTaskList(id: String): ApiResult<Unit> = ApiResult.Err(ApiError.Unsupported)
+
+	/** Move existing tasks into the list (a task is in one list; moving replaces). */
+	suspend fun addTasksToList(id: String, taskIds: List<String>): ApiResult<TaskListDto> =
+		ApiResult.Err(ApiError.Unsupported)
+
+	/** Make a brand-new task inside the list; it takes the list's date. */
+	suspend fun createTaskInList(id: String, title: String): ApiResult<Unit> = ApiResult.Err(ApiError.Unsupported)
 }
 
 class NetworkTaskListSource(private val api: TaskListApi) : TaskListSource {
@@ -83,6 +103,15 @@ class NetworkTaskListSource(private val api: TaskListApi) : TaskListSource {
 
 	override suspend fun archiveTaskList(id: String): ApiResult<Unit> =
 		when (val result = apiCall { api.archiveTaskList(id) }) {
+			is ApiResult.Ok -> ApiResult.Ok(Unit)
+			is ApiResult.Err -> result
+		}
+
+	override suspend fun addTasksToList(id: String, taskIds: List<String>): ApiResult<TaskListDto> =
+		apiCall { api.addToTaskList(id, TaskListAddRequest(taskIds)).list }
+
+	override suspend fun createTaskInList(id: String, title: String): ApiResult<Unit> =
+		when (val result = apiCall { api.createTaskInList(CreateTaskRequest(title = title.trim(), listId = id)) }) {
 			is ApiResult.Ok -> ApiResult.Ok(Unit)
 			is ApiResult.Err -> result
 		}
