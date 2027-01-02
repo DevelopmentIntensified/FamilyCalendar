@@ -9,6 +9,7 @@
 -->
 <script lang="ts">
 	import ConfirmAction from '$lib/kernel/ui/ConfirmAction.svelte';
+	import SearchPicker from '$lib/kernel/ui/SearchPicker.svelte';
 	import type { TaskBatchWire, TaskPageRow } from '../tasks.contract';
 	import type { TaskListsState } from '../tasks.lists.state.svelte';
 
@@ -21,12 +22,12 @@
 	let { state: lists, tasks }: Props = $props();
 
 	let open = $state<boolean | null>(null);
-	// Open by default: a viewer with no lists still needs the New list form to find it.
-	const isOpen = $derived(open ?? true);
+	// Open while there are no lists (the New list form must be findable); once there are
+	// lists, each is a row in the main list and this panel folds away to manage them.
+	const isOpen = $derived(open ?? lists.lists.length === 0);
 	let newTitle = $state('');
 	let newDue = $state('');
 	let expandedIds = $state<string[]>([]);
-	let pick = $state<Record<string, string>>({});
 
 	const titleOf = (id: string) => tasks.find((task) => task.id === id)?.title ?? 'Task';
 	const loose = $derived(
@@ -66,13 +67,6 @@
 
 	async function changeDue(list: TaskBatchWire, value: string) {
 		await lists.setDue(list, value ? new Date(`${value}T12:00:00`).toISOString() : null);
-	}
-
-	async function addPicked(list: TaskBatchWire) {
-		const id = pick[list.id];
-		if (!id) return;
-		pick = { ...pick, [list.id]: '' };
-		await lists.addTasks(list, [id]);
 	}
 </script>
 
@@ -246,30 +240,16 @@
 											{/each}
 										</ul>
 									{/if}
-									{#if loose.length > 0}
-										<div class="mt-2 flex items-center gap-2">
-											<label class="sr-only" for="list-add-{list.id}"
-												>Add a task to {list.title}</label
-											>
-											<select
-												id="list-add-{list.id}"
-												bind:value={pick[list.id]}
-												class="min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-1 text-sm"
-											>
-												<option value="">Add a task…</option>
-												{#each loose as task (task.id)}
-													<option value={task.id}>{task.title}</option>
-												{/each}
-											</select>
-											<button
-												type="button"
-												onclick={() => addPicked(list)}
-												class="rounded-lg bg-white px-3 py-1 text-sm font-semibold text-primary-700 ring-1 ring-slate-200 hover:bg-primary-50"
-											>
-												Add
-											</button>
-										</div>
-									{/if}
+									<div class="mt-2 flex items-center gap-2">
+										<SearchPicker
+											label={`Add a task to ${list.title}`}
+											placeholder="Search tasks, or type a new one…"
+											items={loose.map((task) => ({ id: task.id, label: task.title }))}
+											createLabel={(text) => `Create “${text}” in this list`}
+											onpick={(id) => lists.addTasks(list, [id])}
+											oncreate={(text) => lists.createInList(list, text)}
+										/>
+									</div>
 								</div>
 							{/if}
 						</li>

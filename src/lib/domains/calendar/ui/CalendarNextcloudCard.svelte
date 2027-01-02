@@ -29,7 +29,15 @@
 	class="mt-8 border-t border-slate-200 pt-6"
 	aria-labelledby="nextcloud-title"
 >
-	<h3 id="nextcloud-title" class="mb-1 text-base font-semibold text-slate-900">Nextcloud</h3>
+	<h3 id="nextcloud-title" class="mb-1 text-base font-semibold text-slate-900">
+		Nextcloud {#if nextcloud.link?.linked}<span
+				class="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 align-middle text-xs font-medium text-emerald-700"
+				>Connected</span
+			>{:else}<span
+				class="ml-2 rounded-full bg-slate-100 px-2 py-0.5 align-middle text-xs font-medium text-slate-500"
+				>Not connected</span
+			>{/if}
+	</h3>
 	<p class="mb-4 text-sm text-slate-600">
 		Connect your Nextcloud to pick files and folders when you add a document link to an event or a
 		task. In Nextcloud, open Settings › Security and create an app password, so your real password

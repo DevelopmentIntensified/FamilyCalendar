@@ -51,8 +51,9 @@ describe('LinkedItems', () => {
 
 		await fireEvent.click(screen.getByText('+ Link…'));
 		await waitFor(() => expect(fake.eventCandidates).toHaveBeenCalled());
+		await fireEvent.focus(await screen.findByRole('combobox'));
 		const options = await screen.findAllByRole('option');
-		expect(options.map((o) => o.textContent)).toContain('Dentist');
+		expect(options.map((o) => o.textContent)).toContain('Dentist ');
 		expect(options.map((o) => o.textContent)).not.toContain('Birthday');
 
 		await fireEvent.click(screen.getByLabelText('Unlink Birthday'));

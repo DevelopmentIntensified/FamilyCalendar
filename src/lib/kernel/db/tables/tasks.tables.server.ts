@@ -146,6 +146,8 @@ export const tasks = pgTable('tasks', {
 	// Task list (029): the list this Task sits in, null = the main list. A list's
 	// due date is written onto its Tasks; deleting the list frees them (SET NULL).
 	listId: text('list_id').references((): AnyPgColumn => taskLists.id, { onDelete: 'set null' }),
+	// 037: this Task IS a task list (shown as a row in the main list); see `taskLists.taskId`.
+	isList: boolean('is_list').notNull().default(false),
 	createdAt: timestamp('created_at').defaultNow().notNull()
 });
 
@@ -166,6 +168,8 @@ export const taskLists = pgTable(
 		title: text('title').notNull(),
 		dueDate: timestamp('due_date', { withTimezone: true, mode: 'string' }),
 		displayMode: text('display_mode').notNull().default('single'),
+		// 037: the Task row that IS this list in the main list (null only before backfill).
+		taskId: text('task_id').references((): AnyPgColumn => tasks.id, { onDelete: 'cascade' }),
 		archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'string' }),
 		createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 		updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull()

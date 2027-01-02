@@ -44,6 +44,13 @@ export class TaskListsState {
 		return new Set(this.lists.flatMap((list) => list.taskIds));
 	}
 
+	/** "done/total" for each list's own Task row, by that row's Task id. */
+	get badges(): Record<string, string> {
+		const out: Record<string, string> = {};
+		for (const list of this.lists) if (list.taskId) out[list.taskId] = `${list.done}/${list.total}`;
+		return out;
+	}
+
 	/** Tasks of lists shown as ONE row: they leave the main task list. */
 	get collapsedIds(): Set<string> {
 		return new Set(
@@ -193,6 +200,22 @@ export class TaskListsState {
 		this.toasts.success(
 			`Added ${taskIds.length} ${taskIds.length === 1 ? 'task' : 'tasks'} to "${list.title}".`
 		);
+		await this.refresh();
+	}
+
+	/** Make a brand-new Task inside the list (it takes the list's date). */
+	async createInList(list: TaskBatchWire, title: string): Promise<void> {
+		const name = title.trim();
+		if (!name) return;
+		this.busyId = list.id;
+		const result = await this.api.create({ title: name, listId: list.id });
+		this.busyId = null;
+		if (!result.ok) {
+			this.fail(result.error);
+			return;
+		}
+		await this.load();
+		this.toasts.success(`Added "${name}" to "${list.title}".`);
 		await this.refresh();
 	}
 

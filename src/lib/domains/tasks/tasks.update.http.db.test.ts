@@ -13,10 +13,13 @@ import {
 	notifications,
 	taskCategories,
 	taskCompletions,
-	tasks
+	tasks,
+	taskLists
 } from '$lib/kernel/db/tables.server';
 import { invoke } from '$lib/kernel/testing/invokeHandlers.server';
 import { seedUser } from '$lib/kernel/testing/seedRows.server';
+import { actorFromUser } from '$lib/kernel/ctx/actor';
+import { createTaskList } from './tasks.lists.service.server';
 import { goldenCtx } from '$lib/app/testing/goldenCtx.server';
 import { testDb, truncateAll } from '$lib/kernel/testing/testDb.server';
 import type { JsonValue } from '$lib/kernel/validation/validators';
@@ -102,6 +105,7 @@ describe('PUT /api/tasks/[id] — field patches', () => {
 				category: null,
 				inactive: false,
 				listId: null,
+				isList: false,
 				createdAt: '2026-01-01T00:00:00.000Z',
 				tags: ['alpha', 'zed']
 			}
@@ -401,6 +405,7 @@ describe('PUT /api/tasks/[id] — completion, cursor and undo', () => {
 				category: null,
 				inactive: false,
 				listId: null,
+				isList: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -468,6 +473,7 @@ describe('PUT /api/tasks/[id] — completion, cursor and undo', () => {
 				category: null,
 				inactive: false,
 				listId: null,
+				isList: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -555,6 +561,7 @@ describe('PUT /api/tasks/[id] — completion, cursor and undo', () => {
 				category: null,
 				inactive: false,
 				listId: null,
+				isList: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -613,6 +620,7 @@ describe('PUT /api/tasks/[id] — completion, cursor and undo', () => {
 				category: null,
 				inactive: false,
 				listId: null,
+				isList: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -676,6 +684,7 @@ describe('PUT /api/tasks/[id] — completion, cursor and undo', () => {
 				category: null,
 				inactive: false,
 				listId: null,
+				isList: false,
 				createdAt: expect.stringMatching(ISO)
 			}
 		});
@@ -740,6 +749,7 @@ describe('PUT /api/tasks/[id] — completion, cursor and undo', () => {
 				category: null,
 				inactive: false,
 				listId: null,
+				isList: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -811,6 +821,7 @@ describe('PUT /api/tasks/[id] — completion, cursor and undo', () => {
 				category: null,
 				inactive: false,
 				listId: null,
+				isList: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -935,6 +946,7 @@ describe('PUT /api/tasks/[id] — body dispatch and refusals', () => {
 				category: null,
 				inactive: false,
 				listId: null,
+				isList: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -982,6 +994,7 @@ describe('PUT /api/tasks/[id] — body dispatch and refusals', () => {
 				category: null,
 				inactive: false,
 				listId: null,
+				isList: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -1279,6 +1292,7 @@ describe('PUT /api/tasks/[id] — visibility, assignment and collaboration', () 
 				category: null,
 				inactive: false,
 				listId: null,
+				isList: false,
 				createdAt: expect.stringMatching(ISO)
 			}
 		});
@@ -1378,6 +1392,7 @@ describe('PUT /api/tasks/[id] — visibility, assignment and collaboration', () 
 				category: null,
 				inactive: false,
 				listId: null,
+				isList: false,
 				createdAt: '2026-01-01T00:00:00.000Z'
 			}
 		});
@@ -1913,5 +1928,78 @@ describe('signed out', () => {
 		const res = await call();
 		expect(res.status).toBe(401);
 		expect(res.body).toEqual({ error: 'Unauthorized' });
+	});
+});
+
+describe('a task list is also a Task row (037)', () => {
+	beforeEach(truncateAll);
+
+	async function setup() {
+		const db = testDb();
+		const mia = await seedUser(db, { firstName: 'Mia', lastName: 'Diaz' });
+		const own = await seedTask(db, {
+			title: 'Balloons',
+			userId: mia.id,
+			dueDate: '2026-02-01T12:00:00.000Z'
+		});
+		const list = await createTaskList(goldenCtx({ db }), actorFromUser(mia, 'session'), {
+			title: 'Party prep',
+			dueDate: '2026-03-10T12:00:00.000Z',
+			taskIds: [own.id]
+		});
+		return { db, mia, own, list };
+	}
+
+	it('creating a list makes a list row that carries its title and date', async () => {
+		const { db, list } = await setup();
+		const [backing] = await db.select().from(tasks).where(eq(tasks.id, list.taskId as string));
+		expect(backing.isList).toBe(true);
+		expect(backing.title).toBe('Party prep');
+		expect(new Date(backing.dueDate as string).toISOString()).toBe('2026-03-10T12:00:00.000Z');
+	});
+
+	it('checking the list row in the main list checks every Task in it', async () => {
+		const { db, mia, own, list } = await setup();
+		const res = await invoke(putTask, {
+			ctx: ctx(),
+			user: mia,
+			path: `/api/tasks/${list.taskId}`,
+			method: 'PUT',
+			body: { toggleComplete: true }
+		});
+		expect(res.status).toBe(200);
+		const [child] = await db.select().from(tasks).where(eq(tasks.id, own.id));
+		expect(child.completedAt).not.toBeNull();
+	});
+
+	it('editing the list row’s date moves its Tasks, and the title renames the list', async () => {
+		const { db, mia, own, list } = await setup();
+		await invoke(putTask, {
+			ctx: ctx(),
+			user: mia,
+			path: `/api/tasks/${list.taskId}`,
+			method: 'PUT',
+			body: { title: 'Party week', dueDate: '2026-04-01T12:00:00.000Z' }
+		});
+		const [child] = await db.select().from(tasks).where(eq(tasks.id, own.id));
+		expect(new Date(child.dueDate as string).toISOString()).toBe('2026-04-01T12:00:00.000Z');
+		const [after] = await db.select().from(taskLists).where(eq(taskLists.id, list.id));
+		expect(after.title).toBe('Party week');
+	});
+
+	it('deleting the list row deletes the list, frees its Tasks and gives their dates back', async () => {
+		const { db, mia, own, list } = await setup();
+		const res = await invoke(deleteTask, {
+			ctx: ctx(),
+			user: mia,
+			path: `/api/tasks/${list.taskId}`,
+			method: 'DELETE'
+		});
+		expect(res.status).toBe(200);
+		expect(await db.select().from(taskLists).where(eq(taskLists.id, list.id))).toHaveLength(0);
+		expect(await db.select().from(tasks).where(eq(tasks.id, list.taskId as string))).toHaveLength(0);
+		const [child] = await db.select().from(tasks).where(eq(tasks.id, own.id));
+		expect(child.listId).toBeNull();
+		expect(new Date(child.dueDate as string).toISOString()).toBe('2026-02-01T12:00:00.000Z');
 	});
 });

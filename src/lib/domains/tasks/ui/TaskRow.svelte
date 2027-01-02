@@ -30,6 +30,8 @@
 		/** Top 3 cards are tinted and numbered by the list. */
 		look?: 'row' | 'card';
 		busy?: boolean;
+		/** 037: "2/5" on a task list's own row; null on an ordinary Task. */
+		listBadge?: string | null;
 		focusBusy?: boolean;
 		celebrating?: boolean;
 		checkOff?: boolean;
@@ -54,6 +56,7 @@
 		currentUserId,
 		look = 'row',
 		busy = false,
+		listBadge = null,
 		focusBusy = false,
 		celebrating = false,
 		checkOff = false,
@@ -273,6 +276,13 @@
 			{#if task.eventTitle}
 				<span data-slot="event" class="max-w-[12rem] truncate font-medium text-primary-600"
 					>📅 {task.eventTitle}</span
+				>
+			{/if}
+			{#if listBadge}
+				<span
+					data-testid="list-chip"
+					class="rounded-md bg-primary-50 px-1.5 py-0.5 text-[11px] font-semibold text-primary-700"
+					>☰ List · {listBadge}</span
 				>
 			{/if}
 			{#if task.category?.trim()}
