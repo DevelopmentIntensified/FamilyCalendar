@@ -6,6 +6,7 @@
 	cannot import this one).
 -->
 <script lang="ts">
+	import SearchPicker from '$lib/kernel/ui/SearchPicker.svelte';
 	import { createLinksApi, type LinksApi } from '../links.api';
 	import type { LinkKind } from '../links.rules';
 	import { LINK_KIND_LABEL, LinksState } from '../links.state.svelte';
@@ -31,6 +32,13 @@
 		grocery_item: () => '/calendar/groceries',
 		task: () => '/calendar/tasks',
 		bill: () => '/calendar/bills'
+	};
+
+	const EMPTY_TEXT: Record<LinkKind, string> = {
+		task: 'No other tasks to link',
+		event: 'No upcoming events to link',
+		grocery_item: 'Nothing on the shopping list',
+		bill: 'No bills found. Connect Budget under Account to see yours'
 	};
 
 	function startPicking() {
@@ -100,42 +108,43 @@
 	{/if}
 
 	{#if picking}
-		<div class="flex flex-wrap items-center gap-2">
+		<div class="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5">
 			{#if model.kinds.length > 1}
-				<select
-					aria-label="Link to"
-					value={model.pickKind}
-					onchange={(e) => model.chooseKind(e.currentTarget.value as LinkKind)}
-					class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
-				>
+				<div class="flex flex-wrap gap-1" role="group" aria-label="Link to">
 					{#each model.kinds as k (k)}
-						<option value={k}>{LINK_KIND_LABEL[k]}</option>
+						<button
+							type="button"
+							aria-pressed={model.pickKind === k}
+							onclick={() => model.chooseKind(k)}
+							class="rounded-full px-3 py-1 text-xs font-medium {model.pickKind === k
+								? 'bg-primary-600 text-white'
+								: 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100'}"
+							>{LINK_KIND_LABEL[k]}</button
+						>
 					{/each}
-				</select>
+				</div>
 			{/if}
-			<select
-				aria-label={`Choose ${LINK_KIND_LABEL[model.pickKind].toLowerCase()} to link`}
-				bind:value={model.pickId}
-				disabled={model.candidatesLoading}
-				class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
-			>
-				<option value="">{model.candidatesLoading ? 'Loading…' : 'Choose…'}</option>
-				{#each model.available as c (c.id)}
-					<option value={c.id}>{c.title}{c.hint ? ` (${c.hint})` : ''}</option>
-				{/each}
-			</select>
-			<button
-				type="button"
-				onclick={() => model.add()}
-				disabled={!model.pickId || model.adding}
-				class="rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
-				>{model.adding ? 'Linking…' : 'Link'}</button
-			>
-			<button
-				type="button"
-				onclick={() => (picking = false)}
-				class="text-sm text-slate-500 hover:underline">Done</button
-			>
+			<div class="flex items-center gap-2">
+				<div class="min-w-0 flex-1">
+					<SearchPicker
+						label={`Choose ${LINK_KIND_LABEL[model.pickKind].toLowerCase()} to link`}
+						placeholder={`Search ${LINK_KIND_LABEL[model.pickKind].toLowerCase()}s…`}
+						emptyText={EMPTY_TEXT[model.pickKind]}
+						loading={model.candidatesLoading || model.adding}
+						limit={50}
+						items={model.available.map((c) => ({ id: c.id, label: c.title, hint: c.hint }))}
+						onpick={(id) => {
+							model.pickId = id;
+							return model.add();
+						}}
+					/>
+				</div>
+				<button
+					type="button"
+					onclick={() => (picking = false)}
+					class="text-sm font-medium text-slate-500 hover:text-slate-800">Done</button
+				>
+			</div>
 		</div>
 	{/if}
 
