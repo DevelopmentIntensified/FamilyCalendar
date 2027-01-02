@@ -244,7 +244,14 @@ export const TaskCreateBody = z.object(
 			.unknown()
 			.optional()
 			.transform((value, ctx) => categoryValue(value, ctx))
-			.transform((value): string | null => value ?? null)
+			.transform((value): string | null => value ?? null),
+		/** 029: put the new Task straight into one of the caller's task lists. */
+		listId: z
+			.unknown()
+			.optional()
+			.transform((value): string | undefined =>
+				typeof value === 'string' && value.trim() ? value.trim() : undefined
+			)
 	},
 	{ error: TASK_TITLE_REQUIRED }
 );

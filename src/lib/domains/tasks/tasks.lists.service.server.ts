@@ -61,7 +61,7 @@ async function wireOne(ctx: Ctx, row: TaskBatchRow): Promise<TaskBatchWire> {
 	return toWire(row, await listTasksInLists(ctx.db, [row.id]));
 }
 
-async function requireList(ctx: Ctx, actor: Actor, id: string): Promise<TaskBatchRow> {
+export async function requireList(ctx: Ctx, actor: Actor, id: string): Promise<TaskBatchRow> {
 	const row = await findListById(ctx.db, actor.id, id);
 	if (!row) throw notFound(TASK_LIST_NOT_FOUND);
 	return row;

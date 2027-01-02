@@ -35,6 +35,7 @@ import {
 // Route modules, not actions: after the port these re-export the new handlers,
 // so the imports never change (characterize-endpoints.md).
 import { GET as getTasks, POST as postTask } from '../../../routes/api/tasks/+server';
+import { POST as postList } from '../../../routes/api/task-lists/+server';
 import { GET as getSections } from '../../../routes/api/tasks/sections/+server';
 import { DELETE as clearCompleted } from '../../../routes/api/tasks/completed/+server';
 import { GET as getStats } from '../../../routes/api/stats/+server';
@@ -1892,5 +1893,47 @@ describe('signed out', () => {
 		const res = await call();
 		expect(res.status).toBe(401);
 		expect(res.body).toEqual({ error: 'Unauthorized' });
+	});
+});
+
+describe('POST /api/tasks with a listId (029)', () => {
+	beforeEach(truncateAll);
+
+	it('creates the Task inside the caller’s list, and refuses another person’s list before creating', async () => {
+		const db = testDb();
+		const mia = await seedUser(db, { firstName: 'Mia', lastName: 'Diaz' });
+		const sam = await seedUser(db, { firstName: 'Sam', lastName: 'Ng' });
+		const made = await invoke(postList, {
+			ctx: ctx(),
+			user: mia,
+			path: '/api/task-lists',
+			method: 'POST',
+			body: { title: 'Party prep', dueDate: '2026-03-10T12:00:00.000Z' }
+		});
+		const listId = (made.body as { list: { id: string } }).list.id;
+
+		const res = await invoke(postTask, {
+			ctx: ctx(),
+			user: mia,
+			path: '/api/tasks',
+			method: 'POST',
+			body: { title: 'Buy balloons', listId }
+		});
+		expect(res.status).toBe(201);
+		const taskId = (res.body as { task: { id: string } }).task.id;
+		const [row] = await db.select().from(tasks).where(eq(tasks.id, taskId));
+		expect(row.listId).toBe(listId);
+		expect(new Date(row.dueDate as string).toISOString()).toBe('2026-03-10T12:00:00.000Z');
+
+		const before = await db.select().from(tasks);
+		const refused = await invoke(postTask, {
+			ctx: ctx(),
+			user: sam,
+			path: '/api/tasks',
+			method: 'POST',
+			body: { title: 'Sneaky', listId }
+		});
+		expect(refused.status).toBe(404);
+		expect(await db.select().from(tasks)).toHaveLength(before.length);
 	});
 });

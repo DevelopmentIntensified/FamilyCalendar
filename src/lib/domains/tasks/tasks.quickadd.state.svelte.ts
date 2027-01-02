@@ -62,6 +62,8 @@ export class TaskQuickAddState {
 	/** New tasks default to private (the legacy card's default). */
 	visibility = $state<'public' | 'private'>('private');
 	category = $state('');
+	/** 029: the list a new Task joins ('' = none). */
+	listId = $state('');
 	showMore = $state(false);
 	adding = $state(false);
 	bulkAdding = $state(false);
@@ -227,12 +229,17 @@ export class TaskQuickAddState {
 		this.category = value;
 	}
 
+	setListId(value: string): void {
+		this.listId = value;
+	}
+
 	private bodyFor(parsed: TaskQuickAddResult) {
 		return buildTaskQuickAddBody(parsed, {
 			dueDateFallback: this.dueDate ? `${this.dueDate}T23:59:00` : null,
 			visibilityFallback: this.visibility,
 			familyId: this.familyId,
 			category: this.category,
+			listId: this.listId,
 			now: this.clock(),
 			assigneeFallback: this.who === 'me' || this.who === 'family' ? null : this.who,
 			familyFallback: this.who === 'family',
@@ -269,6 +276,7 @@ export class TaskQuickAddState {
 			this.title = '';
 			this.dueDate = '';
 			this.category = '';
+			this.listId = '';
 			this.resetChips();
 			this.onAdded(created.row);
 			await this.refresh();
@@ -311,6 +319,7 @@ export class TaskQuickAddState {
 				this.title = '';
 				this.dueDate = '';
 				this.category = '';
+				this.listId = '';
 				this.resetChips();
 			}
 			await this.refresh();

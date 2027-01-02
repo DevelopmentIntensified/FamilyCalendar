@@ -43,6 +43,7 @@ import {
 	createTaskList,
 	listTaskLists,
 	removeTaskList,
+	requireList,
 	setTaskListDone,
 	updateTaskList
 } from './tasks.lists.service.server';
@@ -77,8 +78,15 @@ export const createTaskEndpoint = endpoint({
 	// `Title is required`; this mode hands the schema that same answer.
 	bodyMode: 'lenient',
 	failMessage: 'Failed to create task',
-	handle: async ({ ctx, actor, body }) =>
-		created({ success: true, task: await createTask(ctx, actor, body) })
+	handle: async ({ ctx, actor, body }) => {
+		// A list the caller does not own refuses BEFORE the Task is made.
+		if (body.listId) await requireList(ctx, actor, body.listId);
+		const task = await createTask(ctx, actor, body);
+		if (body.listId) {
+			await updateTaskList(ctx, actor, { listId: body.listId, patch: { addTaskIds: [task.id] } });
+		}
+		return created({ success: true, task });
+	}
 });
 
 /** The caller's phone overlay, or none plus a load warning: it never fails the read. */

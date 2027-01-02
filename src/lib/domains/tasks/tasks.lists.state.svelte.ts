@@ -196,6 +196,22 @@ export class TaskListsState {
 		await this.refresh();
 	}
 
+	/** Make a brand-new Task inside the list (it takes the list's date). */
+	async createInList(list: TaskBatchWire, title: string): Promise<void> {
+		const name = title.trim();
+		if (!name) return;
+		this.busyId = list.id;
+		const result = await this.api.create({ title: name, listId: list.id });
+		this.busyId = null;
+		if (!result.ok) {
+			this.fail(result.error);
+			return;
+		}
+		await this.load();
+		this.toasts.success(`Added "${name}" to "${list.title}".`);
+		await this.refresh();
+	}
+
 	async removeTask(list: TaskBatchWire, taskId: string): Promise<void> {
 		const before = list;
 		this.replace({

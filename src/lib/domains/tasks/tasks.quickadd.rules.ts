@@ -111,6 +111,8 @@ export type TaskQuickAddFallbacks = {
 	readonly familyFallback?: boolean;
 	readonly priorityFallback?: 'high' | 'normal' | 'low';
 	readonly recurrenceFallback?: 'weekly' | null;
+	/** 029: the task list the new Task goes into ('' or absent = the main list). */
+	readonly listId?: string | null;
 };
 
 /**
@@ -146,6 +148,7 @@ export function buildTaskQuickAddBody(
 		recurrenceInterval
 	};
 	if (category) body.category = category;
+	if (fallbacks.listId) body.listId = fallbacks.listId;
 	return body;
 }
 

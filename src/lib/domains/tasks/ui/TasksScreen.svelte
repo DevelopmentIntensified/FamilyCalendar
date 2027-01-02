@@ -52,10 +52,15 @@
 		roster: data.familyMembers,
 		currentUserId
 	});
+	const listsState = new TaskListsState({ api, toasts, refresh });
 	const quickAdd = new TaskQuickAddState({
 		api,
 		toasts,
-		refresh,
+		// A Task added into a list changes the list's count: re-read both.
+		refresh: async () => {
+			await refresh();
+			await listsState.load();
+		},
 		roster: data.familyMembers,
 		familyId: data.familyId,
 		zone: data.userSettings?.timeZone ?? 'UTC',
@@ -63,7 +68,6 @@
 		onError: (message) => (page.error = message)
 	});
 
-	const listsState = new TaskListsState({ api, toasts, refresh });
 	onMount(() => void listsState.load());
 	$effect(() => {
 		page.hiddenTaskIds = listsState.collapsedIds;
@@ -115,6 +119,7 @@
 		<TaskQuickAdd
 			state={quickAdd}
 			categories={categoryNames}
+			lists={listsState.lists}
 			{people}
 			hasFamily={!!data.familyId}
 		/>

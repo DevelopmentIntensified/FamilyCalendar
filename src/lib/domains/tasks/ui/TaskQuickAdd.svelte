@@ -23,13 +23,15 @@
 		state: TaskQuickAddState;
 		/** The viewer's category names for the picker. */
 		categories: readonly string[];
+		/** The viewer's task lists, for the "List" choice under More. */
+		lists?: readonly { id: string; title: string }[];
 		/** The C avatars: the viewer first, then the family. */
 		people: readonly TaskPerson[];
 		/** The Family avatar needs a family. */
 		hasFamily: boolean;
 	}
 
-	let { state: quickAdd, categories, people, hasFamily }: Props = $props();
+	let { state: quickAdd, categories, lists = [], people, hasFamily }: Props = $props();
 
 	let helpOpen = $state(false);
 
@@ -318,7 +320,7 @@
 
 		{#if quickAdd.showMore}
 			{#await import('./TaskQuickAddMore.svelte') then { default: TaskQuickAddMore }}
-				<TaskQuickAddMore state={quickAdd} {categories} />
+				<TaskQuickAddMore state={quickAdd} {categories} {lists} />
 			{/await}
 		{/if}
 

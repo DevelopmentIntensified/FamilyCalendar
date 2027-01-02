@@ -12,9 +12,11 @@
 		state: TaskQuickAddState;
 		/** The viewer's category names for the picker. */
 		categories: readonly string[];
+		/** The viewer's task lists: a new Task can join one as it is created. */
+		lists?: readonly { id: string; title: string }[];
 	}
 
-	let { state: quickAdd, categories }: Props = $props();
+	let { state: quickAdd, categories, lists = [] }: Props = $props();
 </script>
 
 <div class="mt-2 max-w-xs">
@@ -26,6 +28,22 @@
 		onchange={(value) => quickAdd.setCategory(value)}
 	/>
 </div>
+{#if lists.length > 0}
+	<label class="mt-2 flex items-center gap-2 text-xs text-slate-500">
+		List
+		<select
+			value={quickAdd.listId}
+			onchange={(event) => quickAdd.setListId(event.currentTarget.value)}
+			aria-label="Add the new task to a list"
+			class="min-w-0 max-w-xs rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-700 focus:border-primary-500 focus:outline-none"
+		>
+			<option value="">No list</option>
+			{#each lists as list (list.id)}
+				<option value={list.id}>{list.title}</option>
+			{/each}
+		</select>
+	</label>
+{/if}
 <label class="mt-2 flex items-center gap-2 text-xs text-slate-500">
 	Who can see this
 	<select
