@@ -70,7 +70,7 @@ fun TaskListScreen(
 		FpHeader("Family Planz") {
 			TextButton(onClick = { actions.onStopFocus(null) }, enabled = focusPending == null) { Text("Stop focus") }
 			IconButton(onClick = actions.onOpenSettings) {
-				Icon(Icons.Filled.Settings, contentDescription = "Sign out", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+				Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurfaceVariant)
 			}
 			menu()
 		}
