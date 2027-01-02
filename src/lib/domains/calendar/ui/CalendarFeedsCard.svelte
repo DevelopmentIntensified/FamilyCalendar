@@ -35,7 +35,11 @@
 	{#if feeds.busy === 'loading' && !feeds.data}
 		<div class="h-16 animate-pulse rounded-lg bg-slate-100" aria-label="Loading"></div>
 	{:else}
-		{#if (feeds.data?.feeds.length ?? 0) > 0}
+		{#if (feeds.data?.feeds.length ?? 0) === 0}
+			<p class="mb-4 rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-500">
+				No feeds yet. Paste a feed address below to subscribe.
+			</p>
+		{:else}
 			<ul class="mb-4 space-y-2">
 				{#each feeds.data?.feeds ?? [] as feed (feed.id)}
 					<li class="rounded-lg border border-slate-200 p-3">
