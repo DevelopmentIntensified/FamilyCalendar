@@ -246,6 +246,13 @@
 		</a>
 	</form>
 	<CalendarFeedsCard />
+	<div class="mt-10 border-t-2 border-slate-200 pt-6">
+		<h2 class="text-lg font-semibold text-slate-900">Connections</h2>
+		<p class="mt-1 text-sm text-slate-600">
+			Optional. Connect your other apps to link their files, people and dates to your tasks and
+			events. Each one works on its own.
+		</p>
+	</div>
 	<CalendarNextcloudCard />
 	<CalendarLodestoneLink />
 </div>
