@@ -135,9 +135,13 @@ class NetworkEntityLinkSource(private val api: EntityLinkApi) : EntityLinkSource
 				.filter { it.completedAt == null }
 				.map { LinkCandidate(it.id, it.title, it.dueDate?.take(DATE_CHARS)) }
 			LinkItemKind.EVENT -> {
+				// /api/events serves at most 62 days per request, so ask in two windows.
 				val today = LocalDate.now()
-				api.linkEventCandidates(today.minusDays(EVENT_DAYS_BACK).toString(), today.plusDays(EVENT_DAYS_AHEAD).toString())
-					.events
+				val windows = listOf(
+					today.minusDays(EVENT_DAYS_BACK) to today.plusDays(EVENT_FIRST_WINDOW_END),
+					today.plusDays(EVENT_FIRST_WINDOW_END + 1) to today.plusDays(EVENT_DAYS_AHEAD),
+				)
+				windows.flatMap { (from, to) -> api.linkEventCandidates(from.toString(), to.toString()).events }
 					.distinctBy { it.id.substringBefore('~') }
 					.map { LinkCandidate(it.id.substringBefore('~'), it.title, it.start.take(DATE_CHARS)) }
 			}
@@ -161,3 +165,4 @@ class NetworkEntityLinkSource(private val api: EntityLinkApi) : EntityLinkSource
 private const val DATE_CHARS = 10
 private const val EVENT_DAYS_BACK = 7L
 private const val EVENT_DAYS_AHEAD = 90L
+private const val EVENT_FIRST_WINDOW_END = 50L
